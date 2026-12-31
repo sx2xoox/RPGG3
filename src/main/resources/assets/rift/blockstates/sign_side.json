@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/sign_side"},"facing=east":{"model":"rift:block/sign_side","y":90},"facing=south":{"model":"rift:block/sign_side","y":180},"facing=west":{"model":"rift:block/sign_side","y":270}}}

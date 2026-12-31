@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/leaves_gold"},"facing=east":{"model":"rift:block/leaves_gold","y":90},"facing=south":{"model":"rift:block/leaves_gold","y":180},"facing=west":{"model":"rift:block/leaves_gold","y":270}}}

@@ -44,6 +44,22 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("street", 1, 65, 46, 180, -4, 12900),
 		new Shot("walk", 40.5, 65, 7.5, 98, -4, 12900),
 		new Shot("aerial", 46, 100, 46, 135, 32, 12500),
+		new Shot("survey", 0.5, 65, 0.5, 0, 0, 6000),
+		new Shot("apt", 690, 84, 210, 150, 12, 12900),
+		new Shot("apt_yard", 700, 70, 118, 100, -2, 12900),
+		new Shot("market", -572, 66.5, 32, 270, -2, 12900),
+		new Shot("market_road", -583, 71, 4, 320, 4, 12900),
+		new Shot("old", -760, 74, 60, 130, 14, 12900),
+		new Shot("river", 44, 64, 748, 60, -6, 12900),
+		new Shot("river_low", 116, 67, 742, 38, 8, 12900),
+		new Shot("river_arch", 560, 84, 700, 320, 8, 12900),
+		new Shot("deck", 2, 76, 780, 0, -10, 12900),
+		new Shot("port", -2206, 84, -40, 215, 8, 12900),
+		new Shot("port_yard", -2190, 66, 60, 200, -6, 12900),
+		new Shot("shed", -2060, 66, 20, 250, -4, 12900),
+		new Shot("plant", -1560, 120, 100, 220, 30, 12900),
+		new Shot("hill", -1500, 100, -1700, 180, 10, 12900),
+		new Shot("town_south", 300, 110, 1300, 220, 22, 12900),
 		new Shot("day", 8.5, 66.5, 8.5, 135, -7, 6000));
 
 	@Override
@@ -76,6 +92,10 @@ public final class Shots implements FabricClientGameTest {
 				ctx.waitTicks(10);
 				game.getConnection().waitForChunksRender(true, 1200);
 				System.out.println("[촬영] " + s.name + " 청크 준비됨");
+				if (s.name.equals("survey")) {
+					survey(game);
+					continue;
+				}
 				if (s.name.equals("arms")) {
 					Loots.arms(ctx, game);
 					continue;
@@ -112,6 +132,43 @@ public final class Shots implements FabricClientGameTest {
 				Loots.reopened(ctx, game);
 			}
 		}
+	}
+
+	/** 생성기만 직접 돌려 월드 전체에서 고르게 뽑은 청크를 지어 보고, 빈 땅과 걸린 시간을 확인한다. */
+	private static void survey(TestSingleplayerContext game) {
+		game.getServer().runOnServer(server -> {
+			var level = server.overworld();
+			List<Long> times = new ArrayList<>();
+			// 간격 7 은 도로 격자(4.5 × 4 칸)와 어긋나서 필지의 모든 자리를 고루 밟는다
+			for (int cx = -156; cx < 156; cx += 7) {
+				for (int cz = -156; cz < 156; cz += 7) {
+					var chunk = new net.minecraft.world.level.chunk.ProtoChunk(new net.minecraft.world.level.ChunkPos(cx, cz), net.minecraft.world.level.chunk.UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
+					long t = System.nanoTime();
+					kr.rift.world.CityPlan.build(new kr.rift.world.Canvas(chunk));
+					times.add(System.nanoTime() - t);
+					var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+					for (int k = 0; k < 256; k++) {
+						int y = 319;
+						while (y > 0 && chunk.getBlockState(pos.set(cx * 16 + k % 16, y, cz * 16 + k / 16)).isAir()) {
+							y--;
+						}
+						if (y < 59) {
+							throw new AssertionError("땅이 비었다: " + pos + " 높이 " + y);
+						}
+					}
+				}
+			}
+			int n = times.size();
+			times.subList(0, 100).clear();        // 처음 백 개는 JIT 예열
+			times.sort(null);
+			double mean = times.stream().mapToLong(Long::longValue).average().orElseThrow() / 1e6;
+			double p99 = times.get(times.size() * 99 / 100) / 1e6;
+			System.out.println(String.format("[시험] 청크 %d개, 평균 %.1fms, 99%% %.1fms, 최대 %.1fms", n, mean, p99, times.getLast() / 1e6));
+			if (mean > 10 || p99 > 50) {
+				throw new AssertionError("청크 생성이 느리다");
+			}
+			System.out.println("[시험] 통과: 월드 생성");
+		});
 	}
 
 	/** 진짜 키 입력으로 싸워 보고, 서버 상태가 규칙대로 바뀌는지 확인하며 장면을 찍는다. */

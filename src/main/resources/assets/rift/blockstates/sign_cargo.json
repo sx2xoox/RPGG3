@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/sign_cargo"},"facing=east":{"model":"rift:block/sign_cargo","y":90},"facing=south":{"model":"rift:block/sign_cargo","y":180},"facing=west":{"model":"rift:block/sign_cargo","y":270}}}

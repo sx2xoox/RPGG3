@@ -1,6 +1,6 @@
 package kr.rift.world;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import kr.rift.block.FramedBlock;
 import kr.rift.block.PropBlock;
@@ -13,7 +13,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 
 /** 한 청크만 잘라서 쓰는 도화지. 건물 코드는 청크 경계를 신경 쓰지 않는다. */
 public final class Canvas {
-	private static final Map<String, BlockState> CACHE = new HashMap<>();
+	private static final Map<String, BlockState> CACHE = new ConcurrentHashMap<>();
 	private final ChunkAccess chunk;
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	public final int x0, z0;
@@ -77,6 +77,10 @@ public final class Canvas {
 		/** 이 좌표계의 (u,v) 를 원점으로 하고 다른 방향을 정면으로 보는 좌표계. */
 		public Frame turned(int u, int v, Direction newFront) {
 			return new Frame(x(u, v), z(u, v), newFront);
+		}
+
+		public boolean touches(int u0, int v0, int u1, int v1) {
+			return Canvas.this.touches(x(u0, v0), z(u0, v0), x(u1, v1), z(u1, v1));
 		}
 
 		public int x(int u, int v) {

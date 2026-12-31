@@ -1,0 +1,1 @@
+{"textures":{"particle":"rift:block/apt_white","num_0":"rift:block/num_0"},"elements":[{"from":[-8.0,-10.0,15.9],"to":[24.0,32.0,15.92],"faces":{"north":{"texture":"#num_0","uv":[0,0,16,16]}}}]}

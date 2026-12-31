@@ -37,6 +37,7 @@ public final class Nest {
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(s -> tick(s.overworld()));
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> reset(0));
+		ServerLifecycleEvents.SERVER_STARTED.register(s -> s.overworld().getWorldBorder().setSize(Zones.LIMIT * 2));
 	}
 
 	/** 사람 수에 따라 무리를 키운다. 한 명 늘 때마다 절반씩. */

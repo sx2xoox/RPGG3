@@ -1,5 +1,7 @@
 package kr.rift.world;
 
+import java.util.HashSet;
+import java.util.Set;
 import kr.rift.world.Canvas.Frame;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
@@ -12,8 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class CityPlan {
 	public static final int GROUND = 64;
 	public static final int PX = 72, PZ = 64, HALF = 5, WALK = 4, EDGE = HALF + WALK;
-	/** 현재 설계가 끝난 범위(중심에서 블록 수). 바깥은 다음 구역 작업 때 채운다. */
-	static final int BUILT = 252;
 
 	private CityPlan() {
 	}
@@ -41,14 +41,33 @@ public final class CityPlan {
 				ground(c, x, z);
 			}
 		}
-		if (Math.abs(c.x0) > BUILT || Math.abs(c.z0) > BUILT) {
-			return;
-		}
+		// 길가 시설물이 이웃 칸까지 뻗으므로 한 칸 넓게 본다
+		Set<Zones.Lot> done = new HashSet<>();
+		boolean hill = false;
 		for (int i = Math.floorDiv(c.x0 - 12, PX); i <= Math.floorDiv(c.x0 + 28, PX); i++) {
 			for (int j = Math.floorDiv(c.z0 - 12, PZ); j <= Math.floorDiv(c.z0 + 28, PZ); j++) {
 				Streets.crossing(c, i, j);
-				lots(c, i, j);
+				Zones.Lot l = Zones.lot(i, j);
+				hill |= l.zone() == Zones.Zone.HILL;
+				if (!done.add(l)) {
+					continue;
+				}
+				switch (l.zone()) {
+					case DOWNTOWN -> lots(c, i, j);
+					case OLDTOWN -> Oldtown.build(c, l);
+					case APT -> Apartments.build(c, l);
+					case INDUSTRY -> Harbor.plant(c, l);
+					default -> {
+					}
+				}
 			}
+		}
+		Harbor.build(c);
+		if (c.touches(Integer.MIN_VALUE, River.TOP, Integer.MAX_VALUE, River.END)) {
+			River.dress(c);
+		}
+		if (hill) {
+			Hills.dress(c);
 		}
 		Erosion.build(c);
 	}
@@ -59,42 +78,75 @@ public final class CityPlan {
 		for (int y = 40; y < GROUND; y++) {
 			c.set(x, y, z, deep);
 		}
-		if (Math.abs(x) > BUILT || Math.abs(z) > BUILT) {
-			c.set(x, GROUND, z, Blocks.GRASS_BLOCK.defaultBlockState());
-			return;
-		}
-		int ox = off(x, PX), oz = off(z, PZ), dx = dist(ox), dz = dist(oz);
-		boolean roadX = dz < HALF, roadZ = dx < HALF;      // roadX: 동서 도로, roadZ: 남북 도로
-		if (roadX || roadZ) {
-			c.set(x, GROUND, z, hash(Math.floorDiv(x, 7), Math.floorDiv(z, 5), 3) % 11 == 0 ? "asphalt_patch" : "asphalt");
-			Streets.marking(c, x, z, ox, oz);
-			return;
-		}
-		if (dx < EDGE || dz < EDGE) {
-			boolean corner = dx < EDGE && dz < EDGE;
-			if (corner && dx == HALF && dz == HALF) {       // 모서리를 한 칸 깎아 회전 반경을 만든다
-				c.set(x, GROUND, z, "asphalt");
+		int i = Math.floorDiv(x, PX), j = Math.floorDiv(z, PZ), ox = off(x, PX), oz = off(z, PZ), dx = dist(ox), dz = dist(oz);
+		int ni = Math.floorDiv(x - ox, PX), nj = Math.floorDiv(z - oz, PZ);
+		boolean nearX = dx < EDGE, nearZ = dz < EDGE;
+		if (nearX || nearZ) {
+			int arms = nearX && nearZ ? Zones.arms(ni, nj) : 0;
+			// 이 지점이 닿아 있는 길: 남북(ns), 동서(ew)
+			boolean ns = nearX && Zones.ns(ni, j), ew = nearZ && Zones.ew(i, nj);
+			boolean roadZ, roadX, walk;
+			if (nearX && nearZ) {
+				boolean core = dx < HALF && dz < HALF && arms != 0;
+				roadZ = core || dx < HALF && ns;
+				roadX = core || dz < HALF && ew;
+				walk = arms != 0;
+			} else {
+				roadZ = ns && dx < HALF;
+				roadX = ew && dz < HALF;
+				walk = ns || ew;
+			}
+			if (Zones.cell(i, j) == Zones.Zone.RIVER && nearX && !nearZ) {
+				walk = roadZ = River.approach(x, z);
+				roadZ &= dx < HALF;
+			}
+			if (roadX || roadZ) {
+				c.set(x, GROUND, z, hash(Math.floorDiv(x, 7), Math.floorDiv(z, 5), 3) % 11 == 0 ? "asphalt_patch" : "asphalt");
+				Streets.marking(c, x, z, ox, oz, ni, nj, roadX, roadZ);
 				return;
 			}
-			int d = Math.min(dx, dz);
-			String b = d == HALF || corner && dx + dz == 2 * HALF + 1 ? "curb" : "paving";
-			if (!b.equals("curb")) {
-				boolean guideX = dz == HALF + 2 && !corner, guideZ = dx == HALF + 2 && !corner;
-				if (corner && (dx == HALF + 2 || dz == HALF + 2)) {
-					b = "tactile_dot";
-				} else if (guideX || guideZ) {
-					b = "tactile_line";
+			if (walk) {
+				sidewalk(c, x, z, dx, dz, nearX && nearZ, arms, ns, ew);
+				return;
+			}
+		}
+		switch (Zones.cell(i, j)) {
+			case SEA -> River.water(c, x, z);
+			case RIVER -> River.column(c, x, z);
+			case HILL -> Hills.column(c, x, z);
+			case PORT -> Harbor.column(c, x, z);
+			default -> {
+				Zones.Lot l = Zones.lot(i, j);
+				switch (l.zone()) {
+					case OLDTOWN -> Oldtown.column(c, l, x, z);
+					case APT -> Apartments.column(c, l, x, z);
+					case INDUSTRY -> Harbor.plantColumn(c, l, x, z);
+					default -> {
+						int in = Math.floorMod(z, PZ);
+						c.set(x, GROUND, z, in >= 31 && in <= 33 ? "asphalt" : "concrete_dark");   // 뒷골목
+					}
 				}
 			}
-			c.set(x, GROUND, z, b);
+		}
+	}
+
+	private static void sidewalk(Canvas c, int x, int z, int dx, int dz, boolean square, int arms, boolean ns, boolean ew) {
+		boolean corner = square && ns && ew;
+		if (corner && dx == HALF && dz == HALF) {       // 모서리를 한 칸 깎아 회전 반경을 만든다
+			c.set(x, GROUND, z, "asphalt");
 			return;
 		}
-		int in = Math.floorMod(z, PZ);
-		if (in >= 31 && in <= 33) {
-			c.set(x, GROUND, z, "asphalt");                 // 뒷골목
-		} else {
-			c.set(x, GROUND, z, "concrete_dark");
+		// 길이 끊긴 쪽에서는 남은 길을 따라 이어진다
+		int d = corner ? Math.min(dx, dz) : square && !ns && !ew ? Math.max(dx, dz) : ns ? dx : ew ? dz : Math.max(dx, dz);
+		String b = d == HALF || corner && dx + dz == 2 * HALF + 1 ? "curb" : "paving";
+		if (!b.equals("curb")) {
+			if (corner && (dx == HALF + 2 || dz == HALF + 2)) {
+				b = "tactile_dot";
+			} else if (!corner && d == HALF + 2) {
+				b = "tactile_line";
+			}
 		}
+		c.set(x, GROUND, z, b);
 	}
 
 	/** 한 블록(가로 54 × 세로 46)을 필지로 나눈다. 앞줄은 북쪽 도로, 뒷줄은 남쪽 도로를 본다. */

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import kr.rift.Rift;
 import kr.rift.block.MeshBlock;
 import kr.rift.block.PropBlock;
@@ -29,6 +30,7 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 
 	/** 빛 번짐의 반지름(블록). */
 	private static final Map<String, Float> HALO = Map.of("crystal_wall", 5F, "crystal_ground", 4F, "crystal_crown", 8F, "crystal_small", 1.8F);
+	private static final Set<String> LARGE = Set.of("gantry", "ship", "bridge_cable", "bridge_arch", "tank", "chimney");
 	private final Map<String, Look> looks = new HashMap<>();
 
 	public static final class State extends BlockEntityRenderState {
@@ -48,6 +50,10 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 	public void extractRenderState(MeshBlock.Entity be, State s, float partial, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
 		BlockEntityRenderer.super.extractRenderState(be, s, partial, camera, crumbling);
 		s.mesh = ((MeshBlock) be.getBlockState().getBlock()).mesh;
+		if (LARGE.contains(s.mesh)) {
+			// 뿌리 칸은 물속이나 기초 안이라 어둡다. 큰 구조물은 하늘빛을 그대로 받는다
+			s.lightCoords = 15 << 20;
+		}
 		s.yaw = 180 - be.getBlockState().getValue(PropBlock.FACING).toYRot();
 		// 자리마다 박자를 어긋나게 한다
 		s.age = be.getLevel().getGameTime() % 72000 + partial + Math.floorMod(be.getBlockPos().hashCode(), 97) * 3;
@@ -100,6 +106,6 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 
 	@Override
 	public int getViewDistance() {
-		return 160;
+		return 320;
 	}
 }
