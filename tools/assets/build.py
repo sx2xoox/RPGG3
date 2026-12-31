@@ -9,3 +9,5 @@ for m in ('materials', 'signs', 'props', 'weapons', 'hud'):
         importlib.import_module(m).make()
 kit.finish()
 print(len(kit.blocks), 'blocks')
+if kit.ERR:
+    raise SystemExit(f'범위를 벗어난 모델 요소 {len(kit.ERR)}개')
