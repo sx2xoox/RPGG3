@@ -44,6 +44,7 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("street", 1, 65, 46, 180, -4, 12900),
 		new Shot("walk", 40.5, 65, 7.5, 98, -4, 12900),
 		new Shot("aerial", 46, 100, 46, 135, 32, 12500),
+		new Shot("quest", 0.5, 65, 0.5, 180, 0, 12900),
 		new Shot("survey", 0.5, 65, 0.5, 0, 0, 6000),
 		new Shot("apt", 690, 84, 210, 150, 12, 12900),
 		new Shot("apt_yard", 700, 70, 118, 100, -2, 12900),
@@ -94,6 +95,10 @@ public final class Shots implements FabricClientGameTest {
 				System.out.println("[촬영] " + s.name + " 청크 준비됨");
 				if (s.name.equals("survey")) {
 					survey(game);
+					continue;
+				}
+				if (s.name.equals("quest")) {
+					Quests.run(ctx, game);
 					continue;
 				}
 				if (s.name.equals("arms")) {
@@ -167,7 +172,31 @@ public final class Shots implements FabricClientGameTest {
 			if (mean > 10 || p99 > 50) {
 				throw new AssertionError("청크 생성이 느리다");
 			}
-			System.out.println("[시험] 통과: 월드 생성");
+			// 의뢰 장소는 모두 서 있을 수 있는 자리여야 한다
+			java.util.Random r = new java.util.Random(11);
+			for (var c : kr.rift.quest.Script.all()) {
+				for (int k = 0; k < (c.errand() ? 12 : 1); k++) {
+					var p = c.fixed() != null ? c.fixed() : kr.rift.world.Places.near(r.nextInt(3000) - 1500, r.nextInt(3000) - 1500, c.kind(), r);
+					for (var g : c.mission(p).goals()) {
+						for (var at : g.points()) {
+							if (g.type() == kr.rift.quest.Goal.Type.NEST) {
+								continue;
+							}
+							int x = (int) Math.floor(at.x()), z = (int) Math.floor(at.z());
+							var chunk = new net.minecraft.world.level.chunk.ProtoChunk(new net.minecraft.world.level.ChunkPos(x >> 4, z >> 4), net.minecraft.world.level.chunk.UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
+							kr.rift.world.CityPlan.build(new kr.rift.world.Canvas(chunk));
+							for (int y = 64; y < 67; y++) {
+								var pos = new net.minecraft.core.BlockPos(x, y, z);
+								boolean solid = !chunk.getBlockState(pos).getCollisionShape(chunk, pos).isEmpty();
+								if (solid != (y == 64)) {
+									throw new AssertionError(c.id() + " 의 " + g.text() + " 자리가 막혔다: " + pos + " " + chunk.getBlockState(pos));
+								}
+							}
+						}
+					}
+				}
+			}
+			System.out.println("[시험] 통과: 월드 생성과 의뢰 장소");
 		});
 	}
 

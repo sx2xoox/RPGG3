@@ -8,6 +8,7 @@ import kr.rift.gear.Loadout;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
+import kr.rift.quest.Contracts;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerLevel;
@@ -94,6 +95,7 @@ public final class Nest {
 						Armory.refresh(p);
 					}
 				}
+				Contracts.cleared(in);
 				reset(REST);
 			} else {
 				start(wave + 1, in.size());

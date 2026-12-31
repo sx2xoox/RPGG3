@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 /** 한 청크만 잘라서 쓰는 도화지. 건물 코드는 청크 경계를 신경 쓰지 않는다. */
-public final class Canvas {
+public class Canvas {
 	private static final Map<String, BlockState> CACHE = new ConcurrentHashMap<>();
 	private final ChunkAccess chunk;
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -22,6 +22,13 @@ public final class Canvas {
 		this.chunk = chunk;
 		this.x0 = chunk.getPos().getMinBlockX();
 		this.z0 = chunk.getPos().getMinBlockZ();
+	}
+
+	/** 실제 청크 없이 짓는 도화지. 지도를 그릴 때 물려받아 쓴다. */
+	protected Canvas(int cx, int cz) {
+		this.chunk = null;
+		this.x0 = cx * 16;
+		this.z0 = cz * 16;
 	}
 
 	public boolean touches(int ax, int az, int bx, int bz) {

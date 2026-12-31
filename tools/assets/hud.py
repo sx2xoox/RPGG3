@@ -69,6 +69,18 @@ def make():
     v = V(); v.circ(64, 64, 40); v.save('dot')
     v = V(); v.poly((16, 28), (112, 28), (64, 104)); v.save('objective')
     v = V(); v.line((14, 34), (114, 34), (114, 94), (14, 94), (14, 34), w=7); v.line((14, 36), (64, 72), (114, 36), w=7); v.save('message')
+    # 메신저: 얼굴 자리 육각 틀, 목표 마름모, 장소 핀, 경고, 보급 상자, 신뢰
+    hexa = lambda r: [(64 + r * math.cos(math.radians(60 * i - 90)), 64 + r * math.sin(math.radians(60 * i - 90))) for i in range(7)]
+    v = V(); v.line(*hexa(56), w=5); v.save('hex')
+    v = V(); v.poly(*hexa(58)); v.save('hex_full')
+    dia = lambda r: ((64, 64 - r), (64 + r, 64), (64, 64 + r), (64 - r, 64))
+    v = V(); v.line(*dia(48), dia(48)[0], w=6); v.save('todo')
+    v = V(); v.poly(*dia(54)); v.line((42, 64), (58, 80), (88, 48), w=11, c=0); v.save('done')
+    v = V(); v.poly(*dia(54)); v.save('diamond')
+    v = V(); v.circ(64, 46, 34); v.poly((33, 60), (95, 60), (64, 118)); v.circ(64, 46, 14, c=0); v.save('pin')
+    v = V(); v.poly((64, 14), (120, 112), (8, 112)); v.line((64, 48), (64, 78), w=11, c=0); v.circ(64, 96, 6.5, c=0); v.save('warn')
+    v = V(); v.poly((12, 44), (64, 20), (116, 44), (64, 68)); v.poly((12, 54), (59, 76), (59, 116), (12, 92)); v.poly((69, 76), (116, 54), (116, 92), (69, 116)); v.line((38, 32), (90, 56), w=6, c=0); v.save('crate')
+    v = V(); v.line(*hexa(54), w=6); v.line((40, 64), (64, 42), (88, 64), w=10); v.line((40, 88), (64, 66), (88, 88), w=10); v.save('trust')
     for n, f in (('ring', lambda r: max(0, 1 - abs(r - .82) / .16) ** 1.5),):
         y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 63.5; a = (np.vectorize(f, otypes=[float])(r) * 255).astype('uint8')
         t = Tex(128); t.im = Image.merge('RGBA', [Image.new('L', (128, 128), 255)] * 3 + [Image.fromarray(a)]); t.save(f'fx/{n}', BLUR)

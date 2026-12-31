@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Random;
 import kr.rift.Rift;
 import kr.rift.client.ClientState;
+import kr.rift.client.hud.Alerts;
 import kr.rift.client.hud.Finds;
 import kr.rift.net.Packets;
+import kr.rift.quest.Journal;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -55,6 +57,8 @@ public final class Effects {
 		ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> {
 			first[0] = true;
 			Finds.clear();
+			Alerts.clear();
+			ClientState.mail = new Journal();
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Kit.TYPE, (p, ctx) -> {
 			ClientState.kit(p.loadout(), first[0]);
@@ -63,6 +67,11 @@ public final class Effects {
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Got.TYPE, (p, ctx) -> {
 			Finds.got(p);
 			Sounds.own("pickup");
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Mail.TYPE, (p, ctx) -> Alerts.mail(p.journal()));
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Ping.TYPE, (p, ctx) -> {
+			Alerts.ping(p);
+			Sounds.own("message");
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Fx.TYPE, (p, ctx) -> {
 			play(ctx.client(), p);
@@ -78,6 +87,7 @@ public final class Effects {
 			}
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(Effects::draw);
+		LevelRenderEvents.COLLECT_SUBMITS.register(Points::draw);
 	}
 
 	private static void add(Shape s, Vec3 a, Vec3 b, double s0, double s1, int color, int life) {

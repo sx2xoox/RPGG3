@@ -1,7 +1,5 @@
 package kr.rift.client.hud;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -23,20 +21,16 @@ import kr.rift.net.Packets;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /** 장비 화면. 왼쪽에 낀 장비, 가운데에 가방, 오른쪽에 비교. 보관함(chest) 화면을 쓰지 않고 직접 그린다. */
-public final class GearScreen extends Screen {
-	private static final int TEXT = Hud.TEXT, DIM = 0xE0B4BEC6, FAINT = 0x90A8B4BE, LINE = 0x40B8C8D4, EDGE = 0x5098A8B4, GOOD = 0xFF6FD08C, BAD = 0xFFE8716A, GOLD = 0xFFF0A848, DARK = 0xFF10161C;
-	private static final int PANEL_TOP = 0xD81A232D, PANEL_LOW = 0xE0131A22;
-	private static final float X1 = 42, X2 = 346, X3 = 911, TOP = 106, BOTTOM = 720, RIGHT = 1302, CELL = 56, STEP = 64.4F, GRID_X = 363, GRID_Y = 203;
+public final class GearScreen extends RiftScreen {
+	private static final float CELL = 56, STEP = 64.4F, GRID_X = 363, GRID_Y = 203;
 	private static final int COLUMNS = 8, SURE = 50;
 	private static final Identifier FADE = tex("fade"), HALO = tex("halo");
-	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 
 	private enum Filter {
 		ALL("전체"), WEAPON("무기"), VEST("조끼"), CORE("코어");
@@ -65,21 +59,11 @@ public final class GearScreen extends Screen {
 		}
 	}
 
-	/** 이번 프레임에 그린 누를 수 있는 곳. 그림과 판정이 같은 좌표를 쓴다. */
-	private record Spot(float x, float y, float w, float h, String name, Runnable act) {
-		boolean has(float px, float py) {
-			return px >= x && px < x + w && py >= y && py < y + h;
-		}
-	}
-
 	private static Filter filter = Filter.ALL;
 	private static Sort sort = Sort.RECENT;
-	private final List<Spot> spots = new ArrayList<>();
 	private int selected = -1, sure;
 	/** 한 번 더 눌러야 실행되는 단추. 실수로 분해하지 않게 한다. */
 	private String asking = "";
-	private float mx, my;
-	private Draw d;
 
 	public GearScreen() {
 		super(Component.translatable("key.rift.gear"));
@@ -94,11 +78,6 @@ public final class GearScreen extends Screen {
 	}
 
 	@Override
-	public boolean isPauseScreen() {
-		return false;
-	}
-
-	@Override
 	public void tick() {
 		if (sure > 0 && --sure == 0) {
 			asking = "";
@@ -106,26 +85,16 @@ public final class GearScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g) {
-		extractBlurredBackground(g);
-		new Draw(g, minecraft, true).dim(0xA80D141C);
-	}
-
-	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
 		super.extractRenderState(g);
-		d = new Draw(g, minecraft, true);
-		double gs = minecraft.getWindow().getGuiScale();
-		mx = d.backX(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) * gs);
-		my = d.backY(minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()) * gs);
-		spots.clear();
+		begin(g);
 		Loadout l = ClientState.kit;
 		Gear pick = find(l, selected);
 		if (pick == null) {
 			pick = shown(l).stream().findFirst().orElse(l.worn.values().stream().findFirst().orElse(null));
 			selected = pick == null ? -1 : pick.id();
 		}
-		header();
+		header("장비", "침식 " + l.stage + "단계");
 		worn(l, pick);
 		bag(l, pick);
 		inspect(l, pick);
@@ -137,26 +106,6 @@ public final class GearScreen extends Screen {
 
 	private static List<Gear> shown(Loadout l) {
 		return l.bag.stream().filter(filter::fits).sorted(sort.order).toList();
-	}
-
-	private void header() {
-		d.text("RIFT", X1, 54, 22, true, TEXT);
-		float x = X1 + d.width("RIFT", 22, true) + 14;
-		d.fill(x, 39, x + 1, 56, LINE);
-		d.text("장비", x + 15, 54, 18, true, TEXT);
-		d.fill(X1, 70, RIGHT, 71, LINE);
-		d.fill(x + 13, 69, x + 17 + d.width("장비", 18, true), 71.5F, Hud.MP);
-		float w = d.right(LocalTime.now().format(CLOCK), RIGHT, 53, 14, true, TEXT);
-		d.right("침식 " + ClientState.kit.stage + "단계", RIGHT - w - 16, 53, 14, false, DIM);
-	}
-
-	private void frame(float x, float right, String title, String count) {
-		d.panel(x, TOP, right - x, BOTTOM - TOP, 6, PANEL_TOP, PANEL_LOW, EDGE);
-		d.text(title, x + 17, 137, 18, true, TEXT);
-		if (count != null) {
-			d.text(count, x + 27 + d.width(title, 18, true), 137, 18, false, DIM);
-		}
-		d.fill(x + 17, 169, right - 17, 170, LINE);
 	}
 
 	private void worn(Loadout l, Gear pick) {
@@ -404,21 +353,6 @@ public final class GearScreen extends Screen {
 		}
 	}
 
-	private List<String> wrap(String t, float w, float size) {
-		List<String> out = new ArrayList<>();
-		String line = "";
-		for (String word : t.split(" ")) {
-			String next = line.isEmpty() ? word : line + " " + word;
-			if (!line.isEmpty() && d.width(next, size, false) > w) {
-				out.add(line);
-				next = word;
-			}
-			line = next;
-		}
-		out.add(line);
-		return out;
-	}
-
 	private void upgrade(Loadout l, Gear g, float x, float right) {
 		boolean max = g.plus() >= Gear.MAX_PLUS;
 		d.fill(x, 603, right, 604, LINE);
@@ -462,34 +396,9 @@ public final class GearScreen extends Screen {
 		spot(right - 28, 679, 28, 28, "lock", () -> send(Armory.LOCK, g.id(), "reload_end"));
 	}
 
-	/** tone 0 보통, 1 주요(흰색), 2 위험(붉은색), 3 강화(주황). */
-	private void button(float x, float y, float w, float h, String name, String label, int tone, boolean can, Runnable act) {
-		boolean hover = can && over(x, y, w, h);
-		int fill = tone == 1 ? hover ? 0xFFFFFFFF : 0xFFE4E9EC : tone == 2 ? hover ? 0xD0702C30 : 0xB04A2226 : tone == 3 ? hover ? 0xD0745022 : 0xB04E3A1E : hover ? 0xD0344250 : 0xB0202A34;
-		int edge = tone == 1 ? 0xFFFFFFFF : tone == 2 ? 0xC0C8544E : tone == 3 ? 0xD0D8923C : EDGE, text = tone == 1 ? DARK : tone == 2 ? 0xFFF39A92 : tone == 3 ? 0xFFF6BE6C : TEXT;
-		if (!can) {
-			fill = 0x80202A34;
-			edge = 0x40889AA8;
-			text = FAINT;
-		}
-		d.panel(x, y, w, h, 3, fill, fill, edge);
-		d.center(label, x + w / 2, y + h / 2 + 5, tone == 0 ? 13 : 14, true, text);
-		if (can) {
-			spot(x, y, w, h, name, act);
-		}
-	}
-
 	private void badge(String t, float x, float y, int c) {
 		d.panel(x, y, d.width(t, 13, true) + 12, 19, 3, c & 0x40FFFFFF, c & 0x40FFFFFF, c);
 		d.text(t, x + 6, y + 14, 13, true, c);
-	}
-
-	private boolean over(float x, float y, float w, float h) {
-		return mx >= x && mx < x + w && my >= y && my < y + h;
-	}
-
-	private void spot(float x, float y, float w, float h, String name, Runnable act) {
-		spots.add(new Spot(x, y, w, h, name, act));
 	}
 
 	private void select(Gear g) {
@@ -514,15 +423,6 @@ public final class GearScreen extends Screen {
 		}
 	}
 
-	private Spot at(MouseButtonEvent e) {
-		if (d == null) {
-			return null;
-		}
-		double gs = Minecraft.getInstance().getWindow().getGuiScale();
-		float x = d.backX(e.x() * gs), y = d.backY(e.y() * gs);
-		return spots.stream().filter(s -> s.has(x, y)).findFirst().orElse(null);
-	}
-
 	/** 누르면 고르고, 가방 장비를 두 번 누르면 끼고, 오른쪽 단추는 잠근다. */
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
@@ -530,17 +430,17 @@ public final class GearScreen extends Screen {
 		if (s == null) {
 			return super.mouseClicked(e, twice);
 		}
-		boolean bag = s.name.startsWith("bag.");
+		boolean bag = s.name().startsWith("bag.");
 		if (e.isRightMouse()) {
 			if (bag) {
-				send(Armory.LOCK, Integer.parseInt(s.name.substring(4)), "reload_end");
+				send(Armory.LOCK, Integer.parseInt(s.name().substring(4)), "reload_end");
 			}
 		} else if (e.isLeftMouse()) {
-			if (twice && bag && s.name.equals("bag." + selected)) {
+			if (twice && bag && s.name().equals("bag." + selected)) {
 				send(Armory.EQUIP, selected, "equip");
 			} else {
-				s.act.run();
-				if (bag || s.name.startsWith("filter") || s.name.startsWith("worn") || s.name.equals("sort")) {
+				s.act().run();
+				if (bag || s.name().startsWith("filter") || s.name().startsWith("worn") || s.name().equals("sort")) {
 					Sounds.own("tick");
 				}
 			}
@@ -555,11 +455,5 @@ public final class GearScreen extends Screen {
 			return true;
 		}
 		return super.keyPressed(e);
-	}
-
-	/** 시험에서 단추를 찾는 데 쓴다. 창 픽셀 좌표를 돌려준다. */
-	public double[] locate(String name) {
-		Spot s = spots.stream().filter(o -> o.name.equals(name)).findFirst().orElse(null);
-		return s == null ? null : d.onWindow(s.x + s.w / 2, s.y + s.h / 2);
 	}
 }

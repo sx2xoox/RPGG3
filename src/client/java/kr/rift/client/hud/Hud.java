@@ -11,6 +11,7 @@ import kr.rift.item.RiftItems;
 import kr.rift.mob.Colossus;
 import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
+import kr.rift.quest.Goal;
 import kr.rift.world.CityPlan;
 import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -45,7 +46,7 @@ public final class Hud {
 
 	public static void register() {
 		for (Identifier id : new Identifier[] {VanillaHudElements.CROSSHAIR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR,
-			VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR_FOREGROUND, VanillaHudElements.HOTBAR, VanillaHudElements.HELD_ITEM_TOOLTIP}) {
+			VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR_FOREGROUND, VanillaHudElements.HOTBAR, VanillaHudElements.PLAYER_LIST, VanillaHudElements.HELD_ITEM_TOOLTIP}) {
 			HudElementRegistry.removeElement(id);
 		}
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Rift.id("combat"), new net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement() {
@@ -64,7 +65,8 @@ public final class Hud {
 			@Override
 			public void extractRenderState(GuiGraphicsExtractor g) {
 				Minecraft mc = Minecraft.getInstance();
-				if (mc.player != null && !mc.player.isSpectator() && !(mc.gui.screen() instanceof GearScreen)) {
+				if (mc.player != null && !mc.player.isSpectator() && !(mc.gui.screen() instanceof RiftScreen)) {
+					Alerts.marks(g, mc, mc.player);
 					draw(new Draw(g, mc), mc, mc.player);
 				}
 			}
@@ -82,7 +84,8 @@ public final class Hud {
 		vitals(d, p, s);
 		foes(d, mc, p);
 		radar(d, mc, p);
-		objective(d, s);
+		objective(d, p, s);
+		Alerts.draw(d, partial);
 		Finds.draw(d, partial);
 		skills(d, s);
 		weapons(d, p, s);
@@ -175,9 +178,13 @@ public final class Hud {
 				d.icon(icon("dot"), cx + rx(dx, dz, sin, cos) * r / range - 5, cy + ry(dx, dz, sin, cos) * r / range - 5, 10, e instanceof Player ? MP : e instanceof TrainingTarget ? HEAT : HP);
 			}
 		}
-		if (ClientState.now.goalMax() > 0 && ClientState.now.goalKind() == Nest.GO) {
+		Goal.Spot to = Alerts.target(p);
+		if (to == null && ClientState.mail.tracked() == null && ClientState.now.goalMax() > 0 && ClientState.now.goalKind() == Nest.GO) {
+			to = new Goal.Spot(Nest.CENTER.x, Nest.CENTER.y, Nest.CENTER.z);
+		}
+		if (to != null) {
 			// 목표가 멀면 원 가장자리에 붙여 방향만 알린다
-			float dx = (float) (Nest.CENTER.x - px), dz = (float) (Nest.CENTER.z - pz), k = Math.min(1, range / Math.max(1, Mth.sqrt(dx * dx + dz * dz)));
+			float dx = (float) (to.x() - px), dz = (float) (to.z() - pz), k = Math.min(1, range / Math.max(1, Mth.sqrt(dx * dx + dz * dz)));
 			d.icon(icon("objective"), cx + rx(dx, dz, sin, cos) * k * r / range - 7, cy + ry(dx, dz, sin, cos) * k * r / range - 7, 14, HEAT);
 		}
 		d.icon(icon("arrow"), cx - 7, cy - 7, 14, TEXT);
@@ -192,23 +199,18 @@ public final class Hud {
 		return dx * sin - dz * cos;
 	}
 
-	private static void objective(Draw d, Packets.State s) {
-		if (s.goalMax() == 0) {
+	/** 싸우는 중이면 침식 거리나 훈련의 목표를, 아니면 띄워 둔 의뢰를 보인다. */
+	private static void objective(Draw d, LocalPlayer p, Packets.State s) {
+		boolean busy = s.goalMax() > 0 && s.goalKind() != Nest.GO;
+		if (!busy && Alerts.objective(d, p) || s.goalMax() == 0) {
 			return;
 		}
-		if (s.goalKind() == Nest.GO) {
-			d.right("현재 목표", W - 40, 52, 13, true, HEAT);
-			d.right("침식 거리로 이동", W - 40, 75, 18, true, TEXT);
-			d.right(s.goal() + "m · 침식 " + s.stage() + "단계", W - 40, 95, 13, false, DIM);
+		if (!busy) {
+			Alerts.lines(d, "침식 거리로 이동", s.goal() + "m · 침식 " + s.stage() + "단계", HEAT);
 			return;
 		}
 		boolean done = s.goal() >= s.goalMax();
-		d.right("현재 목표", W - 40, 52, 13, true, done ? MP : HEAT);
-		d.right(GOALS[s.goalKind()][done ? 1 : 0], W - 40, 75, 18, true, TEXT);
-		if (s.goalKind() == Nest.CLEARED) {
-			return;
-		}
-		d.right(s.goal() + " / " + s.goalMax() + (s.goalKind() == 0 ? "" : " · 침식 " + s.stage() + "단계"), W - 40, 95, 13, false, DIM);
+		Alerts.lines(d, GOALS[s.goalKind()][done ? 1 : 0], s.goalKind() == Nest.CLEARED ? "침식 " + s.stage() + "단계가 열렸다" : s.goal() + " / " + s.goalMax() + (s.goalKind() == 0 ? "" : " · 침식 " + s.stage() + "단계"), done ? MP : HEAT);
 	}
 
 	private static void skills(Draw d, Packets.State s) {

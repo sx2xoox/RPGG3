@@ -6,6 +6,7 @@ import kr.rift.combat.Combat;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
 import kr.rift.net.Packets;
+import kr.rift.quest.Contracts;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -160,6 +161,7 @@ public abstract class RiftMob extends Monster {
 		super.die(source);
 		if (first && level() instanceof ServerLevel) {
 			Armory.loot(this);
+			Contracts.killed(this);
 		}
 	}
 

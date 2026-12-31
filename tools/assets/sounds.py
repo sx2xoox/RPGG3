@@ -52,6 +52,8 @@ S = {
     'drop.3': [('block/amethyst/resonate#4', .9, .9), ('block/amethyst/shimmer', .6, 1.4)],
     'drop.4': [('block/amethyst/resonate#4', 1, .7), ('block/beacon/power#3', .6, 1.4), ('block/amethyst/shimmer', .8, 1)],
     'pickup': [('item/armor/equip_chain#6', .6, 1.3), ('random/pop', .2, .8)],
+    'message': [('block/amethyst/place#4', .5, 1.5), ('random/orb', .12, 1.6)],
+    'send': [('random/wood_click', .3, 1.4), ('random/pop', .15, 1.5)],
     'tick': [('random/wood_click', .25, 1.7)],
     'equip': [('item/armor/equip_netherite#4', .9, 1), ('item/crossbow/loading_end', .5, .9)],
 }

@@ -6,6 +6,7 @@ import kr.rift.Rift;
 import kr.rift.client.fx.Sounds;
 import kr.rift.client.hud.Finds;
 import kr.rift.client.hud.GearScreen;
+import kr.rift.client.hud.MessengerScreen;
 import kr.rift.combat.Skill;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
@@ -34,6 +35,8 @@ public final class Keys {
 
 	public static final KeyMapping GEAR = key("gear", InputConstants.KEY_I);
 
+	public static final KeyMapping MESSENGER = key("messenger", InputConstants.KEY_TAB);
+
 	/** 한 틱보다 짧게 눌렀다 뗀 클릭도 놓치지 않는다. */
 	private static boolean clicked;
 
@@ -48,6 +51,7 @@ public final class Keys {
 		KeyMappingHelper.registerKeyMapping(RELOAD);
 		KeyMappingHelper.registerKeyMapping(EQUIP);
 		KeyMappingHelper.registerKeyMapping(GEAR);
+		KeyMappingHelper.registerKeyMapping(MESSENGER);
 		ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> {
 			clicked |= clicks > 0;
 			return armed(player);
@@ -87,6 +91,9 @@ public final class Keys {
 		}
 		while (GEAR.consumeClick()) {
 			mc.gui.setScreen(new GearScreen());
+		}
+		while (MESSENGER.consumeClick()) {
+			mc.gui.setScreen(new MessengerScreen());
 		}
 		while (EQUIP.consumeClick()) {
 			Gear g = Finds.offer();

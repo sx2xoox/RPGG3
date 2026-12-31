@@ -91,9 +91,9 @@ final class Loots {
 		saved = server.computeOnServer(s -> text(me(s)));
 	}
 
-	private static void click(ClientGameTestContext ctx, String name) {
+	static void click(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(3);       // 촬영하면서 바꾼 창 크기가 화면에 반영되도록
-		double[] at = ctx.computeOnClient(mc -> mc.gui.screen() instanceof kr.rift.client.hud.GearScreen g ? g.locate(name) : null);
+		double[] at = ctx.computeOnClient(mc -> mc.gui.screen() instanceof kr.rift.client.hud.GearScreen g ? g.locate(name) : mc.gui.screen() instanceof kr.rift.client.hud.MessengerScreen m ? m.locate(name) : null);
 		if (at == null) {
 			throw new AssertionError("단추가 없다: " + name);
 		}

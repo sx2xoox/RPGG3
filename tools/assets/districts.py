@@ -115,7 +115,7 @@ def apartment():
     t.save('block/gate_arm')
     m = Model('m_yellow'); m.box(3, 0, 4, 13, 15, 12, 'm_yellow'); m.box(3.4, 15, 4.4, 12.6, 16.4, 11.6, 'm_dark'); m.box(5, 9, 3.8, 11, 13, 4, 'm_black', faces=('north',)); m.box(-16, 11.4, 5.4, 8, 13.6, 6.4, 'gate_arm', fit=True); m.box(-16, 0, 5.6, -15, 11.4, 6.2, 'm_steel_d'); m.oct(8, 12.5, 1.6, 3.2, 5.4, 'm_steel_d', axis='z')
     prop('gate_bar', '주차 차단기', m, [(3, 0, 4, 13, 16, 12), (-16, 0, 5, 3, 14, 7)])
-    m = Model('m_steel'); m.box(5, 0, 5, 11, 20, 11, 'm_dark'); m.box(5.6, 12, 4.8, 10.4, 18, 5, 'g_cyan', emit=8, faces=('north',)); m.box(5.6, 6, 4.8, 10.4, 8, 5, 'm_steel'); prop('ticket_post', '주차 인식기', m, [(5, 0, 5, 11, 16, 11)], light=4)
+    m = Model('m_steel'); m.box(5, 0, 5, 11, 20, 11, 'm_dark'); m.box(5.6, 12, 4.8, 10.4, 18, 5, 'g_cyan', emit=8, faces=('north',)); m.box(5.6, 6, 4.8, 10.4, 8, 5, 'm_steel'); m.box(5.6, 12, 11, 10.4, 18, 11.2, 'g_cyan', emit=8, faces=('south',)); m.box(5.6, 6, 11, 10.4, 8, 11.2, 'm_steel'); prop('ticket_post', '주차 인식기', m, [(5, 0, 5, 11, 16, 11)], light=4)
     m = Model('m_concrete'); m.box(2, 0, 6, 14, 1.6, 9, 'm_concrete'); m.box(3, 1.6, 6.4, 5, 1.7, 8.6, 'm_yellow', faces=('up',)); m.box(11, 1.6, 6.4, 13, 1.7, 8.6, 'm_yellow', faces=('up',)); prop('wheel_stop', '차량 멈춤턱', m, [(2, 0, 6, 14, 2, 9)], solid=False)
     # 긴 의자(1.8m)
     m = Model('m_wood')
@@ -283,6 +283,14 @@ def port():
     for z in (-4, 16): m.box(-4, 6, z, 20, 7, z + 4, 'm_wood')
     for x in (-1, 15): m.box(x, 0, 7.2, x + 1.4, 11, 8.8, 'm_dark'); m.box(x, 5, -3, x + 1.4, 6, 19, 'm_dark')
     prop('picnic', '야외 탁자', m, [(-4, 0, -4, 20, 12, 20)])
+    # 시장 손수레: 철제 틀에 나무 바닥, 바퀴 둘, 떡 상자 두 개
+    m = Model('m_steel'); m.box(1, 6, -2, 15, 7.2, 18, 'm_wood'); m.box(0.4, 5.4, -2.6, 1.6, 8, 18.6, 'm_steel_d'); m.box(14.4, 5.4, -2.6, 15.6, 8, 18.6, 'm_steel_d')
+    m.box(0.4, 5.4, 17.8, 15.6, 11, 18.8, 'm_steel_d')
+    for x in (0.4, 14.4): m.box(x, 7, -9, x + 1.2, 8.2, -2.6, 'm_steel'); m.box(x, 0, -2.4, x + 1.2, 5.4, -1.2, 'm_steel')
+    m.box(0.4, 7, -9.8, 15.6, 8.2, -8.8, 'm_dark')
+    for x in (-1.4, 15.8): m.box(x, 0, 7, x + 1.6, 9, 13, 'm_dark'); m.box(x, 1.5, 5.5, x + 1.6, 7.5, 14.5, 'm_dark'); m.box(x - .05, 3, 8.5, x + 1.65, 6, 11.5, 'm_steel')
+    m.box(2.5, 7.2, 1, 13.5, 11.5, 9, 'm_cream'); m.box(2.5, 7.2, 9.6, 13.5, 11.5, 16.8, 'm_cream'); m.box(3.2, 11.5, 1.8, 12.8, 14.6, 9.4, 'm_card')
+    prop('cart', '손수레', m, [(0, 0, -2, 16, 12, 18)])
 
 
 # ---------------------------------------------------------------- 큰 구조물(메시)

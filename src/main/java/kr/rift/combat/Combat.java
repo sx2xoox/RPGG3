@@ -18,6 +18,7 @@ import kr.rift.item.RiftItems;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
+import kr.rift.quest.Contracts;
 import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -141,7 +142,7 @@ public final class Combat {
 			if (nest != null) {
 				g = nest;
 			}
-			ServerPlayNetworking.send(p, new Packets.State(f.mana, f.overload, f.mag, f.reserve, f.reload, f.ward, f.cooldown.clone(), g[0], g[1], g[2], Nest.stage(p)));
+			ServerPlayNetworking.send(p, new Packets.State(f.mana, f.overload, f.mag, f.reserve, f.reload, f.ward, f.cooldown.clone(), g[0], g[1], g[2], Nest.stage(p), Contracts.hold(p)));
 		}
 	}
 

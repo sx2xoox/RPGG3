@@ -193,11 +193,11 @@ public final class Zones {
 		return true;
 	}
 
-	static Zone cell(int i, int j) {
+	public static Zone cell(int i, int j) {
 		return i < I0 ? Zone.SEA : i > I1 || j < J0 || j > J1 ? Zone.HILL : MAP[i - I0][j - J0];
 	}
 
-	static Lot lot(int i, int j) {
+	public static Lot lot(int i, int j) {
 		Lot l = LOTS.get(key(i, j));
 		return l != null ? l : new Lot(i, j, 1, 1, cell(i, j));
 	}
@@ -215,7 +215,7 @@ public final class Zones {
 		return !lot(i, j).equals(lot(i2, j2));
 	}
 
-	static boolean bridge(int i) {
+	public static boolean bridge(int i) {
 		for (int b : BRIDGES) {
 			if (b == i) {
 				return true;
@@ -225,12 +225,12 @@ public final class Zones {
 	}
 
 	/** x = 72i 를 따라 칸 j 옆을 지나는 남북 도로가 있는가. */
-	static boolean ns(int i, int j) {
+	public static boolean ns(int i, int j) {
 		return split(i - 1, j, i, j) || (j == RIVER_J0 || j == RIVER_J1) && bridge(i);
 	}
 
 	/** z = 64j 를 따라 칸 i 옆을 지나는 동서 도로가 있는가. */
-	static boolean ew(int i, int j) {
+	public static boolean ew(int i, int j) {
 		return split(i, j - 1, i, j);
 	}
 

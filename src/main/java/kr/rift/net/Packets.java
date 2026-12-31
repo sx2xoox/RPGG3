@@ -4,6 +4,7 @@ import kr.rift.Rift;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
 import kr.rift.gear.Loadout;
+import kr.rift.quest.Journal;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -27,12 +28,12 @@ public final class Packets {
 		}
 	}
 
-	public record State(float mana, float overload, int mag, int reserve, int reload, int ward, int[] cooldown, int goal, int goalMax, int goalKind, int stage) implements CustomPacketPayload {
+	public record State(float mana, float overload, int mag, int reserve, int reload, int ward, int[] cooldown, int goal, int goalMax, int goalKind, int stage, int hold) implements CustomPacketPayload {
 		public static final Type<State> TYPE = new Type<>(Rift.id("state"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = CustomPacketPayload.codec((p, b) -> {
 			b.writeFloat(p.mana).writeFloat(p.overload);
-			b.writeVarInt(p.mag).writeVarInt(p.reserve).writeVarInt(p.reload).writeVarInt(p.ward).writeVarIntArray(p.cooldown).writeVarInt(p.goal).writeVarInt(p.goalMax).writeVarInt(p.goalKind).writeVarInt(p.stage);
-		}, b -> new State(b.readFloat(), b.readFloat(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarIntArray(16), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+			b.writeVarInt(p.mag).writeVarInt(p.reserve).writeVarInt(p.reload).writeVarInt(p.ward).writeVarIntArray(p.cooldown).writeVarInt(p.goal).writeVarInt(p.goalMax).writeVarInt(p.goalKind).writeVarInt(p.stage).writeVarInt(p.hold);
+		}, b -> new State(b.readFloat(), b.readFloat(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarIntArray(16), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
 
 		@Override
 		public Type<State> type() {
@@ -90,7 +91,43 @@ public final class Packets {
 		}
 	}
 
+	/** 클라이언트 → 서버: 메신저에서 답하거나, 읽거나, 의뢰를 화면에 띄운다. */
+	public record Note(int op, int contact, int index) implements CustomPacketPayload {
+		public static final Type<Note> TYPE = new Type<>(Rift.id("note"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Note> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.op).writeVarInt(p.contact).writeVarInt(p.index), b -> new Note(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+		@Override
+		public Type<Note> type() {
+			return TYPE;
+		}
+	}
+
+	/** 메신저 전체. 바뀔 때만 보낸다. */
+	public record Mail(Journal journal) implements CustomPacketPayload {
+		public static final Type<Mail> TYPE = new Type<>(Rift.id("mail"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Mail> CODEC = ByteBufCodecs.fromCodecWithRegistries(Journal.CODEC).map(Mail::new, Mail::journal);
+
+		@Override
+		public Type<Mail> type() {
+			return TYPE;
+		}
+	}
+
+	/** 새 메시지 한 건. 화면 알림에만 쓴다. */
+	public record Ping(int contact, String text) implements CustomPacketPayload {
+		public static final Type<Ping> TYPE = new Type<>(Rift.id("ping"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Ping> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Ping::contact, ByteBufCodecs.STRING_UTF8, Ping::text, Ping::new);
+
+		@Override
+		public Type<Ping> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
+		PayloadTypeRegistry.serverboundPlay().register(Note.TYPE, Note.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Mail.TYPE, Mail.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Ping.TYPE, Ping.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GearAct.TYPE, GearAct.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Kit.TYPE, Kit.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Got.TYPE, Got.CODEC);

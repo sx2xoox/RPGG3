@@ -89,6 +89,14 @@ final class Draw {
 		g.pose().popMatrix();
 	}
 
+	/** 그림의 (u0, v0)~(u1, v1) 부분만 그린다. 값은 0~1. 이웃한 조각 사이에 틈이 생기지 않게 끝을 픽셀에 맞춘다. */
+	void part(Identifier tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1) {
+		int l = Math.round(sx(x)), t = Math.round(sy(y));
+		enter(0, 0);
+		g.blit(tex, l, t, Math.round(sx(x) + w * k), Math.round(sy(y) + h * k), u0, u1, v0, v1);
+		g.pose().popMatrix();
+	}
+
 	/** 귀퉁이를 둥글린 판. from 에서 to 로 위아래 색이 바뀌고, edge 색의 가는 테두리를 두른다(0 이면 없음). */
 	void panel(float x, float y, float w, float h, float radius, int from, int to, int edge) {
 		int iw = Math.round(w * k), ih = Math.round(h * k), r = Math.max(1, Math.round(radius * k));

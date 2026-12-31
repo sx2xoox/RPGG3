@@ -55,7 +55,7 @@ public final class Finds {
 	}
 
 	static void draw(Draw d, float partial) {
-		float right = Draw.W - 40, y = 138;
+		float right = Draw.W - 40, y = 138 + Alerts.height();
 		Gear offer = offer();
 		for (Note n : NOTES) {
 			Gear g = n.gear;

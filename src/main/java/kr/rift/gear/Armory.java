@@ -118,7 +118,7 @@ public final class Armory {
 	}
 
 	/** 주운 장비를 가방에 넣고 알린다. */
-	static void take(ServerPlayer p, Gear g) {
+	public static void take(ServerPlayer p, Gear g) {
 		Loadout l = of(p);
 		Gear lost = l.add(g);
 		refresh(p);
