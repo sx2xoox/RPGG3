@@ -50,7 +50,19 @@ jobs:
       - run: npm ci
       - run: if [ "$GITHUB_REF_TYPE" = tag ]; then npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"; fi
       - run: npm test
+      - run: npm install --no-save playwright-core && node node_modules/electron/install.js && npm run test:window
       - run: npm run dist
+      - name: 설치 파일로 깔고 켜 보기
+        shell: pwsh
+        run: |
+          Start-Process dist\RIFT-Setup.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter RIFT.exe | Select-Object -First 1
+          if (-not $exe) { throw '설치된 런처가 없습니다' }
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { throw "런처가 바로 꺼졌습니다 ($($p.ExitCode))" }
+          Get-Process RIFT | Where-Object MainWindowTitle | Select-Object MainWindowTitle
+          Get-Process RIFT | Stop-Process
       - uses: actions/upload-artifact@v4
         with:
           name: launcher
@@ -58,6 +70,8 @@ jobs:
             launcher/dist/RIFT-Setup.exe
             launcher/dist/RIFT-Setup.exe.blockmap
             launcher/dist/latest.yml
+      - uses: actions/upload-artifact@v4
+        with: { name: window-shots, path: launcher/dist/shots }
 
   release:
     if: github.ref_type == 'tag'
@@ -67,7 +81,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: out, merge-multiple: true }
+        with: { path: out, pattern: '[gl]a*', merge-multiple: true }
       - run: gh release create "$GITHUB_REF_NAME" out/* --title "RIFT ${GITHUB_REF_NAME#v}" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

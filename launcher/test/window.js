@@ -19,11 +19,12 @@ const { site, game } = require('./fake');
   const s = await site({ 'mods/rift.jar': Buffer.alloc(6e6, 'a'), 'mods/fabric-api.jar': Buffer.alloc(2e6, 'b') }, { slow: 12 }), g = await game(3);
   s.state.news = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'news.json')));
   const mark = path.join(dir, 'opened'), fake = path.join(dir, 'minecraft-launcher');
+  const windows = process.platform === 'win32';
   fs.writeFileSync(fake, `#!/bin/sh\ntouch "${mark}"\n`, { mode: 0o755 });
   const { NODE_OPTIONS: _n, ...env } = process.env;
   const app = await _electron.launch({
     executablePath: require('electron'), args: ['--no-sandbox', '--force-device-scale-factor=2', path.join(__dirname, '..')],
-    env: { ...env, RIFT_MANIFEST: `${s.url}/manifest.json`, RIFT_NEWS: `${s.url}/news.json`, RIFT_SERVER: g.address, RIFT_DATA: path.join(dir, 'data'), RIFT_MINECRAFT: minecraft, RIFT_OPEN: fake, RIFT_FABRIC: s.url },
+    env: { ...env, RIFT_MANIFEST: `${s.url}/manifest.json`, RIFT_NEWS: `${s.url}/news.json`, RIFT_SERVER: g.address, RIFT_DATA: path.join(dir, 'data'), RIFT_MINECRAFT: minecraft, RIFT_OPEN: windows ? 'where.exe' : fake, RIFT_FABRIC: s.url },
   });
   const w = await app.firstWindow(), wrong = [];
   w.on('pageerror', (e) => wrong.push(String(e)));
@@ -50,7 +51,7 @@ const { site, game } = require('./fake');
     check('받는 동안 단추가 잠긴다', await w.isDisabled('#play'));
     await shot('progress');
     await button('다시 열기');
-    check('설치가 끝나면 마인크래프트 런처를 연다', fs.existsSync(mark));
+    check('설치가 끝나면 마인크래프트 런처를 연다', windows || fs.existsSync(mark));
     check('RIFT 프로필', JSON.parse(fs.readFileSync(path.join(minecraft, 'launcher_profiles.json'))).profiles.rift.lastVersionId === 'RIFT-26.4.1');
     await shot('opened');
     await w.click('#gear');

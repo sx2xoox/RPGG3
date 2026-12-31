@@ -100,7 +100,7 @@ test('서버 접속 인원', async (t) => {
 
 test('운영체제마다 마인크래프트 폴더와 여는 방법', () => {
   assert.equal(minecraftDir({ APPDATA: '/x/Roaming' }, 'win32', '/h'), path.join('/x/Roaming', '.minecraft'));
-  assert.equal(minecraftDir({}, 'darwin', '/h'), '/h/Library/Application Support/minecraft');
+  assert.equal(minecraftDir({}, 'darwin', '/h'), path.join('/h', 'Library', 'Application Support', 'minecraft'));
   assert.equal(commands('win32', { ProgramFiles: 'C:\\Program Files' }).at(-1).file, 'explorer.exe');
   assert.equal(commands('darwin', {})[0].file, 'open');
 });
