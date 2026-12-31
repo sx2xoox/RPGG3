@@ -60,7 +60,11 @@ final class Raids {
 	}
 
 	private void quiet() {
-		server(p -> Raid.mobs().forEach(net.minecraft.world.entity.Entity::discard));
+		server(Raids::quiet);
+	}
+
+	private static void quiet(ServerPlayer p) {
+		new java.util.ArrayList<>(Raid.mobs()).forEach(net.minecraft.world.entity.Entity::discard);
 	}
 
 	private void enter() {
@@ -186,13 +190,17 @@ final class Raids {
 		Loots.click(ctx, "close");
 		enter();
 		load(3);
-		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), 1000));
+		go(new Vec3(330.5, 51, Ruin.Z + 0.5), 90, 0);
+		until("몬스터를 만난다", 20, p -> !Raid.mobs().isEmpty());
+		server(p -> {
+			p.hurtServer(p.level(), p.damageSources().mobAttack(Raid.mobs().getFirst()), 1000);
+			quiet(p);
+		});
 		until("쓰러지면 잃는다", 5, p -> !Raid.carrying(p));
 		ctx.waitTicks(25);
 		Shots.snapNow(ctx, "raid_dead");
-		ctx.runOnClient(mc -> mc.player.respawn());
+		Loots.click(ctx, "rise");
 		until("역 앞에서 일어난다", 40, p -> p.isAlive() && p.position().distanceTo(Ruin.MOUTH) < 2);
-		ctx.runOnClient(mc -> mc.gui.setScreen(null));
 		ctx.waitTicks(30);
 		Shots.snapNow(ctx, "raid_result_dead");
 		Loots.click(ctx, "close");

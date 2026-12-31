@@ -133,14 +133,6 @@ public final class OutcomeScreen extends RiftScreen {
 		}
 	}
 
-	private void corners(float x, float y, float w, float h, float l, int c) {
-		for (int i = 0; i < 4; i++) {
-			float cx = i % 2 == 0 ? x : x + w, cy = i < 2 ? y : y + h, sx = i % 2 == 0 ? 0 : -l, sy = i < 2 ? 0 : -l;
-			d.fill(cx + sx, cy - 0.6F, cx + sx + l, cy + 0.6F, c);
-			d.fill(cx - 0.6F, cy + sy, cx + 0.6F, cy + sy + l, c);
-		}
-	}
-
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
 		Spot s = at(e);
