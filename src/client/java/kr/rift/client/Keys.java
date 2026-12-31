@@ -5,6 +5,7 @@ import java.util.List;
 import kr.rift.Rift;
 import kr.rift.client.fx.Sounds;
 import kr.rift.client.hud.Finds;
+import kr.rift.client.hud.GearScreen;
 import kr.rift.combat.Skill;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
@@ -31,6 +32,8 @@ public final class Keys {
 	/** 방금 주운 더 좋은 장비를 바로 낀다. */
 	public static final KeyMapping EQUIP = key("equip", InputConstants.KEY_G);
 
+	public static final KeyMapping GEAR = key("gear", InputConstants.KEY_I);
+
 	/** 한 틱보다 짧게 눌렀다 뗀 클릭도 놓치지 않는다. */
 	private static boolean clicked;
 
@@ -44,6 +47,7 @@ public final class Keys {
 		}
 		KeyMappingHelper.registerKeyMapping(RELOAD);
 		KeyMappingHelper.registerKeyMapping(EQUIP);
+		KeyMappingHelper.registerKeyMapping(GEAR);
 		ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> {
 			clicked |= clicks > 0;
 			return armed(player);
@@ -80,6 +84,9 @@ public final class Keys {
 		}
 		while (RELOAD.consumeClick()) {
 			send(Packets.RELOAD);
+		}
+		while (GEAR.consumeClick()) {
+			mc.gui.setScreen(new GearScreen());
 		}
 		while (EQUIP.consumeClick()) {
 			Gear g = Finds.offer();

@@ -34,7 +34,11 @@ def view(fp, fr=(0, 0, 0), fs=.6, tp=(0, 3, 0), tr=(0, 0, 0), ts=.55, gr=(20, 23
             'gui': v(gr, gt, gs), 'ground': v((0, 0, 0), (0, 2, 0), .4), 'fixed': v((0, 90, 0), (0, 0, 0), .8)}
 
 
+MODELS = {}
+
+
 def out(name, ko, m):
+    MODELS[name] = m
     m.save(name, 'item'); item_def(name, f'rift:item/{name}'); lang[f'item.rift.{name}'] = ko
 
 

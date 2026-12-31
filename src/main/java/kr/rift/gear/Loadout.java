@@ -73,6 +73,17 @@ public final class Loadout {
 		return true;
 	}
 
+	/** 한꺼번에 분해할 것: 잠그지 않은 일반·고급 가운데 지금 낀 것보다 나을 게 없는 장비. */
+	public List<Gear> junk() {
+		return bag.stream().filter(g -> !g.locked() && g.grade().ordinal() <= Grade.FINE.ordinal() && !better(g)).toList();
+	}
+
+	public int clear() {
+		List<Gear> junk = junk();
+		junk.forEach(g -> salvage(g.id()));
+		return junk.size();
+	}
+
 	public boolean lock(int id) {
 		return change(id, g -> g.with(g.plus(), !g.locked()));
 	}

@@ -52,6 +52,7 @@ S = {
     'drop.3': [('block/amethyst/resonate#4', .9, .9), ('block/amethyst/shimmer', .6, 1.4)],
     'drop.4': [('block/amethyst/resonate#4', 1, .7), ('block/beacon/power#3', .6, 1.4), ('block/amethyst/shimmer', .8, 1)],
     'pickup': [('item/armor/equip_chain#6', .6, 1.3), ('random/pop', .2, .8)],
+    'tick': [('random/wood_click', .25, 1.7)],
     'equip': [('item/armor/equip_netherite#4', .9, 1), ('item/crossbow/loading_end', .5, .9)],
 }
 FAR = {'shot', 'shot_hot', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}

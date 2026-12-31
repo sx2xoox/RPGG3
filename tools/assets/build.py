@@ -4,7 +4,7 @@ import kit
 for d in ('models', 'textures', 'blockstates', 'items', 'lang', 'font', 'mob'):
     shutil.rmtree(f'{kit.ASSETS}/{d}', ignore_errors=True)
 import importlib
-for m in ('materials', 'signs', 'props', 'weapons', 'hud', 'mobs', 'erosion', 'sounds'):
+for m in ('materials', 'signs', 'props', 'weapons', 'gear', 'hud', 'mobs', 'erosion', 'sounds'):
     if os.path.exists(f'{os.path.dirname(os.path.abspath(__file__))}/{m}.py'):
         importlib.import_module(m).make()
 kit.finish()

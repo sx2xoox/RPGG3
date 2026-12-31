@@ -22,7 +22,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /** 장비의 서버 쪽 처리: 저장, 끼고 빼기, 전리품 나누기. */
 public final class Armory {
-	public static final int EQUIP = 0, SALVAGE = 1, LOCK = 2, UPGRADE = 3;
+	public static final int EQUIP = 0, SALVAGE = 1, LOCK = 2, UPGRADE = 3, CLEAR = 4;
 	private static final double SHARE = 48;
 
 	private static final Codec<Gear.Line> LINE = RecordCodecBuilder.create(i -> i.group(
@@ -81,6 +81,7 @@ public final class Armory {
 			case SALVAGE -> l.salvage(id);
 			case LOCK -> l.lock(id);
 			case UPGRADE -> l.upgrade(id);
+			case CLEAR -> l.clear() > 0;
 			default -> false;
 		};
 		if (ok) {

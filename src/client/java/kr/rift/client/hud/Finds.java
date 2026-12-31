@@ -83,6 +83,10 @@ public final class Finds {
 			}
 			y += 10;
 		}
+		if (!NOTES.isEmpty()) {
+			d.right(Keys.GEAR.getTranslatedKeyMessage().getString().toUpperCase() + "  장비 화면", right, y, 13, false, alpha(Hud.DIM, fade(NOTES.getFirst().age + partial)));
+			y += 24;
+		}
 		if (shardAge < SHOW / 2) {
 			d.right("파편 +" + shards, right, y, 13, true, alpha(Hud.MP, Math.min(1, (SHOW / 2F - shardAge) / 12)));
 		}

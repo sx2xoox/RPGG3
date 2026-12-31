@@ -64,7 +64,7 @@ public final class Hud {
 			@Override
 			public void extractRenderState(GuiGraphicsExtractor g) {
 				Minecraft mc = Minecraft.getInstance();
-				if (mc.player != null && !mc.player.isSpectator()) {
+				if (mc.player != null && !mc.player.isSpectator() && !(mc.gui.screen() instanceof GearScreen)) {
 					draw(new Draw(g, mc), mc, mc.player);
 				}
 			}

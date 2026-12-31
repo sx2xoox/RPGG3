@@ -140,4 +140,18 @@ class GearTest {
 			assertTrue(time > 0.5 && time < 2 && hurt > 0.5 && hurt < 2, stage + "단계 " + time + " " + hurt);
 		}
 	}
+
+	@Test
+	void clearSparesLockedRareAndBetterGear() {
+		Loadout l = new Loadout();
+		Gear weak = new Gear(1, Slot.VEST, 1, Grade.COMMON, 0, java.util.List.of(), null, 0, false);
+		l.worn.put(Slot.VEST, new Gear(9, Slot.VEST, 3, Grade.RARE, 1, java.util.List.of(), null, 0, false));
+		l.bag.add(weak);
+		l.bag.add(new Gear(2, Slot.VEST, 1, Grade.COMMON, 0, java.util.List.of(), null, 0, true));
+		l.bag.add(new Gear(3, Slot.VEST, 1, Grade.RARE, 0, java.util.List.of(), null, 0, false));
+		l.bag.add(new Gear(4, Slot.CORE, 5, Grade.COMMON, 0, java.util.List.of(), null, 0, false));
+		assertEquals(1, l.clear());
+		assertEquals(weak.salvage(), l.shards);
+		assertEquals(3, l.bag.size());
+	}
 }

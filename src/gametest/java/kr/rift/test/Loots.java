@@ -77,6 +77,7 @@ final class Loots {
 		ctx.waitTicks(3);
 		Shots.check(ctx, "강화와 분해", () -> ClientState.kit.bag.size() == 3 && ClientState.kit.worn.values().iterator().next().plus() == 1);
 
+		screen(ctx, game);
 		wear(game, Slot.VEST, Unique.BREAKER);
 		server.runOnServer(s -> me(s).setHealth(5));
 		Mobs.until(ctx, game, "누전차단기: 위험하면 결계가 켜진다", 5, p -> Combat.fighter(p).ward > 0);
@@ -88,6 +89,86 @@ final class Loots {
 		server.runOnServer(s -> LootDrop.toss(s.overworld(), new Vec3(0, 65, 0.5), Vec3.ZERO, me(s), Loot.roll(700, Slot.CORE, 1, Grade.EPIC, new Random(7))));
 		ctx.waitTicks(3);
 		saved = server.computeOnServer(s -> text(me(s)));
+	}
+
+	private static void click(ClientGameTestContext ctx, String name) {
+		ctx.waitTicks(3);       // 촬영하면서 바꾼 창 크기가 화면에 반영되도록
+		double[] at = ctx.computeOnClient(mc -> mc.gui.screen() instanceof kr.rift.client.hud.GearScreen g ? g.locate(name) : null);
+		if (at == null) {
+			throw new AssertionError("단추가 없다: " + name);
+		}
+		ctx.getInput().setCursorPos(at[0], at[1]);
+		ctx.waitTicks(2);
+		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+	}
+
+	/** 장비 화면을 마우스로만 다뤄 본다. 끝나면 원래 장비로 되돌린다. */
+	private static void screen(ClientGameTestContext ctx, TestSingleplayerContext game) {
+		var server = game.getServer();
+		var keep = server.computeOnServer(s -> new Loadout(List.copyOf(Armory.of(me(s)).worn.values()), List.copyOf(Armory.of(me(s)).bag), Armory.of(me(s)).shards, 1, 0, Armory.of(me(s)).nextId));
+		server.runOnServer(s -> {
+			Loadout l = Armory.of(me(s));
+			l.worn.clear();
+			l.bag.clear();
+			l.shards = 1420;
+			Random r = new Random(5);
+			for (int i = 0; i < 5; i++) {
+				Slot slot = Slot.values()[i];
+				l.worn.put(slot, Loot.roll(800 + i, slot, 3, Grade.values()[new int[] {3, 2, 1, 3, 4}[i]], r).with(i + 1, false));
+			}
+			for (int i = 0; i < 27; i++) {
+				l.bag.add(Loot.roll(900 + i, Slot.values()[r.nextInt(6)], 3 + r.nextInt(2), Grade.values()[Math.min(4, (int) Math.abs(r.nextGaussian() * 2))], r));
+			}
+			l.bag.add(Loot.roll(990, Slot.RIFLE, 4, Grade.LEGEND, r).with(6, false));
+			Armory.refresh(me(s));
+		});
+		ctx.waitTicks(3);
+		ctx.getInput().pressKey(InputConstants.KEY_I);
+		ctx.waitTicks(4);
+		Shots.check(ctx, "I 로 장비 화면이 열린다", () -> net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof kr.rift.client.hud.GearScreen);
+		click(ctx, "bag.990");
+		Shots.snapNow(ctx, "gear_compare");
+		click(ctx, "lock");
+		Mobs.until(ctx, game, "잠금", 5, p -> Armory.of(p).bag.stream().anyMatch(g -> g.id() == 990 && g.locked()));
+		Shots.check(ctx, "잠그면 분해 단추가 꺼진다", () -> ((kr.rift.client.hud.GearScreen) net.minecraft.client.Minecraft.getInstance().gui.screen()).locate("salvage") == null);
+		click(ctx, "upgrade");
+		Mobs.until(ctx, game, "강화하면 파편이 준다", 5, p -> Armory.of(p).shards < 1420 && Armory.of(p).bag.stream().anyMatch(g -> g.id() == 990 && g.plus() == 7));
+		click(ctx, "equip");
+		Mobs.until(ctx, game, "장착", 5, p -> Armory.of(p).worn.get(Slot.RIFLE).id() == 990);
+		Shots.snapNow(ctx, "gear_worn");
+		int old = server.computeOnServer(s -> Armory.of(me(s)).bag.stream().filter(g -> g.id() == 800).findFirst().orElseThrow().id());
+		click(ctx, "bag." + old);
+		click(ctx, "salvage");
+		Mobs.until(ctx, game, "한 번 누르면 묻기만 한다", 1, p -> Armory.of(p).bag.size() == 28);
+		click(ctx, "salvage");
+		Mobs.until(ctx, game, "두 번 누르면 분해", 5, p -> Armory.of(p).bag.size() == 27);
+		int junk = server.computeOnServer(s -> Armory.of(me(s)).junk().size());
+		click(ctx, "clear");
+		Shots.snapNow(ctx, "gear_clear");
+		click(ctx, "clear");
+		Mobs.until(ctx, game, "일반·고급 한꺼번에 분해 " + junk, 5, p -> junk > 0 && Armory.of(p).bag.size() == 27 - junk);
+		click(ctx, "filter.CORE");
+		Shots.snapNow(ctx, "gear_filter");
+		click(ctx, "filter.ALL");
+		server.runOnServer(s -> {
+			Loadout l = Armory.of(me(s));
+			l.worn.clear();
+			l.bag.clear();
+			Armory.refresh(me(s));
+		});
+		ctx.waitTicks(4);
+		Shots.snapNow(ctx, "gear_empty");
+		ctx.getInput().pressKey(InputConstants.KEY_I);
+		ctx.waitTicks(2);
+		Shots.check(ctx, "I 로 닫힌다", () -> net.minecraft.client.Minecraft.getInstance().gui.screen() == null);
+		server.runOnServer(s -> {
+			Loadout l = Armory.of(me(s));
+			keep.worn.values().forEach(g -> l.worn.put(g.slot(), g));
+			l.bag.addAll(keep.bag);
+			l.shards = keep.shards;
+			Armory.refresh(me(s));
+		});
 	}
 
 	private static String saved;

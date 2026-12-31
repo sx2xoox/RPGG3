@@ -18,7 +18,15 @@ final class Draw {
 	private final Font font;
 	private final float k, ox, oy, px;
 
+	private final boolean middle;
+
 	Draw(GuiGraphicsExtractor g, Minecraft mc) {
+		this(g, mc, false);
+	}
+
+	/** middle: 귀퉁이에 붙이지 않고 통째로 화면 가운데에 둔다(메뉴). */
+	Draw(GuiGraphicsExtractor g, Minecraft mc, boolean middle) {
+		this.middle = middle;
 		this.g = g;
 		font = mc.font;
 		int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
@@ -30,11 +38,11 @@ final class Draw {
 	}
 
 	private float sx(float x) {
-		return x * k + (x > W * 0.6F ? ox : x > W * 0.4F ? ox / 2 : 0);
+		return x * k + (middle ? ox / 2 : x > W * 0.6F ? ox : x > W * 0.4F ? ox / 2 : 0);
 	}
 
 	private float sy(float y) {
-		return y * k + (y > H * 0.6F ? oy : y > H * 0.4F ? oy / 2 : 0);
+		return y * k + (middle ? oy / 2 : y > H * 0.6F ? oy : y > H * 0.4F ? oy / 2 : 0);
 	}
 
 	/** 화면 픽셀 좌표계로 들어간다. */
@@ -52,6 +60,69 @@ final class Draw {
 			g.fill(0, 0, w, h, color);
 			g.pose().popMatrix();
 		}
+	}
+
+	/** 창 픽셀을 기준 좌표로. */
+	float backX(double windowX) {
+		return (float) ((windowX - ox / 2) / k);
+	}
+
+	float backY(double windowY) {
+		return (float) ((windowY - oy / 2) / k);
+	}
+
+	double[] onWindow(float x, float y) {
+		return new double[] {sx(x), sy(y)};
+	}
+
+	/** 창 전체를 한 색으로 덮는다. */
+	void dim(int color) {
+		enter(0, 0);
+		g.fill(0, 0, Math.round(W * k + ox), Math.round(H * k + oy), color);
+		g.pose().popMatrix();
+	}
+
+	void image(Identifier tex, float x, float y, float w, float h, int color) {
+		int iw = Math.round(w * k), ih = Math.round(h * k);
+		enter(Math.round(sx(x)), Math.round(sy(y)));
+		g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0F, 0F, iw, ih, iw, ih, iw, ih, color);
+		g.pose().popMatrix();
+	}
+
+	/** 귀퉁이를 둥글린 판. from 에서 to 로 위아래 색이 바뀌고, edge 색의 가는 테두리를 두른다(0 이면 없음). */
+	void panel(float x, float y, float w, float h, float radius, int from, int to, int edge) {
+		int iw = Math.round(w * k), ih = Math.round(h * k), r = Math.max(1, Math.round(radius * k));
+		enter(Math.round(sx(x)), Math.round(sy(y)));
+		g.fillGradient(0, r, iw, ih - r, from, to);
+		for (int i = r - 1; i >= 0; i--) {
+			// i 번째 줄에서 안으로 들어가는 폭
+			int in = inset(r, i);
+			g.fill(in, i, iw - in, i + 1, from);
+			g.fill(in, ih - 1 - i, iw - in, ih - i, to);
+			if (edge != 0) {
+				int run = Math.max(in + 1, i > 0 ? inset(r, i - 1) : 0);
+				for (int row : new int[] {i, ih - 1 - i}) {
+					g.fill(in, row, i == 0 ? iw - in : run, row + 1, edge);
+					if (i > 0) {
+						g.fill(iw - run, row, iw - in, row + 1, edge);
+					}
+				}
+			}
+		}
+		if (edge != 0) {
+			g.fill(0, r, 1, ih - r, edge);
+			g.fill(iw - 1, r, iw, ih - r, edge);
+		}
+		g.pose().popMatrix();
+	}
+
+	private static int inset(int r, int row) {
+		double dy = r - row - 0.5;
+		return (int) Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+	}
+
+	float width(String t, float size, boolean bold) {
+		return font.width(styled(t, size, bold)) / k;
 	}
 
 	/** 화면 전체를 덮는다. */

@@ -86,7 +86,7 @@ def make():
     os.makedirs(f'{ASSETS}/font', exist_ok=True)
     chars = f'{ROOT}/build/hud_chars.txt'; os.makedirs(f'{ROOT}/build', exist_ok=True)
     han = [bytes((h, l)).decode('euc-kr') for h in range(0xB0, 0xC9) for l in range(0xA1, 0xFF)]
-    open(chars, 'w', encoding='utf-8').write(''.join(chr(i) for i in range(32, 127)) + ''.join(han) + '·…‘’“”→←↑↓×°％▲▼■□')
+    open(chars, 'w', encoding='utf-8').write(''.join(chr(i) for i in range(32, 127)) + ''.join(han) + '·…‘’“”→←↑↓×°％▲▼■□−')
     for w, n in (('Medium', 'hud'), ('Bold', 'hud_bold')):
         subprocess.run([sys.executable, '-m', 'fontTools.subset', f'{FONT_DIR}/Pretendard-{w}.ttf', f'--text-file={chars}', f'--output-file={ASSETS}/font/{n}.ttf', '--no-hinting', '--desubroutinize'], check=True)
         for s in (10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 40):
