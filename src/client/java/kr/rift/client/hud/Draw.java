@@ -1,0 +1,116 @@
+package kr.rift.client.hud;
+
+import kr.rift.Rift;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+
+/** 기준 좌표를 실제 화면 픽셀로 옮겨 그린다. 글자는 화면 픽셀에 1:1 로 맞는 크기의 글꼴을 골라 번지지 않게 한다. */
+final class Draw {
+	static final int W = 1344, H = 756;
+	private static final int[] SIZES = {10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 40};
+	private final GuiGraphicsExtractor g;
+	private final Font font;
+	private final float k, ox, oy, px;
+
+	Draw(GuiGraphicsExtractor g, Minecraft mc) {
+		this.g = g;
+		font = mc.font;
+		int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
+		k = Math.min(w / (float) W, h / (float) H);
+		// 화면비가 달라도 네 귀퉁이에 붙는다
+		ox = w - W * k;
+		oy = h - H * k;
+		px = 1F / mc.getWindow().getGuiScale();
+	}
+
+	private float sx(float x) {
+		return x * k + (x > W * 0.6F ? ox : x > W * 0.4F ? ox / 2 : 0);
+	}
+
+	private float sy(float y) {
+		return y * k + (y > H * 0.6F ? oy : y > H * 0.4F ? oy / 2 : 0);
+	}
+
+	/** 화면 픽셀 좌표계로 들어간다. */
+	private void enter(float x, float y) {
+		g.pose().pushMatrix();
+		g.pose().scale(px, px);
+		g.pose().translate(x, y);
+	}
+
+	void fill(float x0, float y0, float x1, float y1, int color) {
+		int l = Math.round(sx(x0)), t = Math.round(sy(y0));
+		int w = Math.round((x1 - x0) * k), h = Math.max(1, Math.round((y1 - y0) * k));
+		if (w > 0) {
+			enter(l, t);
+			g.fill(0, 0, w, h, color);
+			g.pose().popMatrix();
+		}
+	}
+
+	void line(float x0, float y0, float x1, float y1, float width, int color) {
+		float a = sx(x0), b = sy(y0), dx = (x1 - x0) * k, dy = (y1 - y0) * k;
+		enter(a, b);
+		g.pose().rotate((float) Math.atan2(dy, dx));
+		g.pose().scale((float) Math.hypot(dx, dy), Math.max(1, width * k));
+		g.pose().translate(0, -0.5F);
+		g.fill(0, 0, 1, 1, color);
+		g.pose().popMatrix();
+	}
+
+	void icon(Identifier tex, float x, float y, float size, int color) {
+		iconFrom(tex, x, y, size, 0, color);
+	}
+
+	/** 위쪽 from 비율만큼을 잘라내고 그린다. */
+	void iconFrom(Identifier tex, float x, float y, float size, float from, int color) {
+		int s = Math.round(size * k), cut = Math.round(s * from);
+		if (cut < s) {
+			enter(Math.round(sx(x)), Math.round(sy(y)));
+			g.blit(GuiPipeline.TEXTURED, tex, 0, cut, 0F, (float) cut, s, s - cut, s, s - cut, s, s, color);
+			g.pose().popMatrix();
+		}
+	}
+
+	private MutableComponent styled(String t, float size, boolean bold) {
+		float want = size * k;
+		int best = SIZES[0];
+		for (int s : SIZES) {
+			if (Math.abs(s - want) < Math.abs(best - want)) {
+				best = s;
+			}
+		}
+		FontDescription f = new FontDescription.Resource(Rift.id((bold ? "hud_bold_" : "hud_") + best));
+		return Component.literal(t).withStyle(st -> st.withFont(f));
+	}
+
+	/** y 는 글자 밑줄(baseline). align 0 왼쪽, 1 가운데, 2 오른쪽. 기준 좌표 폭을 돌려준다. */
+	private float put(String t, float x, float y, float size, boolean bold, int color, int align) {
+		MutableComponent c = styled(t, size, bold);
+		int w = font.width(c);
+		enter(Math.round(sx(x)) - w * align / 2, Math.round(sy(y)) - 7);
+		int shadow = (color >>> 24) * 150 / 255 << 24 | 0x0A0F14;
+		g.text(font, c, 0, 1, shadow, false);
+		g.text(font, c, 0, 0, color, false);
+		g.pose().popMatrix();
+		return w / k;
+	}
+
+	void text(String t, float x, float y, float size, boolean bold, int color) {
+		put(t, x, y, size, bold, color, 0);
+	}
+
+	void center(String t, float x, float y, float size, boolean bold, int color) {
+		put(t, x, y, size, bold, color, 1);
+	}
+
+	float right(String t, float x, float y, float size, boolean bold, int color) {
+		return put(t, x, y, size, bold, color, 2);
+	}
+}

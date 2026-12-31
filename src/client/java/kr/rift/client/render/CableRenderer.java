@@ -33,6 +33,7 @@ public final class CableRenderer implements BlockEntityRenderer<PoleBlockEntity,
 	public static final class State extends BlockEntityRenderState {
 		float dx, dy, dz;
 		float sideX, sideZ;
+		Vec3 eye = Vec3.ZERO;
 		boolean linked;
 	}
 
@@ -51,6 +52,7 @@ public final class CableRenderer implements BlockEntityRenderer<PoleBlockEntity,
 		s.linked = t != null;
 		if (t != null) {
 			BlockPos p = be.getBlockPos();
+			s.eye = camera.subtract(p.getX(), p.getY(), p.getZ());
 			s.dx = t.getX() - p.getX();
 			s.dy = t.getY() - p.getY();
 			s.dz = t.getZ() - p.getZ();
@@ -68,11 +70,13 @@ public final class CableRenderer implements BlockEntityRenderer<PoleBlockEntity,
 		int light = s.lightCoords;
 		out.submitCustomGeometry(pose, RenderTypes.entityCutout(TEX), (p, b) -> {
 			for (float[] l : LINES) {
-				float x0 = 0.5F + s.sideX * l[0], z0 = 0.5F + s.sideZ * l[0], w = l[3];
+				float x0 = 0.5F + s.sideX * l[0], z0 = 0.5F + s.sideZ * l[0];
 				for (int i = 0; i < STEPS; i++) {
 					float a = i / (float) STEPS, c = (i + 1) / (float) STEPS;
 					float ya = l[1] + s.dy * a - l[2] * 4 * a * (1 - a), yc = l[1] + s.dy * c - l[2] * 4 * c * (1 - c);
 					float ax = x0 + s.dx * a, az = z0 + s.dz * a, cx = x0 + s.dx * c, cz = z0 + s.dz * c;
+					// 멀어지면 한 픽셀보다 가늘어져 점선처럼 끊기므로 거리만큼 굵기를 받쳐 준다
+					float w = Math.max(l[3], (float) s.eye.distanceTo(new Vec3(ax, ya, az)) * 0.00085F);
 					quad(p, b, light, ax, ya - w, az, ax, ya + w, az, cx, yc + w, cz, cx, yc - w, cz);
 					float ox = s.sideX * w, oz = s.sideZ * w;
 					quad(p, b, light, ax - ox, ya, az - oz, ax + ox, ya, az + oz, cx + ox, yc, cz + oz, cx - ox, yc, cz - oz);

@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class CityPlan {
 	public static final int GROUND = 64;
-	static final int PX = 72, PZ = 64, HALF = 5, WALK = 4, EDGE = HALF + WALK;
+	public static final int PX = 72, PZ = 64, HALF = 5, WALK = 4, EDGE = HALF + WALK;
 	/** 현재 설계가 끝난 범위(중심에서 블록 수). 바깥은 다음 구역 작업 때 채운다. */
 	static final int BUILT = 252;
 

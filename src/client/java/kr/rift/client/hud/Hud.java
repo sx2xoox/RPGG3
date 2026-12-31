@@ -1,0 +1,218 @@
+package kr.rift.client.hud;
+
+import kr.rift.Rift;
+import kr.rift.client.ClientState;
+import kr.rift.client.Keys;
+import kr.rift.combat.Combat;
+import kr.rift.combat.Fighter;
+import kr.rift.combat.Skill;
+import kr.rift.combat.TrainingTarget;
+import kr.rift.item.RiftItems;
+import kr.rift.net.Packets;
+import kr.rift.world.CityPlan;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+
+/** 전투 HUD. 1344×756 기준 좌표로 배치하고 창 크기에 맞춰 늘린다(바닐라 GUI 배율과 무관). */
+public final class Hud {
+	static final int TEXT = 0xFFF1F4F5, DIM = 0xB8C3CBD1, FAINT = 0x59C3CBD1, TRACK = 0x70101820;
+	static final int HP = 0xFFE55451, MP = 0xFF43CECA, HEAT = 0xFFF08A3C;
+	private static final Identifier[] SKILL_ICONS = {icon("dash"), icon("ward"), icon("shock"), icon("burst"), icon("melee")};
+	private static final int W = Draw.W, H = Draw.H;
+
+	private static float hp = 1, mana = 1, heat, partial;
+
+	static Identifier icon(String n) {
+		return Rift.id("textures/gui/hud/" + n + ".png");
+	}
+
+	public static void register() {
+		for (Identifier id : new Identifier[] {VanillaHudElements.CROSSHAIR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR,
+			VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR_FOREGROUND, VanillaHudElements.HOTBAR, VanillaHudElements.HELD_ITEM_TOOLTIP}) {
+			HudElementRegistry.removeElement(id);
+		}
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Rift.id("combat"), new net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement() {
+			@Override
+			public void update(DeltaTracker d) {
+				partial = d.getGameTimeDeltaPartialTick(false);
+				LocalPlayer p = Minecraft.getInstance().player;
+				if (p != null) {
+					float k = 1 - (float) Math.exp(-d.getRealtimeDeltaTicks() * 0.45);
+					hp += (p.getHealth() / p.getMaxHealth() - hp) * k;
+					mana += (ClientState.now.mana() / Fighter.MAX_MANA - mana) * k;
+					heat += (ClientState.now.overload() / Fighter.MAX_OVERLOAD - heat) * k;
+				}
+			}
+
+			@Override
+			public void extractRenderState(GuiGraphicsExtractor g) {
+				Minecraft mc = Minecraft.getInstance();
+				if (mc.player != null && !mc.player.isSpectator()) {
+					draw(new Draw(g, mc), mc, mc.player);
+				}
+			}
+		});
+	}
+
+	private static void draw(Draw d, Minecraft mc, LocalPlayer p) {
+		Packets.State s = ClientState.now;
+		vitals(d, p, s);
+		radar(d, mc, p);
+		objective(d, s);
+		skills(d, s);
+		weapons(d, p, s);
+		if (mc.options.getCameraType().isFirstPerson()) {
+			crosshair(d);
+		}
+	}
+
+	private static void vitals(Draw d, LocalPlayer p, Packets.State s) {
+		int x = 40, y = H - 104;
+		int cur = Math.round(p.getHealth() * Combat.HP_SCALE), max = Math.round(p.getMaxHealth() * Combat.HP_SCALE);
+		bar(d, x, y, "HP", cur + " / " + max, hp, HP, 240);
+		bar(d, x, y + 27, "MP", Math.round(s.mana()) + " / " + Math.round(Fighter.MAX_MANA), mana, MP, 240);
+		boolean hot = s.overload() >= Fighter.HOT;
+		int y2 = y + 54;
+		bar(d, x, y2, "과부하", Math.round(s.overload()) + "%", heat, hot ? HEAT : 0xFFC98A5C, 240);
+		// 과열 문턱
+		d.fill(x + 240 * Fighter.HOT / 100, y2 + 4, x + 240 * Fighter.HOT / 100 + 1.5F, y2 + 14, hot ? HEAT : DIM);
+		if (hot) {
+			d.text("과열 · 피해 +25%", x + 252, y2 + 12, 13, true, HEAT);
+		}
+		if (s.ward() > 0) {
+			d.text("결계 " + String.format("%.1f", s.ward() / 20F) + "초", x + 252, y + 12, 13, true, MP);
+		}
+	}
+
+	private static void bar(Draw d, float x, float y, String name, String value, float f, int color, float w) {
+		d.text(name, x, y, 13, true, DIM);
+		d.right(value, x + w, y, 13, false, TEXT);
+		d.fill(x, y + 6, x + w, y + 11, TRACK);
+		d.fill(x, y + 6, x + w * Math.clamp(f, 0, 1), y + 11, color);
+	}
+
+	private static void radar(Draw d, Minecraft mc, LocalPlayer p) {
+		float cx = 116, cy = 116, r = 76, range = 48;
+		float yaw = p.getViewYRot(partial) * Mth.DEG_TO_RAD, sin = Mth.sin(yaw), cos = Mth.cos(yaw);
+		double px = p.getX(), pz = p.getZ();
+		// 도로 중심선: 원과 만나는 현만 그린다
+		for (int axis = 0; axis < 2; axis++) {
+			double pitch = axis == 0 ? CityPlan.PX : CityPlan.PZ, at = axis == 0 ? px : pz;
+			for (int k = (int) Math.ceil((at - range) / pitch); k * pitch < at + range; k++) {
+				for (int side = -1; side <= 1; side += 2) {
+					double off = k * pitch + side * 5 - at, half = Math.sqrt(Math.max(0, range * range - off * off));
+					if (half > 0) {
+						float x0 = (float) (axis == 0 ? off : -half), z0 = (float) (axis == 0 ? -half : off), x1 = (float) (axis == 0 ? off : half), z1 = (float) (axis == 0 ? half : off);
+						d.line(cx + rx(x0, z0, sin, cos) * r / range, cy + ry(x0, z0, sin, cos) * r / range, cx + rx(x1, z1, sin, cos) * r / range, cy + ry(x1, z1, sin, cos) * r / range, 1.2F, 0x8096B4BE);
+					}
+				}
+			}
+		}
+		d.icon(icon("radar"), cx - 86, cy - 86, 172, 0xB0B9D3DA);
+		String[] names = {"남", "서", "북", "동"};
+		for (int i = 0; i < 4; i++) {
+			float a = i * Mth.HALF_PI, wx = -Mth.sin(a), wz = Mth.cos(a);
+			d.center(names[i], cx + rx(wx, wz, sin, cos) * 97, cy + ry(wx, wz, sin, cos) * 97 + 4, 13, true, i == 2 ? TEXT : DIM);
+		}
+		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range), e -> e != p && e.isAlive())) {
+			float dx = (float) (e.getX() - px), dz = (float) (e.getZ() - pz);
+			if (dx * dx + dz * dz < range * range) {
+				d.icon(icon("dot"), cx + rx(dx, dz, sin, cos) * r / range - 5, cy + ry(dx, dz, sin, cos) * r / range - 5, 10, e instanceof TrainingTarget ? HEAT : HP);
+			}
+		}
+		d.icon(icon("arrow"), cx - 7, cy - 7, 14, TEXT);
+	}
+
+	/** 바라보는 쪽이 위로 오게 돌린다. */
+	private static float rx(float dx, float dz, float sin, float cos) {
+		return -dx * cos - dz * sin;
+	}
+
+	private static float ry(float dx, float dz, float sin, float cos) {
+		return dx * sin - dz * cos;
+	}
+
+	private static void objective(Draw d, Packets.State s) {
+		if (s.goalMax() == 0) {
+			return;
+		}
+		boolean done = s.goal() >= s.goalMax();
+		d.right("현재 목표", W - 40, 52, 13, true, done ? MP : HEAT);
+		d.right(done ? "표적을 모두 쓰러뜨렸다" : "사격 표적 쓰러뜨리기", W - 40, 75, 18, true, TEXT);
+		d.right(s.goal() + " / " + s.goalMax(), W - 40, 95, 13, false, DIM);
+	}
+
+	private static void skills(Draw d, Packets.State s) {
+		float size = 34, gap = 20, x = W - 40 - 5 * size - 4 * gap, y = H - 152;
+		for (int i = 0; i < 5; i++, x += size + gap) {
+			Skill k = Skill.values()[i];
+			int cd = s.cooldown()[i];
+			boolean ready = cd == 0 && s.mana() >= k.mana && (k != Skill.BURST || s.overload() >= Fighter.BURST_MIN);
+			int on = k == Skill.BURST ? HEAT : TEXT;
+			if (cd > 0) {
+				float f = 1 - (cd - partial) / k.cooldown;
+				d.icon(SKILL_ICONS[i], x, y, size, FAINT);
+				d.iconFrom(SKILL_ICONS[i], x, y, size, 1 - Math.clamp(f, 0, 1), DIM);      // 아래에서부터 차오른다
+				d.center(cd >= 20 ? String.valueOf((cd + 19) / 20) : String.format("%.1f", cd / 20F), x + size / 2, y + 23, 16, true, TEXT);
+			} else {
+				d.icon(SKILL_ICONS[i], x, y, size, ready ? on : FAINT);
+			}
+			d.center(Keys.SKILLS[i].getTranslatedKeyMessage().getString().toUpperCase(), x + size / 2, y + size + 16, 13, true, ready ? DIM : FAINT);
+		}
+	}
+
+	private static void weapons(Draw d, LocalPlayer p, Packets.State s) {
+		int sel = p.getInventory().getSelectedSlot();
+		if (p.getMainHandItem().is(RiftItems.get("mana_rifle"))) {
+			float right = W - 40, y = H - 184;
+			if (s.reload() > 0) {
+				d.right("장전 중", right, y, 16, true, DIM);
+				d.fill(right - 110, y + 8, right, y + 11, TRACK);
+				d.fill(right - 110, y + 8, right - 110 * (s.reload() - partial) / Fighter.RELOAD, y + 11, TEXT);
+			} else {
+				float w = d.right("/ " + s.reserve(), right, y, 16, false, DIM);
+				d.right(String.valueOf(s.mag()), right - w - 7, y, 32, true, s.mag() <= 6 ? HP : TEXT);
+			}
+		}
+		float size = 38, gap = 24, x = W - 40 - 4 * size - 3 * gap, y = H - 82;
+		for (int i = 0; i < 4; i++, x += size + gap) {
+			ItemStack st = p.getInventory().getItem(i);
+			String name = RiftItems.WEAPONS.stream().filter(n -> st.is(RiftItems.get(n))).findFirst().orElse(null);
+			boolean on = i == sel;
+			if (name != null) {
+				d.icon(icon("slot_" + name), x, y, size, on ? TEXT : 0x80C3CBD1);
+			}
+			d.fill(x, y + size + 3, x + size, y + size + (on ? 5.5F : 4), on ? MP : FAINT);
+			d.center(String.valueOf(i + 1), x + size / 2, y + size + 20, 13, true, on ? TEXT : DIM);
+		}
+	}
+
+	private static void crosshair(Draw d) {
+		float cx = W / 2F, cy = H / 2F, g = 6 + ClientState.spread, l = 7;
+		int c = 0xE6F4F8F8;
+		d.fill(cx - 1, cy - 1, cx + 1, cy + 1, c);
+		d.fill(cx - g - l, cy - 0.8F, cx - g, cy + 0.8F, c);
+		d.fill(cx + g, cy - 0.8F, cx + g + l, cy + 0.8F, c);
+		d.fill(cx - 0.8F, cy + g, cx + 0.8F, cy + g + l, c);
+		if (ClientState.hitMark > 0) {
+			float a = 9 + (6 - ClientState.hitMark) * 0.8F, b = a + 8;
+			int hc = ClientState.kill ? HEAT : 0xFFFFFFFF;
+			for (int sx = -1; sx <= 1; sx += 2) {
+				for (int sy = -1; sy <= 1; sy += 2) {
+					d.line(cx + sx * a, cy + sy * a, cx + sx * b, cy + sy * b, ClientState.kill ? 2.6F : 1.8F, hc);
+				}
+			}
+		}
+	}
+
+	private Hud() {
+	}
+}

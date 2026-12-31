@@ -1,0 +1,90 @@
+"""HUD 아이콘·레이더 틀. 흰색 마스크로 그려 게임에서 색을 입힌다. 512px 에서 그려 축소해 가장자리를 매끈하게 한다."""
+from kit import *
+import subprocess, sys
+
+N = 128
+BLUR = {'texture': {'blur': True, 'clamp': True}}
+
+
+class V:
+    def __init__(self, n=N, k=4):
+        self.k, self.n = k, n; self.im = Image.new('L', (n * k, n * k), 0); self.d = ImageDraw.Draw(self.im)
+
+    def s(self, p): return [(x * self.k, y * self.k) for x, y in p]
+    def poly(self, *p, c=255): self.d.polygon(self.s(p), fill=c); return self
+
+    def line(self, *p, w=6, c=255):
+        q = self.s(p); self.d.line(q, fill=c, width=int(w * self.k), joint='curve'); r = w * self.k / 2
+        for x, y in (q[0], q[-1]): self.d.ellipse((x - r, y - r, x + r, y + r), fill=c)
+        return self
+
+    def circ(self, x, y, r, w=0, c=255):
+        b = [v * self.k for v in (x - r, y - r, x + r, y + r)]
+        self.d.ellipse(b, fill=None if w else c, outline=c if w else None, width=int(w * self.k)); return self
+
+    def arc(self, x, y, r, a, b, w=6, c=255): self.d.arc([v * self.k for v in (x - r, y - r, x + r, y + r)], a, b, fill=c, width=int(w * self.k)); return self
+
+    def save(self, name):
+        a = self.im.resize((self.n, self.n), Image.LANCZOS); t = Tex(self.n); t.im = Image.merge('RGBA', [Image.new('L', a.size, 255)] * 3 + [a]); t.save(f'gui/hud/{name}', BLUR)
+
+
+def make():
+    # 질주
+    v = V(); v.circ(80, 24, 10); v.line((74, 42), (58, 68), w=15); v.line((72, 44), (92, 56), (106, 48), w=8); v.line((68, 44), (48, 48), (38, 62), w=8); v.line((59, 70), (80, 84), (76, 108), w=10); v.line((57, 70), (46, 90), (24, 94), w=10)
+    for y, a, b in ((32, 16, 42), (52, 8, 30), (74, 12, 34)): v.line((a, y), (b, y), w=4)
+    v.save('dash')
+    # 결계
+    v = V(); v.line((64, 14), (104, 28), (104, 62), (92, 90), (64, 112), (36, 90), (24, 62), (24, 28), (64, 14), w=7); v.poly((64, 32), (88, 41), (88, 62), (80, 80), (64, 94)); v.save('ward')
+    # 전격탄
+    v = V(); v.poly((74, 12), (36, 70), (60, 70), (50, 116), (94, 52), (68, 52)); v.arc(64, 64, 52, 200, 250); v.arc(64, 64, 52, 20, 70); v.save('shock')
+    # 과부하 방출
+    v = V()
+    for i in range(12):
+        a = math.radians(i * 30 - 90); r = 54 if i % 2 == 0 else 34; w = .2
+        v.poly((64 + 20 * math.cos(a - w * 1.6), 64 + 20 * math.sin(a - w * 1.6)), (64 + r * math.cos(a), 64 + r * math.sin(a)), (64 + 20 * math.cos(a + w * 1.6), 64 + 20 * math.sin(a + w * 1.6)))
+    v.circ(64, 64, 14); v.save('burst')
+    # 근접
+    v = V(); v.poly((104, 14), (110, 22), (58, 82), (46, 70)); v.line((38, 66), (62, 90), w=8); v.line((46, 82), (26, 102), w=11); v.save('melee')
+    # 무기 칸
+    v = V(); v.poly((6, 56), (30, 56), (30, 50), (84, 50), (84, 55), (120, 55), (120, 61), (84, 61), (84, 68), (66, 68), (70, 88), (58, 88), (54, 70), (46, 70), (40, 88), (28, 88), (32, 68), (22, 68), (8, 78)); v.line((44, 44), (62, 44), w=7); v.save('slot_mana_rifle')
+    v = V(); v.poly((112, 12), (114, 24), (54, 84), (44, 74)); v.line((36, 70), (58, 92), w=7); v.line((42, 86), (20, 108), w=9); v.save('slot_mana_blade')
+    v = V(); v.poly((44, 48), (84, 48), (92, 62), (84, 78), (44, 78), (36, 62)); v.line((40, 54), (20, 40), w=6); v.line((88, 54), (108, 40), w=6); v.line((40, 72), (22, 88), w=6); v.line((88, 72), (106, 88), w=6)
+    for x, y in ((18, 38), (110, 38), (20, 90), (108, 90)): v.circ(x, y, 13, 5)
+    v.circ(64, 63, 7, c=0); v.save('slot_tactical_drone')
+    v = V(); pts = [(64 + 50 * math.cos(math.radians(22.5 + 45 * i)), 64 + 50 * math.sin(math.radians(22.5 + 45 * i))) for i in range(9)]; v.line(*pts, w=9); v.circ(64, 64, 16)
+    for i in range(4): a = math.radians(90 * i); v.line((64 + 22 * math.cos(a), 64 + 22 * math.sin(a)), (64 + 42 * math.cos(a), 64 + 42 * math.sin(a)), w=6)
+    v.save('slot_ward_shield')
+    v = V(); v.poly((30, 62), (36, 40), (48, 36), (96, 44), (100, 70), (92, 84), (46, 86), (34, 78))
+    for i in range(4): v.line((46 + i * 14, 36 + i * 2), (46 + i * 14, 58), w=3, c=0)
+    v.line((44, 98), (90, 96), w=8); v.line((46, 110), (88, 108), w=8); v.save('slot_gravity_gauntlet')
+    # 레이더 틀: 가는 동심원, 십자선, 눈금
+    v = V(512, 3); c = 256
+    v.circ(c, c, 226, 2.6); v.circ(c, c, 150, 1.6, 120); v.circ(c, c, 75, 1.6, 120)
+    for i in range(72):
+        a = math.radians(i * 5); L = 14 if i % 18 == 0 else 9 if i % 6 == 0 else 4
+        v.line((c + 230 * math.cos(a), c + 230 * math.sin(a)), (c + (230 + L) * math.cos(a), c + (230 + L) * math.sin(a)), w=2.2, c=255 if i % 6 == 0 else 150)
+    for i in range(4): a = math.radians(90 * i); v.line((c + 14 * math.cos(a), c + 14 * math.sin(a)), (c + 224 * math.cos(a), c + 224 * math.sin(a)), w=1.2, c=70)
+    v.save('radar')
+    v = V(); v.poly((64, 14), (100, 110), (64, 88), (28, 110)); v.save('arrow')
+    v = V(); v.circ(64, 64, 40); v.save('dot')
+    v = V(); v.poly((16, 28), (112, 28), (64, 104)); v.save('objective')
+    v = V(); v.line((14, 34), (114, 34), (114, 94), (14, 94), (14, 34), w=7); v.line((14, 36), (64, 72), (114, 36), w=7); v.save('message')
+    for n, f in (('glow', lambda r: max(0, 1 - r) ** 2), ('ring', lambda r: max(0, 1 - abs(r - .82) / .16) ** 1.5)):
+        y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 63.5; a = (np.vectorize(f)(r) * 255).astype('uint8')
+        t = Tex(128); t.im = Image.merge('RGBA', [Image.new('L', (128, 128), 255)] * 3 + [Image.fromarray(a)]); t.save(f'fx/{n}', BLUR)
+    y = np.abs(np.linspace(-1, 1, 32)); a = (np.clip(1 - y, 0, 1) ** 1.6 * 255).astype('uint8'); t = Tex(4, 32); t.im = Image.merge('RGBA', [Image.new('L', (4, 32), 255)] * 3 + [Image.fromarray(np.repeat(a[:, None], 4, 1))]); t.save('fx/beam', BLUR)
+
+    # 태양: 사각형 대신 부드러운 원
+    y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 63.5; g = np.clip((.17 - r) / .03, 0, 1) * .85; h = np.clip(1 - r, 0, 1) ** 4 * .5
+    I = np.clip(g + h, 0, 1); rgbm = np.dstack([I * 255, I * (244 - 40 * (1 - g)), I * (222 - 90 * (1 - g))]).astype('uint8')
+    os.makedirs(f'{RES}/assets/minecraft/textures/environment/celestial', exist_ok=True); Image.fromarray(np.dstack([rgbm, np.full((128, 128), 255, 'uint8')])).save(f'{RES}/assets/minecraft/textures/environment/celestial/sun.png')
+
+    # 글꼴: 화면 픽셀에 1:1 로 찍히도록 크기별로 등록한다
+    os.makedirs(f'{ASSETS}/font', exist_ok=True)
+    chars = f'{ROOT}/build/hud_chars.txt'; os.makedirs(f'{ROOT}/build', exist_ok=True)
+    han = [bytes((h, l)).decode('euc-kr') for h in range(0xB0, 0xC9) for l in range(0xA1, 0xFF)]
+    open(chars, 'w', encoding='utf-8').write(''.join(chr(i) for i in range(32, 127)) + ''.join(han) + '·…‘’“”→←↑↓×°％▲▼■□')
+    for w, n in (('Medium', 'hud'), ('Bold', 'hud_bold')):
+        subprocess.run([sys.executable, '-m', 'fontTools.subset', f'{FONT_DIR}/Pretendard-{w}.ttf', f'--text-file={chars}', f'--output-file={ASSETS}/font/{n}.ttf', '--no-hinting', '--desubroutinize'], check=True)
+        for s in (10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 40):
+            save_json(f'{ASSETS}/font/{n}_{s}.json', {'providers': [{'type': 'space', 'advances': {' ': round(s * .26)}}, {'type': 'ttf', 'file': f'rift:{n}.ttf', 'size': s, 'oversample': 1}, {'type': 'reference', 'id': 'minecraft:default'}]})

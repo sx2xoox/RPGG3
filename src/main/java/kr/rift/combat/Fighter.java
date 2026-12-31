@@ -1,0 +1,112 @@
+package kr.rift.combat;
+
+/** 한 사람의 전투 상태와 규칙. 마인크래프트에 의존하지 않아 그대로 단위 시험한다. */
+public final class Fighter {
+	public static final float MAX_MANA = 100, MANA_REGEN = 0.35F;
+	public static final float MAX_OVERLOAD = 100, HOT = 80, BURST_MIN = 60;
+	public static final float SHOT_OVERLOAD = 2.4F, OVERLOAD_DECAY = 0.7F;
+	public static final int DECAY_DELAY = 30, MAG = 24, RESERVE = 96, FIRE_INTERVAL = 3, RELOAD = 34, WARD_TIME = 80, BLADE_INTERVAL = 9;
+	public static final float RIFLE = 26, BLADE = 74, STRIKE = 40, SHOCK = 120, BURST_PER_POINT = 3.2F;
+	public static final float HOT_BONUS = 1.25F, WARD_TAKEN = 0.4F, BLADE_MANA = 8;
+
+	public float mana = MAX_MANA, overload;
+	public int mag = MAG, reserve = RESERVE, reload, ward;
+	public final int[] cooldown = new int[Skill.values().length];
+	private int fireWait, bladeWait, sinceGain;
+
+	public void tick() {
+		mana = Math.min(MAX_MANA, mana + MANA_REGEN);
+		if (++sinceGain > DECAY_DELAY) {
+			overload = Math.max(0, overload - OVERLOAD_DECAY);
+		}
+		for (int i = 0; i < cooldown.length; i++) {
+			cooldown[i] = Math.max(0, cooldown[i] - 1);
+		}
+		fireWait = Math.max(0, fireWait - 1);
+		bladeWait = Math.max(0, bladeWait - 1);
+		ward = Math.max(0, ward - 1);
+		if (reload > 0 && --reload == 0) {
+			int n = Math.min(MAG - mag, reserve);
+			mag += n;
+			reserve -= n;
+		}
+	}
+
+	/** 한 발을 쓴다. 탄창이 비었으면 장전을 시작하고 쏘지 않는다. */
+	public boolean fire() {
+		if (fireWait > 0 || reload > 0) {
+			return false;
+		}
+		if (mag == 0) {
+			startReload();
+			return false;
+		}
+		mag--;
+		fireWait = FIRE_INTERVAL;
+		gain(SHOT_OVERLOAD);
+		return true;
+	}
+
+	public boolean slash() {
+		if (bladeWait > 0) {
+			return false;
+		}
+		bladeWait = BLADE_INTERVAL;
+		return true;
+	}
+
+	public boolean startReload() {
+		if (reload > 0 || mag == MAG || reserve == 0) {
+			return false;
+		}
+		reload = RELOAD;
+		return true;
+	}
+
+	public boolean ready(Skill s) {
+		return cooldown[s.ordinal()] == 0 && mana >= s.mana && (s != Skill.BURST || overload >= BURST_MIN);
+	}
+
+	public boolean use(Skill s) {
+		if (!ready(s)) {
+			return false;
+		}
+		mana -= s.mana;
+		cooldown[s.ordinal()] = s.cooldown;
+		switch (s) {
+			case WARD -> ward = WARD_TIME;
+			case SHOCK -> gain(12);
+			case MELEE -> reload = 0;       // 근접으로 장전을 끊는다
+			default -> { }
+		}
+		return true;
+	}
+
+	/** 쌓인 과부하를 모두 쏟아 피해로 바꾼다. */
+	public float releaseOverload() {
+		float d = overload * BURST_PER_POINT;
+		overload = 0;
+		return d;
+	}
+
+	public void bladeHit() {
+		mana = Math.min(MAX_MANA, mana + BLADE_MANA);
+	}
+
+	public boolean hot() {
+		return overload >= HOT;
+	}
+
+	public float outgoing(float base) {
+		return hot() ? base * HOT_BONUS : base;
+	}
+
+	public float incoming(float amount) {
+		return ward > 0 ? amount * WARD_TAKEN : amount;
+	}
+
+	private void gain(float v) {
+		overload = Math.min(MAX_OVERLOAD, overload + v);
+		sinceGain = 0;
+	}
+}

@@ -1,1 +1,13 @@
-{"itemGroup.rift.main":"RIFT"}
+{
+ "itemGroup.rift.main": "RIFT",
+ "key.category.rift.combat": "RIFT 전투",
+ "key.rift.dash": "질주",
+ "key.rift.ward": "결계",
+ "key.rift.shock": "전격탄",
+ "key.rift.burst": "과부하 방출",
+ "key.rift.melee": "근접 공격",
+ "key.rift.reload": "장전",
+ "entity.rift.training_target": "사격 표적",
+ "death.attack.rift.mana": "%1$s, %2$s에게 쓰러짐",
+ "generator.rift.city": "RIFT 도시"
+}

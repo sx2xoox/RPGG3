@@ -1,12 +1,17 @@
 package kr.rift.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import kr.rift.client.ClientState;
+import kr.rift.combat.TrainingTarget;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -18,6 +23,7 @@ public final class Shots implements FabricClientGameTest {
 	}
 
 	private static final List<Shot> ALL = List.of(
+		new Shot("fight", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("corner", 8.5, 66.5, 8.5, 135, -7, 12900),
 		new Shot("store", 0.5, 65, 0.5, 138, -4, 12900),
 		new Shot("alley", 14, 65.1, 32.5, 270, 0, 12900),
@@ -55,6 +61,10 @@ public final class Shots implements FabricClientGameTest {
 				ctx.waitTicks(10);
 				game.getConnection().waitForChunksRender(true, 1200);
 				System.out.println("[촬영] " + s.name + " 청크 준비됨");
+				if (s.name.startsWith("fight")) {
+					fight(ctx, game, s.name);
+					continue;
+				}
 				ctx.getInput().resizeWindow(1280, 720);
 				ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 				ctx.waitTicks(3);
@@ -62,5 +72,70 @@ public final class Shots implements FabricClientGameTest {
 				ctx.getInput().resizeWindow(256, 144);
 			}
 		}
+	}
+
+	/** 진짜 키 입력으로 싸워 보고, 서버 상태가 규칙대로 바뀌는지 확인하며 장면을 찍는다. */
+	private static void fight(ClientGameTestContext ctx, TestSingleplayerContext game, String name) {
+		var in = ctx.getInput();
+		game.getServer().runCommand("gamemode adventure @a");
+		game.getServer().runCommand("execute as @p at @s run rift train");
+		ctx.waitTicks(20);
+		snapNow(ctx, name + "_idle");
+		check(ctx, "표적 3개", () -> ClientState.now.goalMax() == 3 && ClientState.now.mag() == 24);
+		aim(ctx, 1);
+		in.holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(8);
+		snapNow(ctx, name + "_rifle");
+		for (int i = 0; i < 6; i++) {
+			aim(ctx, 1);
+			ctx.waitTicks(5);
+		}
+		in.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		check(ctx, "탄약이 줄었다", () -> ClientState.now.mag() < 24);
+		check(ctx, "과부하가 쌓였다", () -> ClientState.now.overload() > 0);
+		check(ctx, "표적을 쓰러뜨렸다", () -> ClientState.now.goal() >= 1);
+		in.pressKey(InputConstants.KEY_R);
+		ctx.waitTicks(4);
+		check(ctx, "장전 중", () -> ClientState.now.reload() > 0);
+		ctx.waitTicks(40);
+		check(ctx, "장전 완료", () -> ClientState.now.mag() == 24 && ClientState.now.reserve() < 96);
+		game.getServer().runCommand("execute as @p at @s run rift train");
+		ctx.waitTicks(20);
+		aim(ctx, 1);
+		in.pressKey(InputConstants.KEY_F);
+		ctx.waitTicks(2);
+		snapNow(ctx, name + "_shock");
+		check(ctx, "전격탄 마나 소모", () -> ClientState.now.mana() < 70);
+		in.pressKey(InputConstants.KEY_E);
+		ctx.waitTicks(3);
+		snapNow(ctx, name + "_ward");
+		check(ctx, "결계 켜짐, 보관함은 안 열림", () -> ClientState.now.ward() > 0 && Minecraft.getInstance().gui.screen() == null);
+		in.pressKey(InputConstants.KEY_2);
+		ctx.waitTicks(12);
+		in.holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(2);
+		snapNow(ctx, name + "_blade");
+		in.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+	}
+
+	private static void aim(ClientGameTestContext ctx, int i) {
+		ctx.runOnClient(mc -> {
+			var list = mc.level.getEntitiesOfClass(TrainingTarget.class, mc.player.getBoundingBox().inflate(40), e -> e.isAlive());
+			list.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(mc.player)));
+			mc.player.lookAt(EntityAnchorArgument.Anchor.EYES, list.get(Math.min(i, list.size() - 1)).position().add(0, 1.45, 0));
+		});
+	}
+
+	private static void check(ClientGameTestContext ctx, String what, java.util.function.BooleanSupplier ok) {
+		boolean pass = ctx.computeOnClient(mc -> ok.getAsBoolean());
+		System.out.println("[확인] " + (pass ? "통과 " : "실패 ") + what + " " + ClientState.now);
+		if (!pass) {
+			throw new AssertionError(what);
+		}
+	}
+
+	private static void snapNow(ClientGameTestContext ctx, String name) {
+		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		ctx.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withSize(1280, 720));
 	}
 }
