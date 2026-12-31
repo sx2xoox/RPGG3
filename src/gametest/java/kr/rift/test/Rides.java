@@ -153,6 +153,7 @@ final class Rides {
 		var in = ctx.getInput();
 		server.runCommand("gamemode adventure @a");
 		server.runCommand("execute as @p at @s run rift train");
+		server.runOnServer(s -> me(s).setHealth(me(s).getMaxHealth()));
 		server.runCommand("tp @p 20 65 0.5 270 0");
 		ctx.waitTicks(20);
 		// 길에서 가까운 건물의 옥상 턱을 찾는다
