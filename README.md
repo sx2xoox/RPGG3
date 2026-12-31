@@ -9,6 +9,12 @@
 
 ![교차로의 거인](docs/shots/boss_signal.png)
 
+![폐역의 깊은 곳](docs/shots/ruin_deep.png)
+
+![폐역 탈출](docs/shots/ruin_exit.png)
+
+![탈출 결과](docs/shots/ruin_result.png)
+
 ![메신저](docs/shots/messenger.png)
 
 ![마력 바이크](docs/shots/ride.png)
@@ -20,13 +26,17 @@
 ## 지금 되는 것
 
 - 도시 생성기 `rift:city`: 5,000×5,000 안에 도심, 아파트 단지, 시장 골목, 한강과 다리, 공단, 항만, 외곽 산지
-- 커스텀 블록 450종, 전봇대 사이 전선
+- 커스텀 블록 530여 종, 전봇대 사이 전선
 - 무기 4종(마탄 소총, 마력 블레이드, 전술 드론, 중력 건틀릿), 스킬 6종, 마나 · 과부하 (판정은 전부 서버)
-- 몬스터 4종: 결정 사냥개, 떠도는 가로등, 방벽 거인, 보스 교차로의 거인(2페이즈). 모델 · 움직임 · AI 모두 전용
+- 몬스터 8종: 결정 사냥개, 떠도는 가로등, 방벽 거인, 선로지네, 떠돌이 변전기, 장갑 굴착기, 보스 교차로의 거인과 막차(각각 2페이즈). 모델 · 움직임 · AI 모두 전용
 - 침식 거리(시작 지점에서 동남동 약 115m): 갈라진 건물과 도로, 결정. 들어가면 침식체 무리 셋과 보스가 차례로 나오고, 사람 수에 따라 늘어난다. 끝나면 3분 쉰다. 깰 때마다 다음 침식 단계가 열려 적과 장비가 10%씩 강해진다
+- 폐역(시작 지점에서 동쪽 약 310m, 레이더에 경고 표시): 셔터 앞에 서 있으면 들어간다. 대합실, 승강장, 무너진 터널, 기계실, 깊은 곳까지 이어진 지하에서 상자 23개를 뒤지고 12분 안에 나와야 한다
+  - 출구 셋 가운데 처음에는 하나만 열려 있고, 2분 남으면 2번과 4번이 모두 열린다. 환기구 승강기는 보스 막차를 쓰러뜨려야 움직인다. 열린 출구에 4초 서 있으면 나온다
+  - 전리품은 20개까지 들고, 넘치면 가장 싼 것을 두고 간다. 물건 8종은 나오면 바로 돈이 되고 장비는 가방에 들어간다. 쓰러지거나 시간이 다 되면 가장 값진 2개만 남는다. 끼고 있던 장비는 잃지 않는다
+  - 여럿이 같은 판에 들어갈 수 있고, 늦게 온 사람도 3분 넘게 남아 있으면 들어온다. 상자는 사람마다 자기 몫이 따로 나온다
 - 전리품: 장비 칸 6개, 등급 5개, 옵션 12종, 전설 고유 효과 10종. 사람마다 자기 몫이 따로 떨어지고 월드에 저장된다
 - 장비 화면: 낀 장비와 비교, 장착(두 번 누르기), 강화, 분해, 잠금(오른쪽 단추), 일반·고급 한꺼번에 분해
-- 메신저(Tab): 다섯 사람이 연락해 오고, 답장을 골라 의뢰를 받고 보고한다. 이야기 의뢰 12개, 되풀이되는 부탁 12개. 대본은 `quest/Script.java` 에 있다
+- 메신저(Tab): 다섯 사람이 연락해 오고, 답장을 골라 의뢰를 받고 보고한다. 이야기 의뢰 14개, 되풀이되는 부탁 12개. 대본은 `quest/Script.java` 에 있다
 - 와이어(C): 52m 안의 벽이나 지붕에 걸어 끌려간다. 옥상 턱에 걸면 위로 올라서고, 점프나 C 로 놓는다. 와이어로 떠 있는 동안에는 떨어져도 다치지 않는다
 - 탈것(H 로 부르고 돌려보냄): 마력 바이크, 마력 세단, 야전 SUV. Q 가속, Space 제동, 들이받으면 피해를 준다. 자동차에는 네 명까지 탄다
 - 지하철: 1호선과 2호선, 역 16곳. 출입구로 걸어 내려가 스크린도어가 열리면 타고, Shift 를 누르면 다음 역에서 내린다. 열차는 시간표대로 다니고 승강장 화면에 남은 시간이 나온다. 출입구는 레이더와 의뢰 지도에 노선 번호로 표시된다
@@ -61,7 +71,7 @@ cd launcher && npm ci && npm start
 세계 유형에서 도시를 고른다. 서바이벌로 들어가면 무기를 받고, 화면 오른쪽 위 안내를 따라가면 침식 거리가 나온다. 이미 만든 월드에는 거리가 생기지 않으니 새로 만든다.
 `/rift train` 을 치면 무기와 표적 셋이 나온다.
 `/rift ride bike` (`sedan` `suv`) 는 탈것을, `/rift money 1000000` 은 돈을 준다.
-`/rift spawn hound 3` 처럼 치면 몬스터가 나온다 (`hound` `sentinel` `bulwark` `colossus`). 크리에이티브에서는 공격하지 않는다.
+`/rift spawn hound 3` 처럼 치면 몬스터가 나온다 (`hound` `sentinel` `bulwark` `crawler` `dynamo` `dozer` `colossus` `lasttrain`). 크리에이티브에서는 공격하지 않는다.
 전용 서버는 `server.properties` 에 `level-type=rift\:city` 를 넣는다.
 
 ## 확인
@@ -71,7 +81,7 @@ cd launcher && npm ci && npm start
 ```
 
 ```bash
-./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss,nest,loot,arms,quest,ride,wire,shop,metro,subway
+./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss,below,below_crawler,below_dynamo,below_dozer,below_lasttrain,raid_out,raid_boss,raid_fail,nest,loot,arms,quest,ride,wire,shop,metro,subway
 ```
 
 두 번째는 실제 클라이언트를 띄워 키 입력으로 싸우며 상태를 검사하고 `build/run/clientGameTest/screenshots` 에 화면을 남긴다.

@@ -25,6 +25,14 @@ public final class Shots implements FabricClientGameTest {
 
 	private static final List<Shot> ALL = List.of(
 		new Shot("mobs", 0.5, 65, 13, 180, 0, 6000),
+		new Shot("raid_out", 311.5, 65, 185.5, 90, 0, 12900),
+		new Shot("raid_boss", 311.5, 65, 185.5, 90, 0, 12900),
+		new Shot("raid_fail", 311.5, 65, 185.5, 90, 0, 12900),
+		new Shot("below", 0.5, 65, 13, 180, -4, 12900),
+		new Shot("below_crawler", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("below_dynamo", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("below_dozer", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("below_lasttrain", 22, 65, 0.5, 90, 0, 12900),
 		new Shot("hunt_hound", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("hunt_sentinel", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("hunt_bulwark", 18, 65, 0.5, 90, 0, 12900),
@@ -40,6 +48,20 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("poster", 40, 66, 62, 280, -8, 12900),
 		new Shot("metro", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("subway", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("ruin_a", 298, 66, 198, 210, -6, 12900),
+		new Shot("ruin_b", 381, 67, 188, 60, 4, 12900),
+		new Shot("ruin_c", 326, 58, 191, 270, 0, 12900),
+		new Shot("ruin_d", 362, 58, 193, 80, 2, 12900),
+		new Shot("ruin_e", 316, 51, 191.5, 264, 2, 12900),
+		new Shot("ruin_f", 362, 52, 202, 108, 12, 12900),
+		new Shot("ruin_g", 380, 51, 192, 270, 14, 12900),
+		new Shot("ruin_h", 398, 39, 191.5, 270, -8, 12900),
+		new Shot("ruin_i", 470, 42, 180, 68, -10, 12900),
+		new Shot("ruin_j", 430, 41, 176, 300, -10, 12900),
+		new Shot("ruin_k", 434, 52.6, 212.5, 262, 8, 12900),
+		new Shot("ruin_l", 384, 58, 212.5, 270, 0, 12900),
+		new Shot("ruin_m", 309, 51, 191.5, 90, 0, 12900),
+		new Shot("ruin_n", 347, 58, 206, 300, 5, 12900),
 		new Shot("shop", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("wire", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("fight", 18, 65, 0.5, 90, 0, 12900),
@@ -149,6 +171,18 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("nest")) {
 					Mobs.nest(ctx, game);
+					continue;
+				}
+				if (s.name.startsWith("raid")) {
+					Raids.run(ctx, game, s.name);
+					continue;
+				}
+				if (s.name.equals("below")) {
+					Mobs.below(ctx, game);
+					continue;
+				}
+				if (s.name.startsWith("below_")) {
+					Mobs.below(ctx, game, s.name);
 					continue;
 				}
 				if (s.name.startsWith("hunt") || s.name.equals("boss")) {

@@ -18,6 +18,26 @@ public final class MobRules {
 		return phase == 2 && angle < 60 ? 1.35F : 1;
 	}
 
+	/** 선로지네: 머리 장갑은 절반만 들어가고, 물려고 몸을 세우면 드러난 배가 약하다. */
+	public static float crawler(float angle, boolean reared) {
+		return angle < 50 ? reared ? 1.7F : 0.5F : 1;
+	}
+
+	/** 떠돌이 변전기: 고리가 돌 때는 덜 들어가고, 방전한 뒤에는 심이 드러난다. */
+	public static float dynamo(boolean open) {
+		return open ? 1.7F : 0.7F;
+	}
+
+	/** 장갑 굴착기: 삽날은 거의 막고 배기관은 두 배. 벽에 박아 멈추면 어디든 잘 들어간다. */
+	public static float dozer(float angle, boolean stunned) {
+		return angle > 120 ? 2 : stunned ? 1.4F : angle < 60 ? 0.2F : 0.85F;
+	}
+
+	/** 막차: 등의 배기구와 등뼈, 불을 뿜는 입, 벽에 박고 비틀거릴 때. */
+	public static float lastTrain(float angle, boolean mouth, boolean stagger) {
+		return angle < 45 && mouth ? 1.8F : angle > 120 ? 1.5F : stagger ? 1.4F : 1;
+	}
+
 	/** 퍼지는 고리가 이번 틱에 지나간 거리인가. */
 	public static boolean ringHits(double dist, double before, double now) {
 		return dist > before && dist <= now;

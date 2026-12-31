@@ -3,8 +3,11 @@ package kr.rift.client.mob;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import kr.rift.Rift;
+import kr.rift.mob.Boss;
 import kr.rift.mob.Colossus;
+import kr.rift.mob.Crawler;
 import kr.rift.mob.RiftMob;
+import kr.rift.mob.RiftMobs;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -21,6 +24,7 @@ public final class RiftMobRenderer<T extends RiftMob> extends EntityRenderer<T, 
 	public static final class State extends EntityRenderState {
 		public float age, yaw, look, pitch, step, pace, at, death, flash;
 		public int action, phase = 1;
+		public float[] bend = {};
 	}
 
 	@FunctionalInterface
@@ -64,9 +68,15 @@ public final class RiftMobRenderer<T extends RiftMob> extends EntityRenderer<T, 
 		s.at = e.actionTime + partial;
 		s.death = e.deathTime > 0 ? (e.deathTime + partial) / e.deathLength() : 0;
 		s.flash = e.hurtTime > 6 ? 0.4F : 0;
-		s.phase = e instanceof Colossus c ? c.phase() : 1;
+		s.phase = e.phase();
+		if (e instanceof Crawler c) {
+			s.bend = s.bend.length == 0 ? new float[Crawler.SEGMENTS] : s.bend;
+			for (int i = 0; i < s.bend.length; i++) {
+				s.bend[i] = c.bend(i, partial);
+			}
+		}
 		// 껍질이 터지는 순간에 맞춰 겉모습을 바꾼다
-		if (s.phase == 2 && s.action == Colossus.BREAK && s.at < 30) {
+		if (s.phase == 2 && s.action == Boss.BREAK && s.at < 30) {
 			s.phase = 1;
 		}
 	}
@@ -85,7 +95,7 @@ public final class RiftMobRenderer<T extends RiftMob> extends EntityRenderer<T, 
 			dim = 1 - t;
 		}
 		// 붉은 신호 동안에는 몸의 빛이 전부 붉어진다
-		boolean red = solid.length > 1 && s.action == Colossus.SIGNAL && s.at >= Colossus.AMBER && s.at < Colossus.RED_END;
+		boolean red = s.entityType == RiftMobs.COLOSSUS && s.action == Colossus.SIGNAL && s.at >= Colossus.AMBER && s.at < Colossus.RED_END;
 		int i = Math.min(s.phase, solid.length) - 1, g = Math.round(255 * dim);
 		rig.draw(stack, pose, s.lightCoords, OverlayTexture.pack(OverlayTexture.u(s.flash), OverlayTexture.v(false)), 0xFF000000 | g << 16 | (red ? g / 5 : g) << 8 | (red ? g / 6 : g), (at, body, shine) -> {
 			out.submitCustomGeometry(at, solid[i], body::accept);
@@ -97,6 +107,6 @@ public final class RiftMobRenderer<T extends RiftMob> extends EntityRenderer<T, 
 
 	@Override
 	protected AABB getBoundingBoxForCulling(T e, float partial) {
-		return super.getBoundingBoxForCulling(e, partial).inflate(e.getBbHeight() * 0.6);
+		return super.getBoundingBoxForCulling(e, partial).inflate(e instanceof Crawler ? 7 : e.getBbHeight() * 0.6);
 	}
 }

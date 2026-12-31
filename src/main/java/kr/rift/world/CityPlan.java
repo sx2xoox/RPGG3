@@ -71,6 +71,7 @@ public final class CityPlan {
 		}
 		Erosion.build(c);
 		Subway.build(c);
+		Ruin.build(c);
 	}
 
 	private static void ground(Canvas c, int x, int z) {
@@ -171,6 +172,15 @@ public final class CityPlan {
 				w = Erosion.LOT_W;
 				if (c.touches(x - 2, z - Erosion.LOT_D - 2, x + w + 2, z + 2)) {
 					Buildings.ruin(c.new Frame(x, z, front), w, Erosion.LOT_D, Erosion.FLOORS);
+				}
+				x += w;
+				n++;
+				continue;
+			}
+			if (n == 0 && Ruin.isLot(i, j, side)) {
+				w = Erosion.LOT_W;
+				if (c.touches(x - 2, z - Erosion.LOT_D - 2, x + w + 2, z + 2)) {
+					Ruin.lot(c, x, z, w, Erosion.LOT_D);
 				}
 				x += w;
 				n++;

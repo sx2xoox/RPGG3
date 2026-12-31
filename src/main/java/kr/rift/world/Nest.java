@@ -156,7 +156,7 @@ public final class Nest {
 
 	/** 이 사람에게 보일 목표 {지금, 전체, 종류}. 없으면 null. */
 	public static int[] goal(ServerPlayer p) {
-		if (!here(p.level()) || !fights(p)) {
+		if (!here(p.level()) || !fights(p) || kr.rift.run.Raid.carrying(p)) {
 			return null;
 		}
 		double d = away(p);

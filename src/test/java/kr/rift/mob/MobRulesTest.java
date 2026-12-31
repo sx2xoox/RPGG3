@@ -40,4 +40,20 @@ class MobRulesTest {
 		assertEquals(4, MobRules.lineDistanceSqr(5, 2, 0, 0, 0, 0, 10, 0, 0), 1e-9);
 		assertEquals(9, MobRules.lineDistanceSqr(13, 0, 0, 0, 0, 0, 10, 0, 0), 1e-9);
 	}
+
+	@Test
+	void ruinWeakPoints() {
+		assertTrue(MobRules.crawler(10, false) < 1);
+		assertTrue(MobRules.crawler(10, true) > 1);
+		assertEquals(1, MobRules.crawler(90, true));
+		assertTrue(MobRules.dynamo(false) < 1 && MobRules.dynamo(true) > 1);
+		assertTrue(MobRules.dozer(10, false) < 0.5F);
+		assertEquals(2, MobRules.dozer(170, false));
+		assertEquals(2, MobRules.dozer(170, true));
+		assertTrue(MobRules.dozer(10, true) > 1);
+		assertEquals(1, MobRules.lastTrain(0, false, false));
+		assertTrue(MobRules.lastTrain(0, true, false) > MobRules.lastTrain(180, false, false));
+		assertTrue(MobRules.lastTrain(180, false, false) > 1);
+		assertTrue(MobRules.lastTrain(90, false, true) > 1);
+	}
 }

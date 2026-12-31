@@ -17,6 +17,8 @@ public record Goal(Type type, String text, List<Spot> points, int count, List<St
 		KILL,
 		/** 침식 거리를 한 번 정리한다. */
 		NEST,
+		/** 폐역에 들어갔다가 살아 나온다. */
+		RUIN,
 		/** 메신저로 알린다. */
 		TALK
 	}

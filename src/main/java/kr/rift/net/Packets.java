@@ -1,11 +1,13 @@
 package kr.rift.net;
 
+import java.util.List;
 import kr.rift.Rift;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
 import kr.rift.gear.Loadout;
 import kr.rift.quest.Journal;
 import kr.rift.ride.Purse;
+import kr.rift.run.Find;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -16,7 +18,9 @@ import net.minecraft.world.phys.Vec3;
 public final class Packets {
 	public static final int FIRE = 0, RELOAD = 1, SKILL = 2, RELEASE = 30;     // SKILL + 스킬 번호
 	public static final int FX_SHOT = 0, FX_BLADE = 1, FX_SHOCK = 2, FX_BURST = 3, FX_WARD = 4, FX_DASH = 5,
-		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14, FX_PARRY = 15, FX_WIRE = 16, FX_WIRE_END = 17, FX_RAM = 18, FX_USE = 19;
+		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14, FX_PARRY = 15, FX_WIRE = 16, FX_WIRE_END = 17, FX_RAM = 18, FX_USE = 19,
+		/** 예고와 폐역 공격. MARK: from 둘레 (to 까지 거리)만큼 hits 틱 동안 차오른다. ROCK: hits 틱 동안 날아간다. LANE: 돌진할 길. */
+		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24;
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {
@@ -169,7 +173,48 @@ public final class Packets {
 		}
 	}
 
+	/** 폐역에서의 지금. left 는 남은 초, exits 는 열린 출구 비트, what 은 지금 머물러 하고 있는 일. 바뀔 때만 보낸다. */
+	public record Raid(boolean in, int left, int exits, boolean boss, int count, long value, int hold, int max, String what) implements CustomPacketPayload {
+		public static final Type<Raid> TYPE = new Type<>(Rift.id("raid"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Raid> CODEC = CustomPacketPayload.codec((p, b) -> {
+			b.writeBoolean(p.in);
+			b.writeVarInt(p.left).writeVarInt(p.exits).writeBoolean(p.boss);
+			b.writeVarInt(p.count).writeVarLong(p.value).writeVarInt(p.hold).writeVarInt(p.max).writeUtf(p.what);
+		}, b -> new Raid(b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarLong(), b.readVarInt(), b.readVarInt(), b.readUtf()));
+
+		@Override
+		public Type<Raid> type() {
+			return TYPE;
+		}
+	}
+
+	/** 폐역에서 하나를 챙겼다. kept 가 거짓이면 자리가 없어 그것을 두고 왔고, 참인데 lost 가 있으면 대신 lost 를 두고 왔다. */
+	public record Found(Find find, String lost, boolean kept) implements CustomPacketPayload {
+		public static final Type<Found> TYPE = new Type<>(Rift.id("found"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Found> CODEC = StreamCodec.composite(ByteBufCodecs.fromCodecWithRegistries(Find.CODEC), Found::find, ByteBufCodecs.STRING_UTF8, Found::lost, ByteBufCodecs.BOOL, Found::kept, Found::new);
+
+		@Override
+		public Type<Found> type() {
+			return TYPE;
+		}
+	}
+
+	/** 폐역을 나왔다. items 는 비싼 것부터이고, 못 나왔으면 앞의 Haul.SAFE 개만 남았다. */
+	public record Outcome(boolean ok, String cause, int left, List<Find> items) implements CustomPacketPayload {
+		public static final Type<Outcome> TYPE = new Type<>(Rift.id("outcome"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Outcome> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Outcome::ok, ByteBufCodecs.STRING_UTF8, Outcome::cause, ByteBufCodecs.VAR_INT, Outcome::left,
+			ByteBufCodecs.fromCodecWithRegistries(Find.CODEC.listOf()), Outcome::items, Outcome::new);
+
+		@Override
+		public Type<Outcome> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
+		PayloadTypeRegistry.clientboundPlay().register(Raid.TYPE, Raid.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Found.TYPE, Found.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Outcome.TYPE, Outcome.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Call.TYPE, Call.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Deal.TYPE, Deal.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Wallet.TYPE, Wallet.CODEC);

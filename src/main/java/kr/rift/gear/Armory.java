@@ -7,6 +7,8 @@ import kr.rift.Rift;
 import kr.rift.combat.Combat;
 import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
+import kr.rift.run.Find;
+import kr.rift.run.Raid;
 import kr.rift.shop.Market;
 import kr.rift.shop.Shop;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -87,7 +89,7 @@ public final class Armory {
 	public static void loot(RiftMob m) {
 		ServerLevel level = (ServerLevel) m.level();
 		String name = BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).getPath();
-		for (ServerPlayer p : level.getPlayers(p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && p.distanceTo(m) < SHARE)) {
+		for (ServerPlayer p : level.getPlayers(p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && p.distanceTo(m) < SHARE && Raid.carrying(p) == Raid.below(m))) {
 			Loadout l = of(p);
 			l.shards += Loot.shards(name, m.stage);
 			List<Gear> got = Loot.drop(l, name, m.stage, new java.util.Random(p.getRandom().nextLong()));
@@ -99,7 +101,16 @@ public final class Armory {
 		}
 	}
 
-	/** 주운 장비를 가방에 넣고 알린다. */
+	/** 바닥에서 주웠다. 폐역 안에서는 나올 때까지 전리품으로 들고 있는다. */
+	static void pick(ServerPlayer p, Gear g) {
+		if (Raid.carrying(p)) {
+			Raid.found(p, Find.of(g));
+		} else {
+			take(p, g);
+		}
+	}
+
+	/** 장비를 가방에 넣고 알린다. */
 	public static void take(ServerPlayer p, Gear g) {
 		Loadout l = of(p);
 		Gear lost = l.add(g);

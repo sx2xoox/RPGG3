@@ -13,6 +13,7 @@ import kr.rift.gear.Loadout;
 import kr.rift.net.Packets;
 import kr.rift.ride.Garage;
 import kr.rift.ride.Purse;
+import kr.rift.run.Raid;
 import kr.rift.ride.Ride;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -78,6 +79,10 @@ public final class Shop {
 
 	public static void act(ServerPlayer p, int op, int id, int count) {
 		if (!p.isAlive() || p.isSpectator()) {
+			return;
+		}
+		if (op != USE && Raid.carrying(p)) {
+			Garage.tip(p, "폐역 안에서는 거래할 수 없습니다");
 			return;
 		}
 		Purse purse = Garage.of(p);

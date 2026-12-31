@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/old_door"},"facing=east":{"model":"rift:block/old_door","y":90},"facing=south":{"model":"rift:block/old_door","y":180},"facing=west":{"model":"rift:block/old_door","y":270}}}

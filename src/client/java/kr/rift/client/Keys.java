@@ -8,6 +8,7 @@ import kr.rift.client.fx.Line;
 import kr.rift.client.hud.Finds;
 import kr.rift.client.hud.GearScreen;
 import kr.rift.client.hud.MessengerScreen;
+import kr.rift.client.hud.OutcomeScreen;
 import kr.rift.client.hud.ShopScreen;
 import kr.rift.client.ride.Riding;
 import kr.rift.combat.Skill;
@@ -86,6 +87,11 @@ public final class Keys {
 			return;
 		}
 		ClientState.tick();
+		if (ClientState.outcome != null && p.isAlive() && mc.gui.screen() == null) {
+			mc.gui.setScreen(new OutcomeScreen(ClientState.outcome));
+			Sounds.own(ClientState.outcome.ok() ? "escaped" : "failed");
+			ClientState.outcome = null;
+		}
 		// 방아쇠를 놓으면 총구가 원래 자리로 내려온다
 		if (ClientState.recoil > 0.01F && !mc.options.keyAttack.isDown()) {
 			float back = ClientState.recoil * 0.35F;

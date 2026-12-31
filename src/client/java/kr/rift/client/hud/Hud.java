@@ -8,6 +8,7 @@ import kr.rift.combat.Fighter;
 import kr.rift.combat.Skill;
 import kr.rift.combat.TrainingTarget;
 import kr.rift.item.RiftItems;
+import kr.rift.mob.Boss;
 import kr.rift.mob.Colossus;
 import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
@@ -15,7 +16,9 @@ import kr.rift.quest.Goal;
 import kr.rift.ride.Vehicle;
 import kr.rift.shop.Market;
 import kr.rift.world.CityPlan;
+import kr.rift.run.Haul;
 import kr.rift.world.Nest;
+import kr.rift.world.Ruin;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import kr.rift.world.Subway;
@@ -27,9 +30,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -88,6 +89,7 @@ public final class Hud {
 		vitals(d, p, s);
 		foes(d, mc, p);
 		radar(d, mc, p);
+		Escape.draw(d, partial);
 		objective(d, p, s);
 		Alerts.draw(d, partial);
 		Finds.draw(d, partial);
@@ -109,12 +111,21 @@ public final class Hud {
 	}
 
 	private static void vitals(Draw d, LocalPlayer p, Packets.State s) {
-		int x = 40, y = H - 104;
+		Packets.Raid r = ClientState.raid;
+		int x = 40, y = H - (r.in() ? 131 : 104);
 		int cur = Math.round(p.getHealth() * Combat.HP_SCALE), max = Math.round(p.getMaxHealth() * Combat.HP_SCALE);
 		bar(d, x, y, "HP", cur + " / " + max, hp, HP, 240);
 		bar(d, x, y + 27, "MP", Math.round(s.mana()) + " / " + Math.round(ClientState.stats.maxMana()), mana, MP, 240);
 		boolean hot = s.overload() >= Fighter.HOT;
-		int y2 = y + 54;
+		if (r.in()) {
+			boolean full = r.count() >= Haul.MAX;
+			d.icon(icon("loot"), x - 1, y + 43, 14, HEAT);
+			d.text("전리품", x + 16, y + 54, 13, true, HEAT);
+			d.right(r.count() + " / " + Haul.MAX + " · " + Market.won(r.value()), x + 240, y + 54, 13, full, full ? HEAT : TEXT);
+			d.fill(x, y + 60, x + 240, y + 65, TRACK);
+			d.fill(x, y + 60, x + 240F * Math.min(1, r.count() / (float) Haul.MAX), y + 65, HEAT);
+		}
+		int y2 = y + (r.in() ? 81 : 54);
 		bar(d, x, y2, "과부하", Math.round(s.overload()) + "%", heat, hot ? HEAT : 0xFFC98A5C, 240);
 		// 과열 문턱
 		d.fill(x + 240 * Fighter.HOT / 100, y2 + 4, x + 240 * Fighter.HOT / 100 + 1.5F, y2 + 14, hot ? HEAT : DIM);
@@ -128,15 +139,16 @@ public final class Hud {
 
 	/** 보스 체력은 위 가운데, 조준한 몬스터 체력은 그 자리에 짧게. 몸을 가리지 않는다. */
 	private static void foes(Draw d, Minecraft mc, LocalPlayer p) {
-		Colossus boss = mc.level.getEntitiesOfClass(Colossus.class, p.getBoundingBox().inflate(48), LivingEntity::isAlive).stream().findFirst().orElse(null);
+		float down = ClientState.raid.in() ? 62 : 0;
+		Boss boss = mc.level.getEntitiesOfClass(Boss.class, p.getBoundingBox().inflate(48), LivingEntity::isAlive).stream().findFirst().orElse(null);
 		if (boss != null) {
-			float x = W / 2F - 210, y = 46, f = boss.getHealth() / boss.getMaxHealth();
+			float x = W / 2F - 210, y = 46 + down, f = boss.getHealth() / boss.getMaxHealth();
 			d.text(boss.getDisplayName().getString(), x, y, 16, true, TEXT);
 			d.right(Math.round(f * 100) + "%", x + 420, y, 13, false, DIM);
 			d.fill(x, y + 8, x + 420, y + 14, TRACK);
 			d.fill(x, y + 8, x + 420 * f, y + 14, boss.phase() == 2 ? HEAT : HP);
 			d.fill(x + 209, y + 6, x + 211, y + 16, DIM);
-			if (boss.action() == Colossus.SIGNAL) {
+			if (boss instanceof Colossus && boss.action() == Colossus.SIGNAL) {
 				boolean red = boss.actionTime >= Colossus.AMBER;
 				if (boss.actionTime < Colossus.RED_END) {
 					d.center(red ? "멈춤" : "곧 빨간불", W / 2F, y + 52, 24, true, red ? HP : HEAT);
@@ -144,9 +156,9 @@ public final class Hud {
 			}
 		}
 		Vec3 eye = p.getEyePosition(partial), end = eye.add(p.getViewVector(partial).scale(48));
-		EntityHitResult hit = ProjectileUtil.getEntityHitResult(p, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof RiftMob m && m.isAlive() && !(e instanceof Colossus), 48 * 48);
+		EntityHitResult hit = RiftMob.pick(p, eye, end, e -> e instanceof RiftMob m && m.isAlive() && !(e instanceof Boss));
 		if (hit != null && hit.getEntity() instanceof RiftMob m && p.hasLineOfSight(m)) {
-			float x = W / 2F - 90, y = boss == null ? 46 : 84;
+			float x = W / 2F - 90, y = (boss == null ? 46 : 84) + down;
 			d.text(m.getDisplayName().getString(), x, y, 14, true, TEXT);
 			if (ClientState.hitKind == 3 && ClientState.hitMark > 0) {
 				d.right("막힘", x + 180, y, 13, false, DIM);
@@ -167,8 +179,9 @@ public final class Hud {
 		float cx = 116, cy = 116, r = 76, range = 48;
 		float yaw = p.getViewYRot(partial) * Mth.DEG_TO_RAD, sin = Mth.sin(yaw), cos = Mth.cos(yaw);
 		double px = p.getX(), pz = p.getZ();
-		// 도로 중심선: 원과 만나는 현만 그린다
-		for (int axis = 0; axis < 2; axis++) {
+		boolean below = p.getY() < CityPlan.GROUND - 1;
+		// 도로 중심선: 원과 만나는 현만 그린다. 땅속에서는 길이 없다
+		for (int axis = 0; axis < (below ? 0 : 2); axis++) {
 			double pitch = axis == 0 ? CityPlan.PX : CityPlan.PZ, at = axis == 0 ? px : pz;
 			for (int k = (int) Math.ceil((at - range) / pitch); k * pitch < at + range; k++) {
 				for (int side = -1; side <= 1; side += 2) {
@@ -194,12 +207,25 @@ public final class Hud {
 		}
 		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range), e -> e != p && e.isAlive())) {
 			float dx = (float) (e.getX() - px), dz = (float) (e.getZ() - pz);
-			if (dx * dx + dz * dz < range * range) {
+			// 땅 위와 땅속은 서로 보이지 않는다
+			if (dx * dx + dz * dz < range * range && Math.abs(e.getY() - p.getY()) < 16) {
 				d.icon(icon("dot"), cx + rx(dx, dz, sin, cos) * r / range - 5, cy + ry(dx, dz, sin, cos) * r / range - 5, 10, e instanceof Player ? MP : e instanceof TrainingTarget ? HEAT : HP);
 			}
 		}
-		Goal.Spot to = Alerts.target(p);
-		if (to == null && ClientState.mail.tracked() == null && ClientState.now.goalMax() > 0 && ClientState.now.goalKind() == Nest.GO) {
+		boolean in = ClientState.raid.in();
+		for (int i = 0; in && i < Ruin.EXITS.size(); i++) {
+			if ((ClientState.raid.exits() & 1 << i) != 0) {
+				Vec3 at = Ruin.EXITS.get(i).at();
+				float dx = (float) (at.x - px), dz = (float) (at.z - pz), k = Math.min(1, range / Math.max(1, Mth.sqrt(dx * dx + dz * dz)));
+				d.icon(icon("diamond"), cx + rx(dx, dz, sin, cos) * k * r / range - 6, cy + ry(dx, dz, sin, cos) * k * r / range - 6, 12, MP);
+			}
+		}
+		if (!below && Math.hypot(Ruin.MOUTH.x - px, Ruin.MOUTH.z - pz) < range - 4) {
+			float dx = (float) (Ruin.MOUTH.x - px), dz = (float) (Ruin.MOUTH.z - pz);
+			d.icon(icon("warn"), cx + rx(dx, dz, sin, cos) * r / range - 7, cy + ry(dx, dz, sin, cos) * r / range - 7, 14, HEAT);
+		}
+		Goal.Spot to = in ? null : Alerts.target(p);
+		if (to == null && !in && ClientState.mail.tracked() == null && ClientState.now.goalMax() > 0 && ClientState.now.goalKind() == Nest.GO) {
 			to = new Goal.Spot(Nest.CENTER.x, Nest.CENTER.y, Nest.CENTER.z);
 		}
 		if (to != null) {
@@ -221,6 +247,10 @@ public final class Hud {
 
 	/** 싸우는 중이면 침식 거리나 훈련의 목표를, 아니면 띄워 둔 의뢰를 보인다. */
 	private static void objective(Draw d, LocalPlayer p, Packets.State s) {
+		if (ClientState.raid.in()) {
+			Escape.objective(d, p);
+			return;
+		}
 		boolean busy = s.goalMax() > 0 && s.goalKind() != Nest.GO;
 		if (!busy && Alerts.objective(d, p) || s.goalMax() == 0) {
 			return;
@@ -230,6 +260,11 @@ public final class Hud {
 			return;
 		}
 		boolean done = s.goal() >= s.goalMax();
+		if (s.goalKind() == Nest.BOSS && !done) {
+			String name = Minecraft.getInstance().level.getEntitiesOfClass(Boss.class, p.getBoundingBox().inflate(64)).stream().map(b -> b.getDisplayName().getString()).findFirst().orElse("교차로의 거인");
+			Alerts.lines(d, name + " 쓰러뜨리기", "침식 " + s.stage() + "단계", HEAT);
+			return;
+		}
 		Alerts.lines(d, GOALS[s.goalKind()][done ? 1 : 0], s.goalKind() == Nest.CLEARED ? "침식 " + s.stage() + "단계가 열렸다" : s.goal() + " / " + s.goalMax() + (s.goalKind() == 0 ? "" : " · 침식 " + s.stage() + "단계"), done ? MP : HEAT);
 	}
 

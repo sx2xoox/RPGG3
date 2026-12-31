@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.function.Predicate;
 import kr.rift.mob.Bulwark;
 import kr.rift.mob.Colossus;
+import kr.rift.mob.Crawler;
+import kr.rift.mob.Dozer;
+import kr.rift.mob.Dynamo;
+import kr.rift.mob.LastTrain;
 import kr.rift.mob.RiftMob;
 import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -32,6 +36,120 @@ final class Mobs {
 		ctx.waitTicks(15);
 		Shots.snapNow(ctx, "mobs_boss");
 		clear(game);
+	}
+
+	/** 폐역의 셋과 막차. */
+	static void below(ClientGameTestContext ctx, TestSingleplayerContext game) {
+		var server = game.getServer();
+		server.runCommand("gamemode adventure @a");
+		server.runCommand("clear @a");
+		String[][] put = {{"crawler", "-3.5 65 3", "40"}, {"dynamo", "0.8 66 0", "8"}, {"dozer", "5 65 1", "-30"}};
+		for (String[] m : put) {
+			server.runCommand("summon rift:" + m[0] + " " + m[1] + " {NoAI:1b,Rotation:[" + m[2] + "f,0f]}");
+		}
+		ctx.waitTicks(15);
+		Shots.snapNow(ctx, "below_three");
+		clear(game);
+		server.runCommand("tp @a 0.5 65 18 180 -12");
+		ctx.waitTicks(5);
+		server.runCommand("summon rift:lasttrain 0.5 65 2 {NoAI:1b,Rotation:[-24f,0f]}");
+		ctx.waitTicks(15);
+		Shots.snapNow(ctx, "below_boss");
+		clear(game);
+		server.runCommand("summon rift:lasttrain 0.5 65 2 {NoAI:1b,Rotation:[155f,0f]}");
+		ctx.waitTicks(15);
+		Shots.snapNow(ctx, "below_back");
+		clear(game);
+	}
+
+	private static void survive(ClientGameTestContext ctx, TestSingleplayerContext game, String what, int max, Predicate<ServerPlayer> ok) {
+		until(ctx, game, what, max, p -> {
+			boolean yes = ok.test(p);
+			p.setHealth(yes ? p.getHealth() : 20);
+			return yes;
+		});
+	}
+
+	private static net.minecraft.world.phys.Vec3 ahead(RiftMob m, double d) {
+		return m.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, m.yBodyRot).scale(d));
+	}
+
+	/** 폐역 몬스터 하나를 불러 예고, 판정, 약점을 확인한다. */
+	static void below(ClientGameTestContext ctx, TestSingleplayerContext game, String name) {
+		var server = game.getServer();
+		server.runCommand("gamemode adventure @a");
+		String mob = name.substring(6);
+		server.runCommand("execute as @p at @s run rift spawn " + mob);
+		ctx.waitTicks(3);
+		switch (mob) {
+			case "crawler" -> {
+				until(ctx, game, "머리는 단단하고 몸통 끝도 맞는다", 5, p -> mobs(p).stream().anyMatch(m -> m.taken(ahead(m, 5)) < 1 && m.parts().size() == 9 && RiftMob.nearSqr(m, ahead(m, -4.4).add(0, 0.9, 0)) < 0.5));
+				until(ctx, game, "돌진하거나 문다", 300, p -> doing(p, Crawler.RUSH, 12) || doing(p, Crawler.BITE, 12));
+				Shots.snapNow(ctx, "below_crawler_rush");
+				survive(ctx, game, "몸을 세우면 배가 약점", 500, p -> mobs(p).stream().anyMatch(m -> m.action() == Crawler.BITE && m.actionTime >= 14 && m.actionTime < 20 && m.taken(ahead(m, 5)) > 1));
+				look(ctx, -1);
+				Shots.snapNow(ctx, "below_crawler_bite");
+				until(ctx, game, "맞으면 다친다", 300, p -> p.getHealth() < 20);
+			}
+			case "dynamo" -> {
+				until(ctx, game, "발밑에 표시하고", 300, p -> doing(p, Dynamo.BOLTS, 24) || doing(p, Dynamo.NOVA, 20));
+				look(ctx, -1);
+				Shots.snapNow(ctx, "below_dynamo_mark");
+				until(ctx, game, "가만히 있으면 맞는다", 300, p -> p.getHealth() < 20);
+				heal(game);
+				until(ctx, game, "방전한 뒤 심이 드러난다", 200, p -> mobs(p).stream().anyMatch(m -> m.action() == Dynamo.OPEN && m.actionTime >= 14 && m.taken(p.position()) > 1));
+				look(ctx, -1);
+				Shots.snapNow(ctx, "below_dynamo_open");
+			}
+			case "dozer" -> {
+				until(ctx, game, "앞은 막히고 뒤가 약점", 5, p -> mobs(p).stream().anyMatch(m -> m.taken(ahead(m, 5)) < 0.5F && m.taken(ahead(m, -5)) == 2));
+				survive(ctx, game, "곧장 돌진한다", 400, p -> doing(p, Dozer.CHARGE, Dozer.CHARGE_GO + 4));
+				Shots.snapNow(ctx, "below_dozer_charge");
+				survive(ctx, game, "맞으면 다친다", 500, p -> p.getHealth() < 20);
+			}
+			default -> {
+				look(ctx, -1);
+				ctx.waitTicks(15);
+				Shots.snapNow(ctx, "below_boss_1");
+				Shots.check(ctx, "보스 이름과 체력 막대", () -> net.minecraft.client.Minecraft.getInstance().level.getEntitiesOfClass(kr.rift.mob.Boss.class, AREA).size() == 1);
+				until(ctx, game, "막차가 공격한다", 400, p -> mobs(p).getFirst().action() >= 4);
+				survive(ctx, game, "맞으면 다친다", 600, p -> p.getHealth() < 20);
+				int[][] moves = {{LastTrain.CHARGE, 34}, {LastTrain.BREATH, 50}, {LastTrain.THROW, 40}, {LastTrain.PUNCH, 22}};
+				for (int[] m : moves) {
+					server.runOnServer(s -> {
+						ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+						RiftMob b = mobs(p).getFirst();
+						b.snapTo(0.5, 65, 0.5, -90, 0);
+						b.setYBodyRot(-90);
+						double d = m[0] == LastTrain.PUNCH ? 7 : 14;
+						p.teleportTo(0.5 + d, 65, 0.5);
+						p.setHealth(20);
+						((LastTrain) b).perform(m[0]);
+					});
+					survive(ctx, game, "행동 " + m[0], 120, p -> doing(p, m[0], m[1]));
+					look(ctx, -1);
+					Shots.snapNow(ctx, "below_boss_" + m[0]);
+				}
+				server.runOnServer(s -> mobs(s.getPlayerList().getPlayers().getFirst()).getFirst().setHealth(100));
+				survive(ctx, game, "절반에서 달아오른다", 40, p -> mobs(p).getFirst().phase() == 2 && mobs(p).getFirst().action() == LastTrain.BREAK);
+				survive(ctx, game, "변신 중", 60, p -> doing(p, LastTrain.BREAK, 38));
+				look(ctx, -1);
+				Shots.snapNow(ctx, "below_boss_2");
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					mobs(p).getFirst().hurtServer(p.level(), p.damageSources().genericKill(), 10000);
+				});
+				survive(ctx, game, "변신 중에는 무적", 1, p -> !mobs(p).isEmpty() && mobs(p).getFirst().isAlive());
+				survive(ctx, game, "변신이 끝나면", 90, p -> mobs(p).getFirst().action() != LastTrain.BREAK);
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+					mobs(p).getFirst().hurtServer(p.level(), p.damageSources().genericKill(), 10000);
+				});
+				until(ctx, game, "쓰러지고 사라진다", 90, p -> mobs(p).isEmpty());
+			}
+		}
+		clear(game);
+		heal(game);
 	}
 
 	/** 다음 촬영이나 확인에 섞이지 않게 바로 없앤다. */

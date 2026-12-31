@@ -42,7 +42,6 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.ClipContext;
@@ -243,7 +242,7 @@ public final class Combat {
 	}
 
 	private static EntityHitResult aim(ServerPlayer p, Vec3 from, Vec3 to) {
-		return ProjectileUtil.getEntityHitResult(p, from, to, new AABB(from, to).inflate(1), e -> valid(p, e), from.distanceToSqr(to));
+		return RiftMob.pick(p, from, to, e -> valid(p, e));
 	}
 
 	private static void skill(ServerPlayer p, Fighter f, Skill s) {
@@ -366,8 +365,8 @@ public final class Combat {
 		int n = 0;
 		boolean kill = false;
 		for (LivingEntity e : around(p, eye, r + 1)) {
-			Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
-			if (e.getBoundingBox().distanceToSqr(eye) <= r * r && to.normalize().dot(look) > 0.45) {
+			boolean ahead = e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > 0.45 || e instanceof RiftMob m && m.parts().stream().anyMatch(b -> b.distanceToSqr(eye) <= r * r && b.getCenter().subtract(eye).normalize().dot(look) > 0.45);
+			if (RiftMob.nearSqr(e, eye) <= r * r && ahead) {
 				kill |= damage(p, e, f.outgoing(base)) < 0;
 				push(p, e, 0.35);
 				f.bladeHit();
@@ -448,7 +447,7 @@ public final class Combat {
 	}
 
 	private static List<LivingEntity> around(ServerPlayer p, Vec3 c, double r) {
-		return p.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(c, r * 2, r * 2, r * 2), e -> valid(p, e) && e.getBoundingBox().distanceToSqr(c) <= r * r && p.hasLineOfSight(e));
+		return p.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(c, r * 2, r * 2, r * 2).inflate(6), e -> valid(p, e) && RiftMob.nearSqr(e, c) <= r * r && p.hasLineOfSight(e));
 	}
 
 	private static boolean valid(ServerPlayer p, Entity e) {
@@ -510,7 +509,7 @@ public final class Combat {
 			arm(p);
 		}
 		float yaw = p.getYRot() * Mth.DEG_TO_RAD;
-		boolean boss = name.equals("colossus");
+		boolean boss = RiftMobs.create(name, p.level()) instanceof kr.rift.mob.Boss;
 		Vec3 ahead = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)).scale(boss ? 20 : 12), side = new Vec3(ahead.z, 0, -ahead.x).normalize();
 		for (int i = 0; i < count; i++) {
 			RiftMob m = RiftMobs.create(name, p.level());

@@ -74,6 +74,10 @@ public final class Sounds {
 			case Packets.FX_USE -> play(from, new String[] {"use_kit", "use_clip", "use_cell"}[Math.clamp(fx.hits(), 0, 2)]);
 			case Packets.FX_RAM -> play(from, "crash");
 			case Packets.FX_BOLT -> play(to, "bolt");
+			case Packets.FX_MARK -> play(from, "mark");
+			case Packets.FX_FLAME -> play(from, "flame");
+			case Packets.FX_NOVA -> play(from, "nova");
+			case Packets.FX_ROCK -> play(from, "rock");
 			default -> { }
 		}
 		if (mine && fx.hits() != 0 && fx.kind() != Packets.FX_DRONE) {

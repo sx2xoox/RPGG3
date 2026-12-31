@@ -24,18 +24,25 @@ public final class Rig {
 
 	private final Bone[] bones;
 	private final Map<String, Integer> index = new HashMap<>();
+	/** 빛나는 면이 하나라도 있는가. 없으면 빛나는 그림도 없다. */
+	public final boolean glows;
 
 	public Rig(String name) {
 		String path = "/assets/rift/mob/" + name + ".json";
 		try (Reader r = new InputStreamReader(Objects.requireNonNull(Rig.class.getResourceAsStream(path), path), StandardCharsets.UTF_8)) {
 			JsonArray list = JsonParser.parseReader(r).getAsJsonObject().getAsJsonArray("bones");
 			bones = new Bone[list.size()];
+			boolean any = false;
 			for (int i = 0; i < bones.length; i++) {
 				JsonObject b = list.get(i).getAsJsonObject();
 				float[] o = floats(b.getAsJsonArray("o"));
 				bones[i] = new Bone(b.get("p").getAsInt(), o[0], o[1], o[2], floats(b.getAsJsonArray("q")));
 				index.put(b.get("n").getAsString(), i);
+				for (int k = QUAD - 1; k < bones[i].quads.length; k += QUAD) {
+					any |= bones[i].quads[k] != 0;
+				}
 			}
+			glows = any;
 		} catch (IOException e) {
 			throw new IllegalStateException(path, e);
 		}

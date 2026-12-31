@@ -40,6 +40,28 @@ S = {
     'mob.colossus.amber': [('block/copper_bulb/toggle', 1, 1.1), ('block/beacon/deactivate', .8, .8)],
     'mob.colossus.8': [('block/respawn_anchor/charge#3', .9, .6), ('block/amethyst/resonate#4', 1, .6)],
     'mob.colossus.9': [('mob/warden/roar_#5', 1, .6), ('random/explode#4', .6, .6)],
+    'mob.crawler.4': [('block/chain/step#6', 1, .7), ('mob/ravager/idle#8', .5, 1.3)],
+    'mob.crawler.5': [('block/chain/break#4', .9, .8)],
+    'mob.crawler.6': [('block/iron_door/open#4', .6, 1.5), ('block/chain/step#6', 1, 1.3)],
+    'mob.dynamo.4': [('block/respawn_anchor/charge#3', .8, .8), ('block/copper_bulb/toggle', .8, .6)],
+    'mob.dynamo.5': [('block/beacon/activate', .9, .6), ('block/respawn_anchor/charge#3', .9, .5)],
+    'mob.dynamo.6': [('block/beacon/deactivate', .9, .8)],
+    'mob.dozer.4': [('mob/ravager/roar#4', .5, .5), ('minecart/base', .7, .5)],
+    'mob.dozer.5': [('tile/piston/in', .9, .5), ('block/heavy_core/step#4', .8, .6)],
+    'mob.dozer.6': [('item/armor/equip_netherite#4', 1, .5), ('random/fizz', .4, .7)],
+    'mob.dozer.7': [('minecart/base', .8, .8), ('block/chain/step#6', .8, .7)],
+    'mob.lasttrain.4': [('tile/piston/in', 1, .4), ('block/chain/break#4', .8, .5)],
+    'mob.lasttrain.5': [('block/chain/break#4', 1, .5), ('mob/warden/agitated_#6', .6, .9)],
+    'mob.lasttrain.6': [('block/deepslate/break#4', 1, .5), ('mob/warden/agitated_#6', .7, .7)],
+    'mob.lasttrain.7': [('item/goat_horn/call3', .8, .55), ('minecart/base', .9, .5)],
+    'mob.lasttrain.8': [('mob/ravager/roar#4', .8, .5), ('random/fizz', .5, .5)],
+    'mob.lasttrain.9': [('mob/warden/roar_#5', 1, .5), ('item/goat_horn/call3', .7, .45)],
+    'mob.lasttrain.10': [('item/armor/equip_netherite#4', 1, .4), ('random/explode#4', .5, .6)],
+    'mob.lasttrain.11': [('random/fizz', .8, .5), ('item/elytra/elytra_loop', .5, 1.5)],
+    'mark': [('block/copper_bulb/toggle', .5, 1.4)],
+    'flame': [('mob/ghast/fireball4', .35, .6)],
+    'nova': [('item/trident/thunder#2', .6, .8), ('block/conduit/attack#3', .9, .8)],
+    'rock': [('item/mace/smash_air#3', .8, .5)],
     'ray': [('mob/warden/sonic_boom#4', .45, 1.6), ('item/trident/thunder#2', .3, 1.6)],
     'slam': [('item/mace/smash_ground_heavy', .9, .7), ('random/explode#4', .4, .6)],
     'spike': [('block/amethyst_cluster/place#4', .9, .6), ('block/deepslate/break#4', .9, .6)],
@@ -73,6 +95,10 @@ S = {
     'use_kit': [('item/armor/equip_leather#6', .8, 1.1), ('item/bundle/remove_one#3', .7, 1.2)],
     'use_clip': [('item/crossbow/loading_end', .7, 1.1), ('item/armor/equip_chain#6', .5, 1.2)],
     'use_cell': [('block/respawn_anchor/charge#3', .5, 1.6), ('block/copper_bulb/toggle', .6, 1.3)],
+    'shutter': [('block/iron_door/close#4', .8, .5), ('block/chain/step#6', .6, .7)],
+    'exit': [('block/iron_door/open#4', .7, .7), ('block/copper_bulb/toggle', .7, .8)],
+    'escaped': [('block/amethyst/place#4', .6, 1.2), ('random/levelup', .25, 1.1)],
+    'failed': [('block/beacon/deactivate', .7, .7), ('block/iron_door/close#4', .5, .5)],
     'message': [('block/amethyst/place#4', .5, 1.5), ('random/orb', .12, 1.6)],
     'send': [('random/wood_click', .3, 1.4), ('random/pop', .15, 1.5)],
     'tick': [('random/wood_click', .25, 1.7)],
@@ -91,5 +117,5 @@ def make():
             base, _, n = f.partition('#')
             files = [f'{base}{k}' for k in range(1, int(n) + 1)] if n else [base]
             if have: files = [x for x in files if x in have] or ERR.append(f'없는 소리 {f}') or []
-            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith('mob.colossus') else {})} for x in files]}
+            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain')) else {})} for x in files]}
     save_json(f'{ASSETS}/sounds.json', out)

@@ -46,6 +46,7 @@ public final class Rift implements ModInitializer {
 		Garage.register();
 		Shop.register();
 		Commute.register();
+		kr.rift.run.Raid.register();
 		// 도시에는 바닐라 생물이 저절로 나타나지 않는다
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> {
 			for (GameRule<Boolean> r : List.of(GameRules.SPAWN_MOBS, GameRules.SPAWN_PATROLS, GameRules.SPAWN_PHANTOMS, GameRules.SPAWN_WANDERING_TRADERS)) {

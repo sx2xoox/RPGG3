@@ -25,6 +25,10 @@ public final class ClientState {
 	/** 화면 아래 한 줄 알림과 남은 틱. */
 	public static String tip = "";
 	public static int tipLeft;
+	/** 폐역 안의 상황. */
+	public static Packets.Raid raid = new Packets.Raid(false, 0, 0, false, 0, 0, 0, 0, "");
+	/** 나왔을 때의 결과. 화면에 띄울 수 있을 때까지 들고 있는다. */
+	public static Packets.Outcome outcome;
 	/** 피격 때 화면 가장자리 붉기. */
 	public static float hurt;
 

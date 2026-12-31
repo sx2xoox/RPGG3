@@ -4,11 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import kr.rift.net.Packets;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,10 +15,9 @@ import net.minecraft.world.phys.Vec3;
  * 교차로의 거인. 신호등이 붉어지면 움직이는 사람에게 전격을 떨어뜨린다.
  * 체력이 절반 아래로 내려가면 껍질이 터져 핵이 드러나고, 결정 가시가 땅을 가른다.
  */
-public final class Colossus extends RiftMob {
-	public static final int PUNCH = 4, CLAW = 5, STOMP = 6, SIGNAL = 7, SPIKES = 8, BREAK = 9;
+public final class Colossus extends Boss {
+	public static final int PUNCH = 4, CLAW = 5, STOMP = 6, SIGNAL = 7, SPIKES = 8;
 	public static final int PUNCH_HIT = 22, CLAW_HIT = 18, STOMP_HIT = 30, AMBER = 45, RED_END = 90, SPIKES_HIT = 24, BREAK_END = 64;
-	private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(Colossus.class, EntityDataSerializers.INT);
 	private static final double WAVE_SPEED = 0.8, WAVE_MAX = 15;
 
 	private final Map<UUID, Vec3> last = new HashMap<>();
@@ -35,28 +30,8 @@ public final class Colossus extends RiftMob {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder b) {
-		super.defineSynchedData(b);
-		b.define(PHASE, 1);
-	}
-
-	public int phase() {
-		return entityData.get(PHASE);
-	}
-
-	@Override
-	protected double sight() {
-		return 44;
-	}
-
-	@Override
 	public float taken(Vec3 attacker) {
 		return MobRules.colossus(angleTo(attacker), phase());
-	}
-
-	@Override
-	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-		return action() != BREAK && super.hurtServer(level, source, amount);
 	}
 
 	@Override
@@ -64,9 +39,8 @@ public final class Colossus extends RiftMob {
 		wave(level);
 		boolean second = phase() == 2;
 		if (!second && getHealth() <= getMaxHealth() / 2) {
-			entityData.set(PHASE, 2);
 			wave = -1;
-			act(BREAK);
+			second();
 			return;
 		}
 		if (action() != IDLE) {
@@ -162,19 +136,6 @@ public final class Colossus extends RiftMob {
 		}
 	}
 
-	private void finish(int at, int wait) {
-		if (actionTime >= at) {
-			rest = wait;
-			act(IDLE);
-		}
-	}
-
-	private void turnUntil(LivingEntity t, int until, float speed) {
-		if (actionTime < until) {
-			turnTo(t.position(), speed);
-		}
-	}
-
 	/** 발구르기 충격파. 고리가 지나갈 때 땅에 발이 붙어 있으면 맞는다. */
 	private void wave(ServerLevel level) {
 		if (wave < 0) {
@@ -204,15 +165,5 @@ public final class Colossus extends RiftMob {
 				strike(level, p, 80, 0, 0.1);
 			}
 		}
-	}
-
-	@Override
-	public boolean isPushable() {
-		return false;
-	}
-
-	@Override
-	public int deathLength() {
-		return 70;
 	}
 }

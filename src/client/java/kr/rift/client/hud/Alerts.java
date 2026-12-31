@@ -123,6 +123,14 @@ public final class Alerts {
 	/** 갈 곳을 화면 속 그 자리에 표시하고, 살피는 중이면 조준점 아래에 얼마나 됐는지 보인다. */
 	static void marks(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p) {
 		Draw d = new Draw(g, mc, true);
+		Packets.Raid raid = ClientState.raid;
+		if (raid.hold() > 0 || raid.max() == 0 && !raid.what().isEmpty()) {
+			hold(d, raid.what(), raid.max() == 0 ? 0 : raid.hold() / (float) raid.max());
+		}
+		if (raid.in()) {
+			Escape.marks(d, mc, p);
+			return;
+		}
 		Job job = ClientState.mail.tracked();
 		Goal goal = job == null ? null : job.goal();
 		if (goal != null) {
@@ -132,18 +140,38 @@ public final class Alerts {
 						mark(d, mc, p, goal.points().get(i));
 					}
 				}
-			} else if (goal.type() == Goal.Type.GO || goal.type() == Goal.Type.NEST || goal.type() == Goal.Type.KILL && goal.at().far(p.getX(), p.getZ()) > 24) {
+			} else if (goal.type() == Goal.Type.GO || goal.type() == Goal.Type.NEST || goal.type() == Goal.Type.RUIN || goal.type() == Goal.Type.KILL && goal.at().far(p.getX(), p.getZ()) > 24) {
 				mark(d, mc, p, goal.at());
 			}
 		}
 		int hold = ClientState.now.hold();
 		if (hold > 0) {
-			float cx = Draw.W / 2F, cy = Draw.H / 2F + 62, f = hold / (float) Contracts.HOLD;
 			List<Goal> now = ClientState.mail.jobs.values().stream().map(Job::goal).filter(o -> o != null && o.type() == Goal.Type.SCAN).toList();
-			d.center(now.isEmpty() ? "" : now.getFirst().text(), cx, cy - 8, 14, true, Hud.TEXT);
+			hold(d, now.isEmpty() ? "" : now.getFirst().text(), hold / (float) Contracts.HOLD);
+		}
+	}
+
+	/** 조준점 아래: 지금 머물러 하는 일과 얼마나 됐는지. */
+	private static void hold(Draw d, String what, float f) {
+		float cx = Draw.W / 2F, cy = Draw.H / 2F + 62;
+		d.center(what, cx, cy - 8, 14, true, Hud.TEXT);
+		if (f > 0) {
 			d.fill(cx - 70, cy, cx + 70, cy + 4, Hud.TRACK);
 			d.fill(cx - 70, cy, cx - 70 + 140 * f, cy + 4, Hud.MP);
 		}
+	}
+
+	/** 월드의 한 점이 화면 어디에 있는지. 화면 밖이면 null. */
+	static float[] onScreen(Draw d, Minecraft mc, Vec3 world) {
+		Camera cam = mc.gameRenderer.mainCamera();
+		Vec3 at = world.subtract(cam.position());
+		// 너무 멀면 깊이 계산이 튀지 않게 같은 방향의 가까운 점으로 바꾼다
+		at = at.scale(Math.min(1, 40 / at.length()));
+		Vector4f v = cam.getViewRotationProjectionMatrix(new Matrix4f()).transform(new Vector4f((float) at.x, (float) at.y, (float) at.z, 1));
+		if (v.w <= 0.05F || Math.abs(v.x) > v.w || Math.abs(v.y) > v.w) {
+			return null;
+		}
+		return new float[] {d.backX((v.x / v.w + 1) / 2 * mc.getWindow().getWidth()), d.backY((1 - v.y / v.w) / 2 * mc.getWindow().getHeight())};
 	}
 
 	private static void mark(Draw d, Minecraft mc, LocalPlayer p, Goal.Spot s) {
@@ -151,15 +179,11 @@ public final class Alerts {
 		if (far < 4) {
 			return;
 		}
-		Camera cam = mc.gameRenderer.mainCamera();
-		Vec3 at = new Vec3(s.x(), s.y() + Math.min(8, 1.6 + far * 0.03), s.z()).subtract(cam.position());
-		// 너무 멀면 깊이 계산이 튀지 않게 같은 방향의 가까운 점으로 바꾼다
-		at = at.scale(Math.min(1, 40 / at.length()));
-		Vector4f v = cam.getViewRotationProjectionMatrix(new Matrix4f()).transform(new Vector4f((float) at.x, (float) at.y, (float) at.z, 1));
-		if (v.w <= 0.05F || Math.abs(v.x) > v.w || Math.abs(v.y) > v.w) {
+		float[] on = onScreen(d, mc, new Vec3(s.x(), s.y() + Math.min(8, 1.6 + far * 0.03), s.z()));
+		if (on == null) {
 			return;
 		}
-		float x = d.backX((v.x / v.w + 1) / 2 * mc.getWindow().getWidth()), y = d.backY((1 - v.y / v.w) / 2 * mc.getWindow().getHeight());
+		float x = on[0], y = on[1];
 		d.icon(Hud.icon("diamond"), x - 7, y - 7, 14, 0xF0F08A3C);
 		d.icon(Hud.icon("diamond"), x - 3, y - 3, 6, 0xFF1A1410);
 		// 멀리 있는 곳은 조준점 높이에 오므로 거리는 위에 적는다

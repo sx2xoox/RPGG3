@@ -83,6 +83,10 @@ public final class Garage {
 		if (!p.isAlive() || p.isSpectator() || p.isPassenger()) {
 			return false;
 		}
+		if (kr.rift.world.Ruin.INSIDE.contains(p.position())) {
+			tip(p, "여기서는 탈것을 부를 수 없습니다");
+			return false;
+		}
 		if (r == null || !purse.rides.contains(r)) {
 			tip(p, "부를 탈것이 없습니다");
 			return false;

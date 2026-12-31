@@ -313,6 +313,17 @@ public final class Contracts {
 		});
 	}
 
+	/** 폐역에서 살아 나왔다. */
+	public static void extracted(ServerPlayer who) {
+		each(who.level(), (q, job, g) -> {
+			if (q == who && g.type() == Goal.Type.RUIN) {
+				next(job);
+				return true;
+			}
+			return false;
+		});
+	}
+
 	/** 침식 거리를 정리한 사람들. */
 	public static void cleared(List<ServerPlayer> who) {
 		for (ServerPlayer p : who) {

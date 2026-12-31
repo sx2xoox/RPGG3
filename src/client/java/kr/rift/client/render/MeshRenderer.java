@@ -29,7 +29,7 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 	}
 
 	/** 빛 번짐의 반지름(블록). */
-	private static final Map<String, Float> HALO = Map.of("crystal_wall", 5F, "crystal_ground", 4F, "crystal_crown", 8F, "crystal_small", 1.8F);
+	private static final Map<String, Float> HALO = Map.of("crystal_wall", 5F, "crystal_ground", 4F, "crystal_crown", 8F, "crystal_small", 1.8F, "crystal_hang", 5F);
 	private static final Set<String> LARGE = Set.of("gantry", "ship", "bridge_cable", "bridge_arch", "tank", "chimney");
 	private final Map<String, Look> looks = new HashMap<>();
 
@@ -83,14 +83,16 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 		stack.rotate(Axis.YP.rotationDegrees(s.yaw));
 		look.rig.draw(stack, pose, s.lightCoords, OverlayTexture.NO_OVERLAY, 0xFF000000 | g << 16 | g << 8 | g, (at, body, shine) -> {
 			out.submitCustomGeometry(at, look.solid, body::accept);
-			out.submitCustomGeometry(at, look.glow, shine::accept);
+			if (look.rig.glows) {
+				out.submitCustomGeometry(at, look.glow, shine::accept);
+			}
 		});
 		stack.popPose();
 		float size = HALO.getOrDefault(s.mesh, 0F);
 		if (size > 0) {
 			// 결정 둘레의 옅은 빛 번짐
 			stack.pushPose();
-			stack.translate(0.5F, size * 0.42F, 0.5F);
+			stack.translate(0.5F, size * (s.mesh.equals("crystal_hang") ? -0.35F : 0.42F), 0.5F);
 			stack.rotate(camera.orientation);
 			stack.translate(0, 0, 0.3);      // 벽에 묻히지 않을 만큼만 앞으로
 			float strength = 0.26F + (g - 209) * 0.003F;

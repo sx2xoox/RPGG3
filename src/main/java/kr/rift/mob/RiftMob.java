@@ -22,7 +22,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -106,6 +109,43 @@ public abstract class RiftMob extends Monster {
 		return 1;
 	}
 
+	/** 보스가 아니면 늘 1. */
+	public int phase() {
+		return 1;
+	}
+
+	/** 몸이 길어 엔티티 상자 하나로 덮이지 않는 몬스터의 맞는 자리. 비어 있으면 엔티티 상자만 쓴다. */
+	public List<AABB> parts() {
+		return List.of();
+	}
+
+	/** 겨눈 선에 맞는 것. 보통 상자와 몸통 조각을 함께 보고 가장 가까운 것을 고른다. */
+	public static EntityHitResult pick(Entity by, Vec3 from, Vec3 to, java.util.function.Predicate<Entity> ok) {
+		EntityHitResult best = ProjectileUtil.getEntityHitResult(by, from, to, new AABB(from, to).inflate(1), ok, from.distanceToSqr(to));
+		double d = best == null ? Double.MAX_VALUE : best.getEntity().getBoundingBox().clip(from, to).orElse(from).distanceToSqr(from);
+		for (RiftMob m : by.level().getEntitiesOfClass(RiftMob.class, new AABB(from, to).inflate(8), m -> ok.test(m))) {
+			for (AABB b : m.parts()) {
+				Vec3 at = b.contains(from) ? from : b.clip(from, to).orElse(null);
+				if (at != null && at.distanceToSqr(from) < d) {
+					d = at.distanceToSqr(from);
+					best = new EntityHitResult(m, at);
+				}
+			}
+		}
+		return best;
+	}
+
+	/** 점에서 몸까지의 거리의 제곱. */
+	public static double nearSqr(Entity e, Vec3 c) {
+		double d = e.getBoundingBox().distanceToSqr(c);
+		if (e instanceof RiftMob m) {
+			for (AABB b : m.parts()) {
+				d = Math.min(d, b.distanceToSqr(c));
+			}
+		}
+		return d;
+	}
+
 	/** 몸 정면과 공격자 사이의 수평 각(0 정면, 180 등 뒤). */
 	protected float angleTo(Vec3 p) {
 		return MobRules.angle(yBodyRot, p.x - getX(), p.z - getZ());
@@ -148,7 +188,7 @@ public abstract class RiftMob extends Monster {
 	}
 
 	protected List<Player> players(ServerLevel level, Vec3 c, double r) {
-		return level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(r + 4), p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && Math.abs(p.getY() - c.y) < 6 && p.position().subtract(c).horizontalDistance() <= r);
+		return level.getEntitiesOfClass(Player.class, new AABB(c, c).inflate(r + 1, 8, r + 1), p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && Math.abs(p.getY() - c.y) < 6 && p.position().subtract(c).horizontalDistance() <= r);
 	}
 
 	protected void fx(int kind, Vec3 a, Vec3 b, int n) {

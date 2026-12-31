@@ -9,6 +9,7 @@ import kr.rift.gear.Grade;
 import kr.rift.world.CityPlan;
 import kr.rift.world.Nest;
 import kr.rift.world.Places;
+import kr.rift.world.Ruin;
 import kr.rift.world.Places.Kind;
 import kr.rift.world.Places.Place;
 
@@ -31,6 +32,8 @@ public final class Script {
 		Place north = named("북쪽 교차로", 0, -2), market = named("성수 골목시장 입구", -8, 0), port = new Place("항만 컨테이너 부두", -2190, Y, 60);
 		Place nest = new Place("침식 거리", (int) Nest.CENTER.x, Y, (int) Nest.CENTER.z);
 
+		Place station = new Place("돈암역 폐역", (int) Ruin.MOUTH.x, Y, (int) Ruin.MOUTH.z);
+
 		new Draft("hq1", Contact.HQ, "첫 순찰", north)
 			.say("균열대응 3팀 상황실 정하윤입니다. 오늘부터 현장 나가시는 거 맞죠?", "북쪽 교차로에 결정 사냥개 몇 마리가 돌아다닌다는 신고가 들어왔어요. 주민 대피는 끝났습니다.", "몸 푼다고 생각하고 한 바퀴 돌아 주세요.")
 			.accept("네, 지금 가겠습니다.", "확인했습니다. 지도에 위치 찍어 드렸어요.")
@@ -50,6 +53,16 @@ public final class Script {
 			.report("저게 끝이 아니죠?", "네. 닫아도 다시 열려요. 한 단계 깊어진 채로요.")
 			.thanks("앞으로도 자주 부탁드리게 될 것 같습니다. 오늘은 쉬세요.")
 			.pay(60, Grade.RARE).plan(p -> List.of(new Goal(Goal.Type.NEST, "침식 거리 정리", List.of(spot(p)), 1, List.of()), talk("상황실에 알리기")));
+
+		new Draft("hq_ruin", Contact.HQ, "불 꺼진 돈암역", station).after("hq2")
+			.say("작년에 닫은 돈암역 아시죠. 어제부터 셔터 안쪽에서 열차 소리가 난대요.", "안에 저희 장비가 꽤 남아 있어요. 챙겨 오시는 건 전부 가지셔도 됩니다.", "대신 오래는 못 있어요. 십이 분이 지나면 환기가 끊겨서 저희가 셔터를 다시 내려야 합니다.")
+			.accept("들어갔다 오겠습니다.", "나오는 문은 그때그때 달라요. 들어가시면 어느 출구가 열려 있는지 바로 알려 드릴게요.")
+			.ask("못 나오면 어떻게 되나요?", "저희가 끌어내 드리긴 하는데, 짐까지는 못 챙겨요. 품에 넣을 만한 두 개 정도만요.")
+			.ask("열차 소리는 뭔가요?", "막차가 있었어요. 문 닫던 날 안 돌아온 거요.", "마주치면 배기구가 식을 때를 노리세요. 등 쪽이에요.")
+			.report("살아서 나왔습니다.", "셔터 내렸습니다. 손 떨려서 버튼을 두 번 눌렀어요.")
+			.report("막차, 아직 운행하던데요.", "그 기관사분 원래 결근이 없으셨어요.")
+			.thanks("역은 며칠 지나면 또 열릴 거예요. 필요한 게 생기면 들르세요. 시간만 꼭 지켜 주시고요.")
+			.pay(70, Grade.RARE).plan(p -> List.of(go(p), escape(p), talk("상황실에 알리기")));
 
 		new Draft("hq3", Contact.HQ, "대답 없는 계측기", named("아파트 단지 앞", 9, 2)).after("hq2")
 			.say("아파트 단지 쪽 계측기 세 대가 어젯밤부터 응답이 없어요.", "고장이면 차라리 낫고, 누가 건드린 거면 좀 골치 아픕니다.", "직접 가서 상태만 봐 주시겠어요?")
@@ -181,6 +194,13 @@ public final class Script {
 			.report("문 앞에 뒀어요.", "방금 전화 왔어요. 귤 두 개 내놨는데 왜 안 가져갔냐고 하시네요.").report("창문에서 손 흔들어 주셨어요.", "그 할머니 원래 안 그러시는데. 좋으셨나 봐요.")
 			.pay(26, Grade.FINE).plan(p -> List.of(go(p), kill(p, "골목 비우기", 5, DOGS), scan(p, "약 두고 오기", 1, ""), talk("서민재에게 알리기")));
 
+		new Draft("mj_ruin", Contact.MINJAE, "돈암역 부품 구하기", station).stage(2)
+			.say("돈암역에 한 번 더 가실 일 있으세요?", "계전기 재고가 바닥났는데 새 거는 석 달 걸린대요. 거기 있는 게 더 멀쩡해요.")
+			.accept("나가는 김에 챙겨 볼게요.", "무리하지 마시고요, 문 닫히기 전에만 나오세요!")
+			.ask("돈은 되는 거예요?", "나오시면 고물상 사장님이 바로 사 가세요. 현금으로요.")
+			.report("무사히 나왔어요.", "다행이다. 저 시계만 보고 있었어요.").report("그 역, 갈 때마다 좀 다르던데요.", "출구가 매번 바뀐다면서요. 길치는 못 가겠네요.")
+			.pay(44, Grade.FINE).plan(p -> List.of(go(p), escape(p), talk("서민재에게 알리기")));
+
 		new Draft("mk_truck", Contact.MARKET, "새벽 배달길", Kind.ALLEY)
 			.say("{곳}에서 새벽 배달 트럭이 못 들어온대요.", "배추가 오늘 안 오면 김칫집이 난리예요. 길만 좀 터 줘요.")
 			.accept("배추 오게 해 드릴게요.", "역시 말이 통하네.")
@@ -227,6 +247,10 @@ public final class Script {
 
 	private static Goal.Spot spot(Place p) {
 		return new Goal.Spot(p.x() + 0.5, p.y(), p.z() + 0.5);
+	}
+
+	private static Goal escape(Place p) {
+		return new Goal(Goal.Type.RUIN, "폐역에서 살아 나오기", List.of(spot(p)), 1, List.of());
 	}
 
 	private static Goal go(Place p) {

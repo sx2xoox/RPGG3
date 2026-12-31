@@ -1,0 +1,1 @@
+{"textures":{"particle":"rift:block/flood_0","flood_0":"rift:block/flood_0"},"elements":[{"from":[0.0,0.0,0.0],"to":[16.0,2.4,16.0],"faces":{"up":{"texture":"#flood_0","uv":[0,0,16,16]}}}],"ambientocclusion":false}

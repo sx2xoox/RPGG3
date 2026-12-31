@@ -57,12 +57,15 @@ public final class LootDrop extends Entity {
 		level.addFreshEntity(d);
 	}
 
-	boolean isFor(ServerPlayer p) {
+	public boolean isFor(ServerPlayer p) {
 		return p.getUUID().equals(owner);
 	}
 
 	void pocket(ServerPlayer p) {
 		discard();
+		if (kr.rift.run.Raid.carrying(p)) {
+			return;
+		}
 		Armory.of(p).add(gear);
 		p.setAttached(Armory.KIT, Armory.of(p));
 	}
@@ -105,7 +108,7 @@ public final class LootDrop extends Entity {
 		double far = p.level() == level && p.isAlive() ? to.length() : 1000;
 		if (tickCount > KEEP || tickCount > REST && far < 1.2) {
 			discard();
-			Armory.take(p, gear);
+			Armory.pick(p, gear);
 			return;
 		}
 		if (tickCount > REST && far < 5) {

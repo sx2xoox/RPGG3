@@ -23,6 +23,17 @@ public final class Finds {
 		}
 	}
 
+	/** 폐역에서 챙긴 것. 가방이 아니라 전리품 자루에 들어간다. */
+	private static final class Loot {
+		final Packets.Found p;
+		int age;
+
+		Loot(Packets.Found p) {
+			this.p = p;
+		}
+	}
+
+	private static final List<Loot> LOOT = new ArrayList<>();
 	private static final List<Note> NOTES = new ArrayList<>();
 	private static int shards, shardAge = SHOW, moneyAge = SHOW;
 	private static long money;
@@ -31,6 +42,13 @@ public final class Finds {
 		NOTES.addFirst(new Note(p.gear(), p.lost()));
 		if (NOTES.size() > MAX) {
 			NOTES.removeLast();
+		}
+	}
+
+	public static void found(Packets.Found p) {
+		LOOT.addFirst(new Loot(p));
+		while (LOOT.size() > MAX) {
+			LOOT.removeLast();
 		}
 	}
 
@@ -48,10 +66,12 @@ public final class Finds {
 		moneyAge++;
 		shardAge++;
 		NOTES.removeIf(n -> ++n.age > SHOW);
+		LOOT.removeIf(n -> ++n.age > SHOW * 2 / 3);
 	}
 
 	public static void clear() {
 		NOTES.clear();
+		LOOT.clear();
 		shardAge = moneyAge = SHOW;
 	}
 
@@ -63,6 +83,17 @@ public final class Finds {
 
 	static void draw(Draw d, float partial) {
 		float right = Draw.W - 40, y = 138 + Alerts.height();
+		for (Loot n : LOOT) {
+			kr.rift.run.Find f = n.p.find();
+			float t = n.age + partial, a = Math.clamp(Math.min(t / 5, (SHOW * 2 / 3F - t) / 14), 0, 1), slide = (1 - Math.min(1, t / 5)) * 24;
+			int color = alpha(0xFF000000 | f.grade().color, n.p.kept() ? a : a * 0.55F);
+			d.fill(right + slide - 3, y - 13, right + slide, y + 25, color);
+			d.image(OutcomeScreen.art(f), right - 50 + slide, y - 14, 40, 40, alpha(n.p.kept() ? 0xFFFFFFFF : 0x80FFFFFF, a));
+			d.right(f.name(), right - 58 + slide, y, 16, true, color);
+			String sub = !n.p.kept() ? "자리가 없어 두고 왔습니다" : kr.rift.shop.Market.won(f.value()) + (n.p.lost().isEmpty() ? "" : " · " + n.p.lost() + " 두고 옴");
+			d.right(sub, right - 58 + slide, y + 20, 13, false, alpha(0xE6DCE3E6, a));
+			y += 50;
+		}
 		Gear offer = offer();
 		for (Note n : NOTES) {
 			Gear g = n.gear;

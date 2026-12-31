@@ -23,6 +23,10 @@ public final class RiftMobs {
 	public static final EntityType<Sentinel> SENTINEL = make("sentinel", Sentinel::new, 1.1F, 2.7F, 1.6F);
 	public static final EntityType<Bulwark> BULWARK = make("bulwark", Bulwark::new, 1.9F, 3.5F, 3.1F);
 	public static final EntityType<Colossus> COLOSSUS = make("colossus", Colossus::new, 3.2F, 8.8F, 7.8F);
+	public static final EntityType<Crawler> CRAWLER = make("crawler", Crawler::new, 1.9F, 1.5F, 1.1F);
+	public static final EntityType<Dynamo> DYNAMO = make("dynamo", Dynamo::new, 2.2F, 4.4F, 2.4F);
+	public static final EntityType<Dozer> DOZER = make("dozer", Dozer::new, 2.9F, 2.8F, 2F);
+	public static final EntityType<LastTrain> LASTTRAIN = make("lasttrain", LastTrain::new, 3.6F, 9.4F, 8F);
 	public static final Set<String> NAMES = ALL.keySet();
 
 	private static <T extends RiftMob> EntityType<T> make(String name, EntityType.EntityFactory<T> f, float w, float h, float eye) {
@@ -37,6 +41,10 @@ public final class RiftMobs {
 		stats(SENTINEL, 260, 0.2, 0.6, 0.3);
 		stats(BULWARK, 1300, 0.16, 1.1, 1);
 		stats(COLOSSUS, 9000, 0.2, 2.1, 1);
+		stats(CRAWLER, 640, 0.27, 1.1, 0.7);
+		stats(DYNAMO, 560, 0.2, 0.6, 0.8);
+		stats(DOZER, 1900, 0.17, 1.1, 1);
+		stats(LASTTRAIN, 13000, 0.2, 2.1, 1);
 	}
 
 	private static void stats(EntityType<? extends RiftMob> t, double hp, double speed, double step, double steady) {
@@ -50,6 +58,10 @@ public final class RiftMobs {
 			case "sentinel" -> new Sentinel(SENTINEL, level);
 			case "bulwark" -> new Bulwark(BULWARK, level);
 			case "colossus" -> new Colossus(COLOSSUS, level);
+			case "crawler" -> new Crawler(CRAWLER, level);
+			case "dynamo" -> new Dynamo(DYNAMO, level);
+			case "dozer" -> new Dozer(DOZER, level);
+			case "lasttrain" -> new LastTrain(LASTTRAIN, level);
 			default -> throw new IllegalArgumentException(name);
 		};
 	}
