@@ -367,7 +367,7 @@ public final class Ruin {
 		}
 		down(p);
 		p.prop(330, HALL + 4, 0, "old_exit_2r", W);
-		p.prop(360, HALL + 4, 6, "old_exit_2r", W);
+		p.prop(360, HALL + 4, 6, "old_exit_2u", W);
 		p.prop(344, HALL + 2, 10, "old_exit_2l", N);
 		p.prop(332, HALL + 2, -11, "old_hydrant", S);
 		p.prop(356, HALL + 2, 10, "old_hydrant", N);
@@ -517,8 +517,8 @@ public final class Ruin {
 		train(p, 326, f, -8, "wreck_blue_a", W);
 		train(p, 342, f, -8, "wreck_blue_b", W);
 		p.prop(319, f + 5, 0, "metro_lcd", E);
-		p.prop(351, f + 5, 0, "old_exit_2l", E);
-		p.prop(322, f + 5, 2, "old_exit_4l", E);
+		p.prop(351, f + 5, 0, "old_exit_2u", E);
+		p.prop(322, f + 5, 2, "old_exit_4u", E);
 		p.prop(360, f + 1, -2, "metro_bench", S);
 		p.prop(329, f + 1, 2, "metro_bench", N);
 		p.prop(314, f + 1, -3, "crystal_ground", E);
@@ -863,7 +863,7 @@ public final class Ruin {
 		p.prop(292, PLATFORM + 2, -1, "old_door", E);
 		p.prop(306, PLATFORM + 3, -1, "old_lamp", E);
 		p.prop(300, PLATFORM + 3, -1, "old_lamp_off", W);
-		p.prop(309, PLATFORM + 2, 2, "old_exit_4l", N);
+		p.prop(309, PLATFORM + 2, 2, "old_exit_4r", N);
 		p.prop(303, PLATFORM + 2, -3, "old_panel", S);
 		p.prop(301, PLATFORM + 1, 0, "rubble_low", E);
 	}

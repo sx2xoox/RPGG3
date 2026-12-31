@@ -133,8 +133,8 @@ def blocks_():
     m = Model('m_iron'); m.box(1, -13, 11, 15, 15, 16, 'iron_rust'); m.box(2, -12, 10.7, 14, 2, 11, 'm_iron', faces=('north',)); m.box(3, 5, 10.2, 13, 12, 11, 'm_red'); m.oct(8, 8.5, 1.8, 9, 10.2, 'g_red', 'z', emit=15); prop('old_hydrant', '소화전', m, [(1, -13, 11, 15, 15, 16)], light=5)
     m = Model('m_iron'); m.box(1, 1, 10, 15, 15, 16, 'm_iron'); m.box(2, 2, 9.6, 14, 14, 10, 'iron_rust'); m.box(10, 9, 9.2, 12, 11, 9.8, 'g_red', emit=13); m.box(4, 9, 9.2, 6, 11, 9.8, 'm_iron_d'); prop('old_panel', '분전함', m, [(1, 1, 10, 15, 15, 16)], light=3)
     big, mid = font('Galmuri14', 15), font('Galmuri11-Bold', 12)
-    for ex, arrow in ((2, '→'), (2, '←'), (4, '→'), (4, '←')):
-        k = f'old_exit_{ex}{"r" if arrow == "→" else "l"}'; t = Tex(128, 32, '#c9992b'); t.r(0, 28, 128, 4, '#a47a22'); t.text('나가는 곳', 37, 15, big, '#22201b', 1); t.r(94, 0, 34, 32, '#d8d5c8') if arrow == '→' else None
+    for ex, arrow in ((2, '→'), (2, '←'), (2, '↑'), (4, '→'), (4, '↑')):
+        k = f'old_exit_{ex}{dict(zip("→←↑", "rlu"))[arrow]}'; t = Tex(128, 32, '#c9992b'); t.r(0, 28, 128, 4, '#a47a22'); t.text('나가는 곳', 37, 15, big, '#22201b', 1); t.r(94, 0, 34, 32, '#d8d5c8') if arrow == '→' else None
         t.text(str(ex), 82, 15, big, '#22201b'); t.r(94, 0, 34, 32, '#cfccbf'); t.text(arrow, 111, 15, big, '#22201b'); t.r(20, 0, 3, 11, '#94732f'); t.r(70, 20, 9, 8, '#8c6b2c'); t.save(f'block/{k}'); frame_sign(k, f'{ex}번 출구 안내판', 44, 11, k, both=False)
     t = Tex(240, 48, '#b5b6b0'); t.r(0, 38, 240, 6, '#3a5a86'); t.text(STATION, 120, 19, big, '#25282b', 2); t.r(34, 0, 5, 30, '#97897a'); t.r(35, 0, 2, 38, '#7f6450'); t.r(180, 26, 26, 12, '#9c9587'); t.save('block/old_name')
     m = Model('m_iron'); m.box(-16, 1, .2, 32, 10.6, .9, 'old_name', uv=[0, 0, 16, 16], faces=('north',), emit=7); m.box(-16, 1, .3, 32, 10.6, 1, 'm_iron_d', faces=('up', 'down', 'east', 'west')); prop('old_name', f'{STATION} 이름판', m, [], light=3, solid=False)

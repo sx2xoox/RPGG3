@@ -30,6 +30,7 @@ final class Deals {
 			// 시안과 견주기 좋게 등급이 고루 섞인 진열로 바꾼다
 			var purse = Garage.of(p);
 			var r = new java.util.Random(11);
+			purse.rides.clear();     // 같은 월드에서 탈것 시험이 먼저 돌았을 수 있다
 			purse.shelf.clear();
 			purse.shelf.addAll(Market.stock(2, r));
 			for (int i : new int[] {1, 4, 10}) {
