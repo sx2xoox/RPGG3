@@ -1,0 +1,179 @@
+package kr.rift.test;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import kr.rift.client.ClientState;
+import kr.rift.combat.Combat;
+import kr.rift.combat.Drone;
+import kr.rift.combat.TrainingTarget;
+import kr.rift.gear.Armory;
+import kr.rift.gear.Gear;
+import kr.rift.gear.Grade;
+import kr.rift.gear.Loadout;
+import kr.rift.gear.Loot;
+import kr.rift.gear.LootDrop;
+import kr.rift.gear.Slot;
+import kr.rift.gear.Unique;
+import kr.rift.mob.RiftMob;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+/** 전리품과 장비, 드론과 건틀릿을 실제로 써 본다. */
+final class Loots {
+	private static ServerPlayer me(net.minecraft.server.MinecraftServer s) {
+		return s.getPlayerList().getPlayers().getFirst();
+	}
+
+	private static void wear(TestSingleplayerContext game, Slot slot, Unique u) {
+		game.getServer().runOnServer(s -> {
+			Armory.of(me(s)).worn.put(slot, new Gear(9000 + slot.ordinal(), slot, 1, Grade.LEGEND, 0.5F, List.of(), u, 0, false));
+			Armory.refresh(me(s));
+		});
+	}
+
+	static void loot(ClientGameTestContext ctx, TestSingleplayerContext game) {
+		var server = game.getServer();
+		server.runCommand("gamemode adventure @a");
+		server.runCommand("execute as @p at @s run rift spawn colossus");
+		ctx.waitTicks(3);
+		server.runOnServer(s -> Mobs.mobs(me(s)).getFirst().hurtServer(s.overworld(), s.overworld().damageSources().genericKill(), 100000));
+		Mobs.until(ctx, game, "보스가 장비 네 개를 떨어뜨린다", 5, p -> drops(p).size() == 4);
+		Mobs.until(ctx, game, "파편을 받는다", 1, p -> Armory.of(p).shards == 25);
+		ctx.waitTicks(30);
+		// 등급마다 하나씩 세워 겉모습을 찍는다
+		server.runOnServer(s -> {
+			drops(me(s)).forEach(net.minecraft.world.entity.Entity::discard);
+			for (int i = 0; i < 5; i++) {
+				Gear g = Loot.roll(500 + i, Slot.values()[i], 1, Grade.values()[i], new Random(i));
+				LootDrop.toss(s.overworld(), new Vec3(12, 65, -3.5 + i * 2), Vec3.ZERO, me(s), g);
+			}
+		});
+		ctx.waitTicks(30);
+		ctx.runOnClient(mc -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new Vec3(12, 66, 0.5)));
+		Shots.snapNow(ctx, "loot_drops");
+		for (int i = 0; i < 5; i++) {
+			server.runCommand("tp @p 13 65 " + (-3.5 + i * 2) + " 90 0");
+			ctx.waitTicks(9);
+		}
+		Mobs.until(ctx, game, "다가가면 가방에 들어온다", 60, p -> drops(p).isEmpty() && Armory.of(p).bag.size() == 5);
+		ctx.waitTicks(6);
+		Shots.snapNow(ctx, "loot_notes");
+		ctx.getInput().pressKey(InputConstants.KEY_G);
+		Mobs.until(ctx, game, "G 로 바로 낀다", 10, p -> !Armory.of(p).worn.isEmpty());
+		ctx.waitTicks(3);
+		Shots.check(ctx, "화면도 같은 장비를 안다", () -> ClientState.kit.worn.size() == 1 && ClientState.kit.bag.size() == 4);
+		server.runOnServer(s -> {
+			Loadout l = Armory.of(me(s));
+			l.shards = 500;
+			Armory.act(me(s), Armory.UPGRADE, l.worn.values().iterator().next().id());
+			Armory.act(me(s), Armory.SALVAGE, l.bag.getFirst().id());
+			Armory.act(me(s), Armory.EQUIP, 123456);     // 없는 장비는 무시된다
+		});
+		ctx.waitTicks(3);
+		Shots.check(ctx, "강화와 분해", () -> ClientState.kit.bag.size() == 3 && ClientState.kit.worn.values().iterator().next().plus() == 1);
+
+		wear(game, Slot.VEST, Unique.BREAKER);
+		server.runOnServer(s -> me(s).setHealth(5));
+		Mobs.until(ctx, game, "누전차단기: 위험하면 결계가 켜진다", 5, p -> Combat.fighter(p).ward > 0);
+		server.runCommand("kill @p");
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> mc.player.respawn());
+		ctx.waitTicks(20);
+		Mobs.until(ctx, game, "죽어도 장비와 무기가 남는다", 40, p -> p.isAlive() && Armory.of(p).worn.size() >= 1 && Armory.of(p).bag.size() == 3 && !p.getInventory().getItem(0).isEmpty());
+		saved = server.computeOnServer(s -> text(me(s)));
+	}
+
+	private static String saved;
+
+	private static String text(ServerPlayer p) {
+		Loadout l = Armory.of(p);
+		return l.worn + " " + l.bag + " " + l.shards + " " + l.stage + " " + l.dry + " " + l.nextId;
+	}
+
+	/** 월드를 닫았다 다시 연 뒤. */
+	static void reopened(ClientGameTestContext ctx, TestSingleplayerContext game) {
+		Mobs.until(ctx, game, "다시 접속해도 장비가 그대로다", 40, p -> text(p).equals(saved) && Combat.fighter(p).stats.has(Unique.BREAKER));
+		ctx.waitTicks(5);
+		Shots.check(ctx, "화면에도 돌아왔다", () -> ClientState.kit.bag.size() == 3);
+	}
+
+	/** 드론과 건틀릿, 나머지 고유 효과. */
+	static void arms(ClientGameTestContext ctx, TestSingleplayerContext game) {
+		var server = game.getServer();
+		var in = ctx.getInput();
+		server.runCommand("gamemode adventure @a");
+		server.runCommand("execute as @p at @s run rift train");
+		ctx.waitTicks(10);
+		in.pressKey(InputConstants.KEY_3);
+		ctx.waitTicks(6);
+		Shots.aim(ctx, 1);
+		wear(game, Slot.DRONE, Unique.MAGPIE);
+		in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		Mobs.until(ctx, game, "드론이 뜬다", 10, p -> !p.level().getEntitiesOfClass(Drone.class, p.getBoundingBox().inflate(8)).isEmpty());
+		ctx.waitTicks(9);
+		Shots.snapNow(ctx, "arms_drone_far");
+		Mobs.until(ctx, game, "까치집: 드론이 두 표적을 함께 쏜다", 60, p -> targets(p).stream().filter(t -> t.getHealth() < t.getMaxHealth()).count() >= 2);
+		Shots.snapNow(ctx, "arms_drone");
+		Mobs.until(ctx, game, "드론만으로 표적을 쓰러뜨린다", 200, p -> targets(p).size() <= 1);
+		server.runOnServer(s -> me(s).level().getEntitiesOfClass(Drone.class, me(s).getBoundingBox().inflate(16)).forEach(net.minecraft.world.entity.Entity::discard));
+
+		server.runCommand("tp @p 18 65 0.5 90 0");
+		server.runCommand("execute as @p at @s run rift train");
+		wear(game, Slot.BLADE, Unique.AFTERSHOCK);
+		in.pressKey(InputConstants.KEY_2);
+		ctx.waitTicks(8);
+		server.runOnServer(s -> targets(me(s)).getFirst().snapTo(16, 65, 0.5));
+		ctx.waitTicks(3);
+		in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		Mobs.until(ctx, game, "블레이드가 닿는다", 10, p -> near(p).getHealth() < near(p).getMaxHealth());
+		float once = server.computeOnServer(s -> near(me(s)).getHealth());
+		Mobs.until(ctx, game, "여진: 잠시 뒤 한 번 더", 14, p -> near(p).getHealth() < once);
+
+		server.runCommand("execute as @p at @s run rift spawn hound 3");
+		ctx.waitTicks(2);
+		server.runOnServer(s -> {
+			List<RiftMob> m = Mobs.mobs(me(s));
+			for (int i = 0; i < m.size(); i++) {
+				m.get(i).setNoAi(false);
+				m.get(i).snapTo(9, 65, -3 + i * 3.5, 270, 0);
+			}
+		});
+		in.pressKey(InputConstants.KEY_4);
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new Vec3(9, 65.8, 0.5)));
+		double wide = server.computeOnServer(s -> spread(me(s)));
+		in.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(2);
+		Shots.snapNow(ctx, "arms_pull");
+		Mobs.until(ctx, game, "건틀릿이 끌어모은다", 12, p -> spread(p) < wide * 0.75);
+		Mobs.until(ctx, game, "끌려온 적이 다친다", 1, p -> Mobs.mobs(p).stream().allMatch(m -> m.getHealth() < m.getMaxHealth()));
+		wear(game, Slot.VEST, Unique.BARBED);
+		server.runOnServer(s -> Combat.fighter(me(s)).ward = 60);
+		float before = server.computeOnServer(s -> Mobs.mobs(me(s)).getFirst().getHealth());
+		server.runOnServer(s -> Combat.struck(me(s), Mobs.mobs(me(s)).getFirst()));
+		Mobs.until(ctx, game, "철조망: 때린 적이 다친다", 1, p -> Mobs.mobs(p).isEmpty() || Mobs.mobs(p).getFirst().getHealth() < before);
+		server.runOnServer(s -> Mobs.mobs(me(s)).forEach(net.minecraft.world.entity.Entity::discard));
+	}
+
+	private static double spread(ServerPlayer p) {
+		List<RiftMob> m = Mobs.mobs(p);
+		return m.stream().mapToDouble(RiftMob::getZ).max().orElse(0) - m.stream().mapToDouble(RiftMob::getZ).min().orElse(0);
+	}
+
+	private static List<LootDrop> drops(ServerPlayer p) {
+		return p.level().getEntitiesOfClass(LootDrop.class, p.getBoundingBox().inflate(40));
+	}
+
+	private static List<TrainingTarget> targets(ServerPlayer p) {
+		return p.level().getEntitiesOfClass(TrainingTarget.class, p.getBoundingBox().inflate(30), LivingEntity::isAlive);
+	}
+
+	private static TrainingTarget near(ServerPlayer p) {
+		return new ArrayList<>(targets(p)).stream().min(java.util.Comparator.comparingDouble(t -> t.distanceTo(p))).orElseThrow();
+	}
+}

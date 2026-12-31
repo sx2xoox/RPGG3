@@ -3,6 +3,8 @@ package kr.rift.mob;
 import java.util.List;
 import kr.rift.Rift;
 import kr.rift.combat.Combat;
+import kr.rift.gear.Armory;
+import kr.rift.gear.Gear;
 import kr.rift.net.Packets;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -33,6 +35,8 @@ public abstract class RiftMob extends Monster {
 
 	/** 현재 행동이 시작된 뒤 지난 틱. 서버와 클라이언트가 각자 센다. */
 	public int actionTime;
+	/** 침식 단계. 단계마다 10% 단단하고 아파진다. */
+	public int stage = 1;
 	protected int rest = 20;
 	private int unseen;
 
@@ -121,7 +125,8 @@ public abstract class RiftMob extends Monster {
 
 	protected void strike(ServerLevel level, LivingEntity e, float amount, double push, double lift) {
 		DamageSource src = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(STRIKE_DAMAGE), this);
-		if (e.hurtServer(level, src, amount / Combat.HP_SCALE)) {
+		if (e.hurtServer(level, src, amount * Gear.growth(stage) / Combat.HP_SCALE)) {
+			Combat.struck(e, this);
 			Vec3 d = e.position().subtract(position()).multiply(1, 0, 1).normalize();
 			e.setDeltaMovement(d.x * push, lift, d.z * push);
 			e.syncVelocity = true;
@@ -144,6 +149,15 @@ public abstract class RiftMob extends Monster {
 
 	protected void fx(int kind, Vec3 a, Vec3 b, int n) {
 		Combat.fx(this, kind, a, b, n);
+	}
+
+	@Override
+	public void die(DamageSource source) {
+		boolean first = !dead && !isRemoved();
+		super.die(source);
+		if (first && level() instanceof ServerLevel) {
+			Armory.loot(this);
+		}
 	}
 
 	public int deathLength() {

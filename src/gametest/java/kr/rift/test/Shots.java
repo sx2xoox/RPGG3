@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.registries.Registries;
@@ -33,6 +34,8 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("rift_road", 70, 70, 74, 232, 22, 12900),
 		new Shot("rift_far", 58, 66, 66, 262, -4, 12900),
 		new Shot("nest", 78, 65, 70.5, 250, 0, 12900),
+		new Shot("arms", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("loot", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("fight", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("corner", 8.5, 66.5, 8.5, 135, -7, 12900),
 		new Shot("store", 0.5, 65, 0.5, 138, -4, 12900),
@@ -55,6 +58,7 @@ public final class Shots implements FabricClientGameTest {
 			mc.options.fov().set(75);
 		});
 		ctx.getInput().resizeWindow(256, 144);     // CPU 렌더링이라 로딩 중에는 작게
+		TestWorldSave save;
 		try (TestSingleplayerContext game = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(ui -> {
 			var preset = ui.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(ResourceKey.create(Registries.WORLD_PRESET, Identifier.parse("rift:city")));
 			ui.setWorldType(new WorldCreationUiState.WorldTypeEntry(preset));
@@ -64,6 +68,7 @@ public final class Shots implements FabricClientGameTest {
 			server.runCommand("gamerule minecraft:advance_time false");
 			server.runCommand("gamerule minecraft:advance_weather false");
 			server.runCommand("gamerule minecraft:send_command_feedback false");
+			save = game.getWorldSave();
 			for (Shot s : shots) {
 				server.runCommand("time set " + s.time);
 				server.runCommand("gamemode spectator @a");
@@ -71,6 +76,14 @@ public final class Shots implements FabricClientGameTest {
 				ctx.waitTicks(10);
 				game.getConnection().waitForChunksRender(true, 1200);
 				System.out.println("[촬영] " + s.name + " 청크 준비됨");
+				if (s.name.equals("arms")) {
+					Loots.arms(ctx, game);
+					continue;
+				}
+				if (s.name.equals("loot")) {
+					Loots.loot(ctx, game);
+					continue;
+				}
 				if (s.name.startsWith("fight")) {
 					fight(ctx, game, s.name);
 					continue;
@@ -92,6 +105,11 @@ public final class Shots implements FabricClientGameTest {
 				ctx.waitTicks(3);
 				ctx.takeScreenshot(TestScreenshotOptions.of(s.name).disableCounterPrefix());
 				ctx.getInput().resizeWindow(256, 144);
+			}
+		}
+		if (names.contains("loot")) {
+			try (TestSingleplayerContext game = save.open()) {
+				Loots.reopened(ctx, game);
 			}
 		}
 	}
@@ -140,7 +158,7 @@ public final class Shots implements FabricClientGameTest {
 		in.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
-	private static void aim(ClientGameTestContext ctx, int i) {
+	static void aim(ClientGameTestContext ctx, int i) {
 		ctx.runOnClient(mc -> {
 			var list = mc.level.getEntitiesOfClass(TrainingTarget.class, mc.player.getBoundingBox().inflate(40), e -> e.isAlive());
 			list.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(mc.player)));

@@ -3,6 +3,8 @@ package kr.rift.world;
 import java.util.ArrayList;
 import java.util.List;
 import kr.rift.combat.Combat;
+import kr.rift.gear.Armory;
+import kr.rift.gear.Loadout;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
@@ -20,14 +22,14 @@ public final class Nest {
 	/** 목표 종류. 0~2 는 훈련과 소환 명령이 쓴다. */
 	public static final int KILL = 1, BOSS = 2, CLEARED = 3, GO = 4;
 	private static final double ENTER = 34, LEAVE = 58;
-	private static final int BREAK = 70, REST = 12000, SHOW_CLEARED = 300, ABANDON = 400;
+	private static final int BREAK = 70, REST = 3600, SHOW_CLEARED = 300, ABANDON = 400;
 	private static final String[][] WAVES = {{"hound", "hound", "hound"}, {"hound", "hound", "sentinel"}, {"bulwark", "sentinel", "hound"}, {"colossus"}};
 	/** 나오는 자리. 균열을 피해 길 위에 둔다. */
 	private static final Vec3[] SPOTS = {new Vec3(108.5, 65, 62.5), new Vec3(101.5, 65, 60.5), new Vec3(116.5, 65, 66.5), new Vec3(81.5, 65, 70.5), new Vec3(76.5, 65, 59.5), new Vec3(124.5, 65, 62.5), new Vec3(92.5, 65, 70.5)};
 
 	private static final List<RiftMob> alive = new ArrayList<>();
 	private static final List<String> queue = new ArrayList<>();
-	private static int wave = -1, size, timer, rest, empty, spot;
+	private static int wave = -1, stage = 1, size, timer, rest, empty, spot;
 
 	private Nest() {
 	}
@@ -63,6 +65,8 @@ public final class Nest {
 		if (wave < 0) {
 			if (rest == 0 && !in.isEmpty()) {
 				in.forEach(Combat::armIfEmpty);
+				// 함께 온 사람 중 가장 낮은 단계에 맞춘다. 처음 온 친구도 같이 싸울 수 있다
+				stage = in.stream().mapToInt(p -> Armory.of(p).stage).min().orElse(1);
 				start(0, in.size());
 			}
 			return;
@@ -82,6 +86,13 @@ public final class Nest {
 			timer = 8;
 		} else if (alive.isEmpty()) {
 			if (wave + 1 == WAVES.length) {
+				for (ServerPlayer p : in) {
+					Loadout l = Armory.of(p);
+					if (l.stage == stage) {
+						l.stage++;
+						Armory.refresh(p);
+					}
+				}
 				reset(REST);
 			} else {
 				start(wave + 1, in.size());
@@ -95,7 +106,7 @@ public final class Nest {
 		empty = 0;
 		queue.clear();
 		String[] w = WAVES[n];
-		size = n == WAVES.length - 1 ? 1 : scaled(w.length, players);
+		size = n == WAVES.length - 1 ? 1 : scaled(w.length, players) + Math.min(2, stage / 5);
 		for (int i = 0; i < size; i++) {
 			queue.add(w[i % w.length]);
 		}
@@ -131,6 +142,7 @@ public final class Nest {
 			hp.setBaseValue(hp.getBaseValue() * (1 + 0.6 * (in.size() - 1)));
 			m.setHealth(m.getMaxHealth());
 		}
+		m.stage = stage;
 		m.setPersistenceRequired();
 		level.addFreshEntity(m);
 		alive.add(m);
@@ -153,6 +165,11 @@ public final class Nest {
 			return new int[] {1, 1, CLEARED};
 		}
 		return rest > 0 ? null : new int[] {(int) d, (int) d + 1, GO};
+	}
+
+	/** 지금 싸우는 단계. 쉬는 중이면 이 사람이 다음에 할 단계. */
+	public static int stage(ServerPlayer p) {
+		return wave >= 0 && away(p) < LEAVE ? stage : Armory.of(p).stage;
 	}
 
 	public static int wave() {

@@ -8,6 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import kr.rift.Rift;
+import kr.rift.gear.Affix;
+import kr.rift.gear.Armory;
+import kr.rift.gear.Gear;
+import kr.rift.gear.Slot;
+import kr.rift.gear.Stats;
+import kr.rift.gear.Unique;
 import kr.rift.item.RiftItems;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.RiftMobs;
@@ -21,7 +27,9 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +39,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.SwingAnimation;
@@ -45,15 +54,23 @@ public final class Combat {
 	public static final float HP_SCALE = 50;
 	private static final ResourceKey<DamageType> MANA = ResourceKey.create(Registries.DAMAGE_TYPE, Rift.id("mana"));
 	private static final double RANGE = 64;
+	private static final Identifier AWAY = Rift.id("empty");
 	private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+
+	/** 여진: 잠시 뒤 한 번 더 들어갈 피해. */
+	private record Echo(LivingEntity target, float amount, int at) {
+	}
 
 	private static final class Session {
 		final Fighter fighter = new Fighter();
 		final List<LivingEntity> targets = new ArrayList<>();
+		final List<Echo> echoes = new ArrayList<>();
+		Drone drone;
 		int goal, goalMax, goalKind;
 	}
 
 	public static void register() {
+		Drone.register();
 		ServerPlayNetworking.registerGlobalReceiver(Packets.Act.TYPE, (p, ctx) -> act(ctx.player(), p.action()));
 		ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> {
 			armIfEmpty(h.player);
@@ -87,6 +104,28 @@ public final class Combat {
 	private static void tick(ServerPlayer p) {
 		Session s = session(p);
 		s.fighter.tick();
+		if (s.fighter.trip(p.getHealth() / p.getMaxHealth())) {
+			fx(p, Packets.FX_WARD, p.position(), p.position(), 0);
+		}
+		// 드론을 날린 동안에는 손에 들고 있지 않다
+		ItemStack held = p.getInventory().getItem(RiftItems.WEAPONS.indexOf("tactical_drone"));
+		boolean out = s.drone != null && !s.drone.isRemoved();
+		if (held.is(RiftItems.get("tactical_drone")) && out != AWAY.equals(held.get(DataComponents.ITEM_MODEL))) {
+			if (out) {
+				held.set(DataComponents.ITEM_MODEL, AWAY);
+			} else {
+				held.set(DataComponents.ITEM_MODEL, Rift.id("tactical_drone"));
+			}
+		}
+		for (Echo e : List.copyOf(s.echoes)) {
+			if (p.tickCount >= e.at) {
+				s.echoes.remove(e);
+				if (e.target.isAlive()) {
+					Vec3 c = e.target.getBoundingBox().getCenter();
+					fx(p, Packets.FX_BLADE, c.subtract(p.getLookAngle().scale(2.2)), c, damage(p, e.target, e.amount));
+				}
+			}
+		}
 		if (s.goalMax > 0) {
 			s.targets.removeIf(t -> !t.isAlive());
 			s.goal = s.goalMax - s.targets.size();
@@ -97,7 +136,7 @@ public final class Combat {
 			if (nest != null) {
 				g = nest;
 			}
-			ServerPlayNetworking.send(p, new Packets.State(f.mana, f.overload, f.mag, f.reserve, f.reload, f.ward, f.cooldown.clone(), g[0], g[1], g[2]));
+			ServerPlayNetworking.send(p, new Packets.State(f.mana, f.overload, f.mag, f.reserve, f.reload, f.ward, f.cooldown.clone(), g[0], g[1], g[2], Nest.stage(p)));
 		}
 	}
 
@@ -134,7 +173,11 @@ public final class Combat {
 			if (rifle && f.fire()) {
 				shoot(p, f);
 			} else if (p.getMainHandItem().is(RiftItems.get("mana_blade")) && f.slash()) {
-				slash(p, f, Fighter.BLADE, 3.8);
+				slash(p, f, f.stats.main(Slot.BLADE), 3.8, true);
+			} else if (p.getMainHandItem().is(RiftItems.get("tactical_drone"))) {
+				drone(p, f);
+			} else if (p.getMainHandItem().is(RiftItems.get("gravity_gauntlet")) && f.pull()) {
+				pull(p, f);
 			}
 		} else if (action == Packets.RELOAD) {
 			if (rifle) {
@@ -156,7 +199,13 @@ public final class Combat {
 		int hits = 0;
 		if (hit != null) {
 			end = hit.getLocation();
-			hits = damage(p, (LivingEntity) hit.getEntity(), f.outgoing(Fighter.RIFLE));
+			LivingEntity e = (LivingEntity) hit.getEntity();
+			hits = damage(p, e, f.outgoing(f.stats.main(Slot.RIFLE)));
+			if (f.stats.has(Unique.WIRE) && ++f.streak % 6 == 0) {
+				Vec3 c = e.getBoundingBox().getCenter();
+				around(p, c, 6).stream().filter(o -> o != e).min(Comparator.comparingDouble(o -> o.distanceToSqr(c)))
+					.ifPresent(o -> fx(p, Packets.FX_SHOCK, c, o.getBoundingBox().getCenter(), damage(p, o, f.outgoing(f.stats.main(Slot.RIFLE) * 2))));
+			}
 		}
 		fx(p, Packets.FX_SHOT, eye, end, hits);
 	}
@@ -187,14 +236,15 @@ public final class Combat {
 				List<LivingEntity> done = new ArrayList<>();
 				LivingEntity cur = (LivingEntity) hit.getEntity();
 				Vec3 from = eye;
-				float amount = f.outgoing(Fighter.SHOCK);
+				float amount = f.outgoing(f.stats.skill(Fighter.SHOCK));
+				int most = f.stats.has(Unique.SUBSTATION) ? 6 : 3;
 				while (cur != null) {
 					done.add(cur);
 					Vec3 c = cur.getBoundingBox().getCenter();
 					fx(p, Packets.FX_SHOCK, from, c, damage(p, cur, amount));
 					amount *= 0.7F;
 					from = c;
-					cur = done.size() >= 3 ? null : around(p, c, 6).stream().filter(e -> !done.contains(e)).min(Comparator.comparingDouble(e -> e.distanceToSqr(c))).orElse(null);
+					cur = done.size() >= most ? null : around(p, c, 6).stream().filter(e -> !done.contains(e)).min(Comparator.comparingDouble(e -> e.distanceToSqr(c))).orElse(null);
 				}
 			}
 			case BURST -> {
@@ -206,14 +256,17 @@ public final class Combat {
 					push(p, e, 0.9);
 					n++;
 				}
+				if (kill && f.stats.has(Unique.COOKER)) {
+					f.ready(Skill.DASH, Skill.WARD);
+				}
 				fx(p, Packets.FX_BURST, at, at, kill ? -n : n);
 			}
-			case MELEE -> slash(p, f, Fighter.STRIKE, 2.8);
+			case MELEE -> slash(p, f, f.stats.skill(Fighter.STRIKE), 2.8, false);
 		}
 	}
 
 	/** 앞쪽 부채꼴을 벤다. */
-	private static void slash(ServerPlayer p, Fighter f, float base, double r) {
+	private static void slash(ServerPlayer p, Fighter f, float base, double r, boolean blade) {
 		Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
 		int n = 0;
 		boolean kill = false;
@@ -223,11 +276,63 @@ public final class Combat {
 				kill |= damage(p, e, f.outgoing(base)) < 0;
 				push(p, e, 0.35);
 				f.bladeHit();
+				if (blade && f.stats.has(Unique.AFTERSHOCK)) {
+					session(p).echoes.add(new Echo(e, f.outgoing(base) / 2, p.tickCount + 8));
+				}
 				n++;
 			}
 		}
+		if (blade && kill && f.stats.has(Unique.RESTART)) {
+			f.ready(Skill.SHOCK);
+		}
 		p.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		fx(p, Packets.FX_BLADE, eye, eye.add(look.scale(r)), kill ? -n : n);
+	}
+
+	/** 드론을 띄우거나, 떠 있는 드론에게 조준한 적을 맡긴다. */
+	private static void drone(ServerPlayer p, Fighter f) {
+		Session s = session(p);
+		boolean flying = s.drone != null && !s.drone.isRemoved();
+		if (!flying) {
+			if (!f.launch()) {
+				return;
+			}
+			s.drone = Drone.launch(p);
+		}
+		Vec3 eye = p.getEyePosition(), end = p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(32)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+		EntityHitResult hit = aim(p, eye, end);
+		if (hit != null) {
+			s.drone.order((LivingEntity) hit.getEntity());
+		}
+	}
+
+	/** 겨눈 곳으로 주변의 적을 끌어모으며 짓누른다. 무거운 적은 덜 끌려온다. */
+	private static void pull(ServerPlayer p, Fighter f) {
+		Vec3 eye = p.getEyePosition(), end = p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(16)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+		EntityHitResult hit = aim(p, eye, end);
+		Vec3 c = hit != null ? hit.getEntity().getBoundingBox().getCenter() : end;
+		List<LivingEntity> in = around(p, c, 5.5);
+		float amount = f.outgoing(f.stats.main(Slot.GAUNTLET)) * (f.stats.has(Unique.DRAIN) ? 1 + 0.2F * Math.max(0, in.size() - 1) : 1);
+		boolean kill = false;
+		for (LivingEntity e : in) {
+			Vec3 to = c.subtract(e.getBoundingBox().getCenter());
+			double k = 0.24 * (1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+			if (k > 0) {
+				e.setDeltaMovement(to.x * k, Math.min(0.4, 0.18 + to.y * k), to.z * k);
+				e.syncVelocity = true;
+			}
+			kill |= damage(p, e, amount) < 0;
+		}
+		p.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+		fx(p, Packets.FX_PULL, eye, c, kill ? -in.size() : in.size());
+	}
+
+	/** 몬스터가 사람을 때린 직후. */
+	public static void struck(LivingEntity e, RiftMob by) {
+		if (e instanceof ServerPlayer p && fighter(p).ward > 0 && fighter(p).stats.has(Unique.BARBED) && by.isAlive()) {
+			Vec3 c = by.getBoundingBox().getCenter();
+			fx(p, Packets.FX_SHOCK, p.getEyePosition(), c, damage(p, by, fighter(p).stats.skill(Fighter.SHOCK) * 0.5F));
+		}
 	}
 
 	private static void push(ServerPlayer p, LivingEntity e, double power) {
@@ -249,14 +354,30 @@ public final class Combat {
 	}
 
 	/** 명중 결과(Packets.Fx 의 hits 값)를 돌려준다. 몬스터마다 맞은 방향에 따라 약점이나 방패가 있다. */
-	private static int damage(ServerPlayer p, LivingEntity e, float amount) {
-		float rate = e instanceof RiftMob m ? m.taken(p.getEyePosition()) : 1;
+	static int damage(ServerPlayer p, LivingEntity e, float amount) {
+		return damage(p, e, amount, p.getEyePosition());
+	}
+
+	static int damage(ServerPlayer p, LivingEntity e, float amount, Vec3 from) {
+		Stats st = fighter(p).stats;
+		float rate = e instanceof RiftMob m ? m.taken(from) : 1;
+		if (rate > 1) {
+			amount *= st.weakPower();
+		}
+		boolean crit = p.getRandom().nextFloat() < st.critChance();
+		if (crit) {
+			amount *= st.critPower();
+		}
+		if (e instanceof RiftMob m) {
+			amount /= Gear.growth(m.stage);
+		}
 		e.hurtServer(p.level(), source(p), amount * rate / HP_SCALE);
 		if (!e.isAlive()) {
 			fighter(p).addAmmo(Fighter.KILL_AMMO);
+			p.heal(st.sum(Affix.LEECH) / HP_SCALE);
 			return -1;
 		}
-		return rate > 1 ? 2 : rate < 1 ? 3 : 1;
+		return crit ? 4 : rate > 1 ? 2 : rate < 1 ? 3 : 1;
 	}
 
 	/** 맨손인 사람에게만 무기를 준다. 무기 칸에 뭐라도 있으면 건드리지 않는다. */
@@ -286,6 +407,7 @@ public final class Combat {
 		Vec3 ahead = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)).scale(boss ? 20 : 12), side = new Vec3(ahead.z, 0, -ahead.x).normalize();
 		for (int i = 0; i < count; i++) {
 			RiftMob m = RiftMobs.create(name, p.level());
+			m.stage = Armory.of(p).stage;
 			Vec3 at = p.position().add(ahead).add(side.scale((i - (count - 1) / 2.0) * 2.6));
 			m.snapTo(at.x, p.getY() + (name.equals("sentinel") ? 2.5 : 0), at.z, p.getYRot() + 180, 0);
 			m.setYBodyRot(p.getYRot() + 180);

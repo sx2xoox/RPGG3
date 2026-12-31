@@ -130,6 +130,13 @@ def make(preview=None):
     for m in meshes():
         m.paint(painter, W=512 if m.name == 'crystal_crown' else 256); m.export()
         if preview: m.preview(f'{preview}/{m.name}.png')
+    # 떨어진 장비: 작은 결정과 같은 모양에 등급 색만 입힌다 (gear/Grade.java 와 같은 순서)
+    for i, c in enumerate(('#C3CBD1', '#7FC98F', '#5AA9F0', '#B58CF2', '#F0A848')):
+        for end in ('', '_glow'):
+            a = np.asarray(Image.open(f'{ASSETS}/textures/mob/crystal_small{end}.png').convert('RGBA')).astype(float); l = (a[..., :3] @ [.3, .59, .11]) / 255
+            base = np.array(rgb(c)[:3], float); k = np.clip(l / .72, 0, 1)[..., None]; hi = np.clip((l - .72) / .28, 0, 1)[..., None]
+            out = base * (.35 + .65 * k); out = out + (255 - out) * hi * .8
+            Image.fromarray(np.dstack([out, a[..., 3]]).astype('uint8')).save(f'{ASSETS}/textures/mob/loot_{i}{end}.png')
     names = {'crystal_wall': ('벽을 뚫은 결정', []), 'crystal_ground': ('솟은 결정', [(1, 0, 1, 15, 16, 15)]), 'crystal_crown': ('거대 결정', [(0, 0, 0, 16, 16, 16)]), 'crystal_small': ('어린 결정', []), 'rift_debris': ('떠 있는 잔해', [])}
     icon = Tex(16, c='#000000', a=0); icon.poly([(8, 0), (12, 6), (10, 15), (6, 15), (4, 6)], CY[2]); icon.poly([(8, 0), (8, 15), (6, 15), (4, 6)], CY[3]); icon.save('item/crystal')
     save_json(f'{ASSETS}/models/item/crystal.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'rift:item/crystal'}})

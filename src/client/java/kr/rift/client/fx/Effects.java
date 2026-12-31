@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Random;
 import kr.rift.Rift;
 import kr.rift.client.ClientState;
+import kr.rift.client.hud.Finds;
 import kr.rift.net.Packets;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
@@ -49,6 +51,16 @@ public final class Effects {
 
 	public static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(Packets.State.TYPE, (p, ctx) -> ClientState.now = p);
+		boolean[] first = {true};
+		ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> {
+			first[0] = true;
+			Finds.clear();
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Kit.TYPE, (p, ctx) -> {
+			ClientState.kit(p.loadout(), first[0]);
+			first[0] = false;
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Got.TYPE, (p, ctx) -> Finds.got(p));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Fx.TYPE, (p, ctx) -> play(ctx.client(), p));
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (mc.level == null) {
@@ -70,6 +82,10 @@ public final class Effects {
 		Vec3 dir = to.subtract(from);
 		dir = dir.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : dir.normalize();
 		Vec3 right = dir.cross(new Vec3(0, 1, 0)).normalize();
+		if (fx.kind() == Packets.FX_DRONE && fx.hits() < 0 && mc.level != null && mc.player != null && mc.level.getEntity(fx.owner()) instanceof net.minecraft.world.entity.Entity e && e.distanceTo(mc.player) < 5) {
+			ClientState.hitMark = 6;
+			ClientState.hitKind = -1;
+		}
 		if (mine && fx.hits() != 0) {
 			ClientState.hitMark = 6;
 			ClientState.hitKind = Integer.signum(fx.hits()) < 0 ? -1 : fx.kind() == Packets.FX_SHOT || fx.kind() == Packets.FX_SHOCK ? fx.hits() : 1;
@@ -203,6 +219,24 @@ public final class Effects {
 				bolt(from, to, 0.16, 0xFF5A3C);
 				bolt(from, to, 0.06, WHITE);
 				add(Shape.FLOOR, to.add(0, 0.1, 0), to, 0.3, 2.2, 0xFF5A3C, 7);
+			}
+			case Packets.FX_DRONE -> {
+				add(Shape.BEAM, from, to, 0.03, 0.008, CYAN, 3);
+				add(Shape.GLOW, from, from, 0.16, 0.05, CYAN, 2);
+				add(Shape.GLOW, to, to, 0.3, 0.08, CYAN, 3);
+				sparks(to, dir, 3, 0.4, CYAN);
+			}
+			case Packets.FX_PULL -> {
+				// 바깥에서 안으로 모이는 고리와 줄기
+				add(Shape.RING, to, to, 5.2, 0.4, VIOLET, 8);
+				add(Shape.RING, to, to, 3.4, 0.2, WHITE, 6);
+				add(Shape.GLOW, to, to, 0.5, 1.9, VIOLET, 9);
+				for (int i = 0; i < 22; i++) {
+					Vec3 o = new Vec3(RNG.nextGaussian(), RNG.nextGaussian() * 0.7, RNG.nextGaussian()).normalize();
+					double r = 2.4 + RNG.nextDouble() * 2.6;
+					add(Shape.BEAM, to.add(o.scale(r)), to.add(o.scale(r * 0.35)), 0.05, 0.008, i % 3 == 0 ? WHITE : VIOLET, 5 + RNG.nextInt(4));
+				}
+				bolt(from.add(dir.scale(1.1)).add(0, -0.3, 0), to, 0.03, VIOLET);
 			}
 			default -> { }
 		}

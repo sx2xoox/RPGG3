@@ -3,7 +3,10 @@ package kr.rift.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import kr.rift.Rift;
+import kr.rift.client.hud.Finds;
 import kr.rift.combat.Skill;
+import kr.rift.gear.Armory;
+import kr.rift.gear.Gear;
 import kr.rift.item.RiftItems;
 import kr.rift.net.Packets;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -24,6 +27,12 @@ public final class Keys {
 	};
 	public static final KeyMapping RELOAD = key("reload", InputConstants.KEY_R);
 
+	/** 방금 주운 더 좋은 장비를 바로 낀다. */
+	public static final KeyMapping EQUIP = key("equip", InputConstants.KEY_G);
+
+	/** 한 틱보다 짧게 눌렀다 뗀 클릭도 놓치지 않는다. */
+	private static boolean clicked;
+
 	private static KeyMapping key(String name, int code) {
 		return new KeyMapping("key.rift." + name, code, CATEGORY);
 	}
@@ -33,7 +42,11 @@ public final class Keys {
 			KeyMappingHelper.registerKeyMapping(k);
 		}
 		KeyMappingHelper.registerKeyMapping(RELOAD);
-		ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> armed(player));
+		KeyMappingHelper.registerKeyMapping(EQUIP);
+		ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> {
+			clicked |= clicks > 0;
+			return armed(player);
+		});
 		ClientTickEvents.START_CLIENT_TICK.register(Keys::tick);
 	}
 
@@ -67,6 +80,12 @@ public final class Keys {
 		while (RELOAD.consumeClick()) {
 			send(Packets.RELOAD);
 		}
+		while (EQUIP.consumeClick()) {
+			Gear g = Finds.offer();
+			if (g != null && ClientPlayNetworking.canSend(Packets.GearAct.TYPE)) {
+				ClientPlayNetworking.send(new Packets.GearAct(Armory.EQUIP, g.id()));
+			}
+		}
 		for (KeyMapping v : List.of(mc.options.keyDrop, mc.options.keyInventory, mc.options.keySwapOffhand, mc.options.keySaveHotbarActivator)) {
 			for (KeyMapping k : SKILLS) {
 				if (v.same(k)) {
@@ -74,9 +93,10 @@ public final class Keys {
 				}
 			}
 		}
-		if (armed(p) && mc.gui.screen() == null && mc.options.keyAttack.isDown()) {
+		if (armed(p) && mc.gui.screen() == null && (clicked || mc.options.keyAttack.isDown())) {
 			send(Packets.FIRE);
 		}
+		clicked = false;
 		if (p.getInventory().getSelectedSlot() > 3) {
 			p.getInventory().setSelectedSlot(p.getInventory().getSelectedSlot() == 8 ? 3 : 0);
 		}

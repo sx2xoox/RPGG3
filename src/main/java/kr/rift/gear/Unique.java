@@ -1,0 +1,24 @@
+package kr.rift.gear;
+
+/** 전설 장비의 고유 효과. 수치가 아니라 싸우는 방식을 바꾼다. */
+public enum Unique {
+	WIRE("전깃줄", Slot.RIFLE, "여섯 번째 명중마다 가까운 적에게 전격이 옮겨붙는다"),
+	IDLING("공회전", Slot.RIFLE, "과열된 동안 탄약을 쓰지 않는다"),
+	AFTERSHOCK("여진", Slot.BLADE, "베인 적은 잠시 뒤 절반 피해를 한 번 더 받는다"),
+	RESTART("재시동", Slot.BLADE, "블레이드로 처치하면 전격탄을 바로 다시 쓸 수 있다"),
+	MAGPIE("까치집", Slot.DRONE, "드론이 두 적을 동시에 쏜다"),
+	DRAIN("배수구", Slot.GAUNTLET, "함께 끌려온 적 하나마다 피해가 20% 는다"),
+	BREAKER("누전차단기", Slot.VEST, "체력이 30% 아래로 떨어지면 결계가 저절로 켜진다 (60초마다)"),
+	BARBED("철조망", Slot.VEST, "결계가 켜진 동안 때린 적은 전격을 맞는다"),
+	SUBSTATION("변전소", Slot.CORE, "전격탄이 여섯 명까지 번진다"),
+	COOKER("압력솥", Slot.CORE, "과부하 방출로 처치하면 질주와 결계를 바로 다시 쓸 수 있다");
+
+	public final String ko, text;
+	public final Slot slot;
+
+	Unique(String ko, Slot slot, String text) {
+		this.ko = ko;
+		this.slot = slot;
+		this.text = text;
+	}
+}

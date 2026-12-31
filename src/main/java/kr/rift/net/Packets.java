@@ -1,8 +1,12 @@
 package kr.rift.net;
 
 import kr.rift.Rift;
+import kr.rift.gear.Armory;
+import kr.rift.gear.Gear;
+import kr.rift.gear.Loadout;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
@@ -10,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Packets {
 	public static final int FIRE = 0, RELOAD = 1, SKILL = 2;     // SKILL + 스킬 번호
 	public static final int FX_SHOT = 0, FX_BLADE = 1, FX_SHOCK = 2, FX_BURST = 3, FX_WARD = 4, FX_DASH = 5,
-		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12;
+		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14;
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {
@@ -23,12 +27,12 @@ public final class Packets {
 		}
 	}
 
-	public record State(float mana, float overload, int mag, int reserve, int reload, int ward, int[] cooldown, int goal, int goalMax, int goalKind) implements CustomPacketPayload {
+	public record State(float mana, float overload, int mag, int reserve, int reload, int ward, int[] cooldown, int goal, int goalMax, int goalKind, int stage) implements CustomPacketPayload {
 		public static final Type<State> TYPE = new Type<>(Rift.id("state"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = CustomPacketPayload.codec((p, b) -> {
 			b.writeFloat(p.mana).writeFloat(p.overload);
-			b.writeVarInt(p.mag).writeVarInt(p.reserve).writeVarInt(p.reload).writeVarInt(p.ward).writeVarIntArray(p.cooldown).writeVarInt(p.goal).writeVarInt(p.goalMax).writeVarInt(p.goalKind);
-		}, b -> new State(b.readFloat(), b.readFloat(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarIntArray(16), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+			b.writeVarInt(p.mag).writeVarInt(p.reserve).writeVarInt(p.reload).writeVarInt(p.ward).writeVarIntArray(p.cooldown).writeVarInt(p.goal).writeVarInt(p.goalMax).writeVarInt(p.goalKind).writeVarInt(p.stage);
+		}, b -> new State(b.readFloat(), b.readFloat(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarIntArray(16), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
 
 		@Override
 		public Type<State> type() {
@@ -36,7 +40,7 @@ public final class Packets {
 		}
 	}
 
-	/** 효과 한 건. hits: 0 빗나감, 1 명중, 2 약점, 3 막힘, 음수 처치. 몬스터 효과에서는 반지름이나 단계로 쓴다. */
+	/** 효과 한 건. hits: 0 빗나감, 1 명중, 2 약점, 3 막힘, 4 치명타, 음수 처치. 몬스터 효과에서는 반지름이나 단계로 쓴다. */
 	public record Fx(int kind, int owner, Vec3 from, Vec3 to, int hits) implements CustomPacketPayload {
 		public static final Type<Fx> TYPE = new Type<>(Rift.id("fx"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Fx> CODEC = CustomPacketPayload.codec((p, b) -> {
@@ -53,7 +57,43 @@ public final class Packets {
 		}
 	}
 
+	/** 클라이언트 → 서버: 장비를 끼거나 분해하거나 잠그거나 강화한다. */
+	public record GearAct(int op, int id) implements CustomPacketPayload {
+		public static final Type<GearAct> TYPE = new Type<>(Rift.id("gear"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, GearAct> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.op).writeVarInt(p.id), b -> new GearAct(b.readVarInt(), b.readVarInt()));
+
+		@Override
+		public Type<GearAct> type() {
+			return TYPE;
+		}
+	}
+
+	/** 장비 전체. 바뀔 때만 보낸다. */
+	public record Kit(Loadout loadout) implements CustomPacketPayload {
+		public static final Type<Kit> TYPE = new Type<>(Rift.id("kit"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Kit> CODEC = ByteBufCodecs.fromCodecWithRegistries(Armory.LOADOUT).map(Kit::new, Kit::loadout);
+
+		@Override
+		public Type<Kit> type() {
+			return TYPE;
+		}
+	}
+
+	/** 장비를 주웠다. lost 는 가방이 차서 파편이 된 장비 이름. */
+	public record Got(Gear gear, String lost) implements CustomPacketPayload {
+		public static final Type<Got> TYPE = new Type<>(Rift.id("got"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Got> CODEC = StreamCodec.composite(ByteBufCodecs.fromCodecWithRegistries(Armory.GEAR), Got::gear, ByteBufCodecs.STRING_UTF8, Got::lost, Got::new);
+
+		@Override
+		public Type<Got> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
+		PayloadTypeRegistry.serverboundPlay().register(GearAct.TYPE, GearAct.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Kit.TYPE, Kit.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Got.TYPE, Got.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Act.TYPE, Act.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(State.TYPE, State.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Fx.TYPE, Fx.CODEC);

@@ -98,7 +98,7 @@ def drone():
                 for p, q in ((4.2, 1.74), (1.74, 4.2)): m.b(cx - p, 8.4, cz - q, cx + p, 11.4 + i * .01, cz + q, A, R=ry(45 * i), o=(cx, 9.9, cz), over={'up': K, 'down': K})
             m.b(cx - 3.4, 11.5, cz - .35, cx + 3.4, 11.75, cz + .35, S, R=ry(32)); m.b(cx - .8, 11.3, cz - .8, cx + .8, 12.1, cz + .8, C)
         m.b(8 + sx * 4 - 1, 3.2, -5, 8 + sx * 4 + 1, 5.2, 6, S); m.b(8 + sx * 4 - .7, 3.5, -5.3, 8 + sx * 4 + .7, 4.9, -5, G, emit=15)
-    m.display = view((0, 6, -4), (0, 0, 0), .45, (0, 6, 0), (0, 0, 0), .5, (24, 212, 0), .46); out('tactical_drone', '전술 드론', m)
+    m.display = view((-1.5, 3.4, -4), (8, 0, 0), .26, (0, 6, 0), (0, 0, 0), .5, (24, 212, 0), .46); out('tactical_drone', '전술 드론', m)
 
 
 def ward():
@@ -124,7 +124,7 @@ def gauntlet():
     for z, a in ((14.6, 8), (19.8, -8)):
         for i in range(8):
             R = rx(a) @ rz(i * 45 + 22.5); m.at(R, (8, 8.4, z)); m.b(-3.3, 7.3, -.45, 3.3, 8.1, .45, G, emit=15); m.at()
-    m.display = view((1, 1, -1), (6, 6, 0), .6, (0, 2, 1), (0, 0, 0), .8, (16, 222, 0), .56); out('gravity_gauntlet', '중력 건틀릿', m)
+    m.display = view((-1.4, 1.8, -1.8), (4, 10, 0), .28, (0, 2, 1), (0, 0, 0), .8, (16, 222, 0), .56); out('gravity_gauntlet', '중력 건틀릿', m)
 
 
 def target():
@@ -138,4 +138,5 @@ def target():
 
 
 def make():
+    save_json(f'{ASSETS}/items/empty.json', {'model': {'type': 'minecraft:empty'}})      # 드론을 날린 동안의 빈손
     target(); tex(); rifle(); blade(); drone(); ward(); gauntlet()

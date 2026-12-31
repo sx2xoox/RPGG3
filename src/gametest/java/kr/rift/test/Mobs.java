@@ -39,12 +39,12 @@ final class Mobs {
 		game.getServer().runOnServer(s -> mobs(s.getPlayerList().getPlayers().getFirst()).forEach(net.minecraft.world.entity.Entity::discard));
 	}
 
-	private static List<RiftMob> mobs(ServerPlayer p) {
+	static List<RiftMob> mobs(ServerPlayer p) {
 		return p.level().getEntitiesOfClass(RiftMob.class, AREA);
 	}
 
 	/** 조건이 될 때까지 기다리며 플레이어는 죽지 않게 둔다. */
-	private static void until(ClientGameTestContext ctx, TestSingleplayerContext game, String what, int max, Predicate<ServerPlayer> ok) {
+	static void until(ClientGameTestContext ctx, TestSingleplayerContext game, String what, int max, Predicate<ServerPlayer> ok) {
 		for (int i = 0; i < max; i++) {
 			if (game.getServer().computeOnServer(s -> ok.test(s.getPlayerList().getPlayers().getFirst()))) {
 				System.out.println("[확인] 통과 " + what + " (" + i + "틱)");
@@ -172,6 +172,7 @@ final class Mobs {
 		until(ctx, game, "다 잡으면 끝난다", 200, p -> Nest.wave() < 0);
 		ctx.waitTicks(3);
 		Shots.check(ctx, "되찾았다", () -> kr.rift.client.ClientState.now.goalKind() == Nest.CLEARED);
+		until(ctx, game, "다음 단계가 열리고 전리품이 남는다", 1, p -> kr.rift.gear.Armory.of(p).stage == 2 && kr.rift.gear.Armory.of(p).shards >= 25);
 		ctx.waitTicks(120);
 		until(ctx, game, "바로 다시 나오지 않는다", 1, p -> Nest.wave() < 0 && Nest.alive().isEmpty());
 	}

@@ -56,7 +56,7 @@ public final class Hud {
 				if (p != null) {
 					float k = 1 - (float) Math.exp(-d.getRealtimeDeltaTicks() * 0.45);
 					hp += (p.getHealth() / p.getMaxHealth() - hp) * k;
-					mana += (ClientState.now.mana() / Fighter.MAX_MANA - mana) * k;
+					mana += (ClientState.now.mana() / ClientState.stats.maxMana() - mana) * k;
 					heat += (ClientState.now.overload() / Fighter.MAX_OVERLOAD - heat) * k;
 				}
 			}
@@ -83,6 +83,7 @@ public final class Hud {
 		foes(d, mc, p);
 		radar(d, mc, p);
 		objective(d, s);
+		Finds.draw(d, partial);
 		skills(d, s);
 		weapons(d, p, s);
 		if (mc.options.getCameraType().isFirstPerson()) {
@@ -94,14 +95,14 @@ public final class Hud {
 		int x = 40, y = H - 104;
 		int cur = Math.round(p.getHealth() * Combat.HP_SCALE), max = Math.round(p.getMaxHealth() * Combat.HP_SCALE);
 		bar(d, x, y, "HP", cur + " / " + max, hp, HP, 240);
-		bar(d, x, y + 27, "MP", Math.round(s.mana()) + " / " + Math.round(Fighter.MAX_MANA), mana, MP, 240);
+		bar(d, x, y + 27, "MP", Math.round(s.mana()) + " / " + Math.round(ClientState.stats.maxMana()), mana, MP, 240);
 		boolean hot = s.overload() >= Fighter.HOT;
 		int y2 = y + 54;
 		bar(d, x, y2, "과부하", Math.round(s.overload()) + "%", heat, hot ? HEAT : 0xFFC98A5C, 240);
 		// 과열 문턱
 		d.fill(x + 240 * Fighter.HOT / 100, y2 + 4, x + 240 * Fighter.HOT / 100 + 1.5F, y2 + 14, hot ? HEAT : DIM);
 		if (hot) {
-			d.text("과열 · 피해 +25%", x + 252, y2 + 12, 13, true, HEAT);
+			d.text("과열 · 피해 +" + Math.round((ClientState.stats.hotPower() - 1) * 100) + "%", x + 252, y2 + 12, 13, true, HEAT);
 		}
 		if (s.ward() > 0) {
 			d.text("결계 " + String.format("%.1f", s.ward() / 20F) + "초", x + 252, y + 12, 13, true, MP);
@@ -198,7 +199,7 @@ public final class Hud {
 		if (s.goalKind() == Nest.GO) {
 			d.right("현재 목표", W - 40, 52, 13, true, HEAT);
 			d.right("침식 거리로 이동", W - 40, 75, 18, true, TEXT);
-			d.right(s.goal() + "m", W - 40, 95, 13, false, DIM);
+			d.right(s.goal() + "m · 침식 " + s.stage() + "단계", W - 40, 95, 13, false, DIM);
 			return;
 		}
 		boolean done = s.goal() >= s.goalMax();
@@ -207,7 +208,7 @@ public final class Hud {
 		if (s.goalKind() == Nest.CLEARED) {
 			return;
 		}
-		d.right(s.goal() + " / " + s.goalMax(), W - 40, 95, 13, false, DIM);
+		d.right(s.goal() + " / " + s.goalMax() + (s.goalKind() == 0 ? "" : " · 침식 " + s.stage() + "단계"), W - 40, 95, 13, false, DIM);
 	}
 
 	private static void skills(Draw d, Packets.State s) {
@@ -218,7 +219,7 @@ public final class Hud {
 			boolean ready = cd == 0 && s.mana() >= k.mana && (k != Skill.BURST || s.overload() >= Fighter.BURST_MIN);
 			int on = k == Skill.BURST ? HEAT : TEXT;
 			if (cd > 0) {
-				float f = 1 - (cd - partial) / k.cooldown;
+				float f = 1 - (cd - partial) / ClientState.stats.cooldown(k.cooldown);
 				d.icon(SKILL_ICONS[i], x, y, size, FAINT);
 				d.iconFrom(SKILL_ICONS[i], x, y, size, 1 - Math.clamp(f, 0, 1), DIM);      // 아래에서부터 차오른다
 				d.center(cd >= 20 ? String.valueOf((cd + 19) / 20) : String.format("%.1f", cd / 20F), x + size / 2, y + 23, 16, true, TEXT);
@@ -236,7 +237,7 @@ public final class Hud {
 			if (s.reload() > 0) {
 				d.right("장전 중", right, y, 16, true, DIM);
 				d.fill(right - 110, y + 8, right, y + 11, TRACK);
-				d.fill(right - 110, y + 8, right - 110 * (s.reload() - partial) / Fighter.RELOAD, y + 11, TEXT);
+				d.fill(right - 110, y + 8, right - 110 * (s.reload() - partial) / ClientState.stats.reload(), y + 11, TEXT);
 			} else {
 				float w = d.right("/ " + s.reserve(), right, y, 16, false, DIM);
 				d.right(String.valueOf(s.mag()), right - w - 7, y, 32, true, s.mag() <= 6 ? HP : TEXT);
@@ -264,11 +265,11 @@ public final class Hud {
 		d.fill(cx - 0.8F, cy + g, cx + 0.8F, cy + g + l, c);
 		if (ClientState.hitMark > 0) {
 			float a = 9 + (6 - ClientState.hitMark) * 0.8F, b = a + 8;
-			// 처치 주황, 약점 청록, 막힘 흐린 회색
-			int k = ClientState.hitKind, hc = k < 0 ? HEAT : k == 2 ? MP : k == 3 ? 0x90A8B0B6 : 0xFFFFFFFF;
+			// 처치 주황, 약점 청록, 치명타 노랑, 막힘 흐린 회색
+			int k = ClientState.hitKind, hc = k < 0 ? HEAT : k == 2 ? MP : k == 3 ? 0x90A8B0B6 : k == 4 ? 0xFFFFD98A : 0xFFFFFFFF;
 			for (int sx = -1; sx <= 1; sx += 2) {
 				for (int sy = -1; sy <= 1; sy += 2) {
-					d.line(cx + sx * a, cy + sy * a, cx + sx * b, cy + sy * b, k < 0 || k == 2 ? 2.6F : 1.8F, hc);
+					d.line(cx + sx * a, cy + sy * a, cx + sx * b, cy + sy * b, k < 0 || k == 2 || k == 4 ? 2.6F : 1.8F, hc);
 				}
 			}
 		}
