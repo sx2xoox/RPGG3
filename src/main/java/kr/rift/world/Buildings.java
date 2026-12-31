@@ -44,14 +44,18 @@ final class Buildings {
 		if (type >= 7 && w <= 13) {
 			villa(f, w, dep, h, openL, openR);
 		} else {
-			commercial(f, w, dep, h, openL, openR, type == 0 ? 2 : 3 + pick(h, 2, 3));
+			commercial(f, w, dep, h, openL, openR, type == 0 ? 2 : 3 + pick(h, 2, 3), COMMERCIAL[pick(h, 3, COMMERCIAL.length)]);
 		}
+	}
+
+	/** 침식 거리에서 갈라질 건물. 금이 잘 보이는 밝은 미장 외벽. */
+	static void ruin(Frame f, int w, int dep, int floors) {
+		commercial(f, w, dep, 6, true, false, floors, new Style("plaster", "concrete", "window_dark_frame", "concrete"));
 	}
 
 	// ---------------------------------------------------------------- 유형
 
-	private static void commercial(Frame f, int w, int dep, int h, boolean openL, boolean openR, int floors) {
-		Style s = COMMERCIAL[pick(h, 3, COMMERCIAL.length)];
+	private static void commercial(Frame f, int w, int dep, int h, boolean openL, boolean openR, int floors, Style s) {
 		int top = UP + (floors - 1) * 3;
 		shell(f, w, dep, floors, s, h);
 		// 1층은 한 칸 물러나고 위층이 덮는다

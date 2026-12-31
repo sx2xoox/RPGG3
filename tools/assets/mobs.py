@@ -7,7 +7,7 @@ STONE = {'asphalt': '#46474a', 'concrete': '#92918a', 'charcoal': '#3a393d', 'hi
 
 
 def lit(im, k):
-    """빛나는 층: 색만 어둡게 하고 투명도는 그대로 둔다(둘 다 깎으면 밝기가 제곱으로 준다)."""
+    """빛나는 층. 게임은 이 층을 더하지 않고 덮어쓰므로 k 가 1 보다 작으면 그만큼 어두워진다."""
     r, g, b, a = im.split(); f = lambda c: c.point(lambda v: int(v * k))
     return Image.merge('RGBA', (f(r), f(g), f(b), a))
 
@@ -43,19 +43,19 @@ def painter(mat, w, h, r, phase, facet=0, part=0, cracks=0, glow=0, stripe=None,
         d.rectangle((0, 0, w, h), fill=rgb(mid))
         if part == 0: d.rectangle((0, h * 2 // 3, w, h), fill=rgb(lo)); d.rectangle((0, 0, max(0, w // 4 - 1), h), fill=rgb(hi))
         else: d.rectangle((0, 0, w, h // 3), fill=rgb(hi)); d.rectangle((0, 0, max(0, w // 5 - 1), h // 2), fill=rgb(CY[4]))
-        g = lit(b, (.6 if part == 0 else .4) * dim); return b, g
+        g = lit(b, min(1, dim)); return b, g
     if mat == 'fire':
         # 가운데로 갈수록 밝아지는 층. 층 경계는 덩어리로 흔든다
         for k, c in enumerate(FIRE):
             m = k * min(w, h) // 9; d.rectangle((m, m, w - 1 - m, h - 1 - m), fill=rgb(c)); cluster(d, w, h, rgb(c), r, 1 if k < 3 else 0)
         for _ in range(2 + w // 14):
             d.line(crack(w, h, r), fill=rgb(CY[3] if r.random() < .4 else FIRE[3]), width=1)
-        return b, lit(b, .9)
+        return b, b.copy()
     if mat == 'lens':
         c = light or '#f2a53c'; d.rectangle((0, 0, w, h), fill=rgb(lum(c, -.55))); m = max(1, w // 6); d.rectangle((m, m, w - 1 - m, h - 1 - m), fill=rgb(c)); d.rectangle((m + 1, m + 1, w // 2, h // 2), fill=rgb(lum(c, .55)))
-        return b, lit(b, .9)
+        return b, b.copy()
     if mat == 'eye':
-        d.rectangle((0, 0, w, h), fill=rgb(light or '#ffb53a')); return b, lit(b, .65)
+        d.rectangle((0, 0, w, h), fill=rgb(light or '#ffb53a')); return b, b.copy()
     if mat == 'tooth':
         d.rectangle((0, 0, w, h), fill=rgb('#d9cfb8')); d.rectangle((0, h // 2, w, h), fill=rgb('#a99a80')); return b, g
     c = STONE[mat]; n = w * h

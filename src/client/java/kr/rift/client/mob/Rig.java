@@ -16,7 +16,7 @@ import org.joml.Quaternionf;
 
 /** tools/assets/mesh.py 가 내보낸 본 메시. 자세(Pose)를 받아 본마다 그린다. */
 public final class Rig {
-	/** 꼭짓점 넷 × (x y z u v) + 법선 3 + 빛남 여부. */
+	/** 꼭짓점 넷 × (x y z u v) + 법선 3 + 빛남(0 없음, 1 덧그림, 2 결정: 바탕도 늘 밝게). */
 	private static final int QUAD = 24;
 
 	private record Bone(int parent, float x, float y, float z, float[] quads) {
@@ -123,9 +123,10 @@ public final class Rig {
 			if (glowOnly && q[i + 23] == 0) {
 				continue;
 			}
+			int lit = q[i + 23] == 2 ? 0xF000F0 : light;
 			for (int v = 0; v < 4; v++) {
 				int k = i + v * 5;
-				out.addVertex(p, q[k], q[k + 1], q[k + 2]).setColor(color).setUv(q[k + 3], q[k + 4]).setOverlay(overlay).setLight(light).setNormal(p, q[i + 20], q[i + 21], q[i + 22]);
+				out.addVertex(p, q[k], q[k + 1], q[k + 2]).setColor(color).setUv(q[k + 3], q[k + 4]).setOverlay(overlay).setLight(lit).setNormal(p, q[i + 20], q[i + 21], q[i + 22]);
 			}
 		}
 	}

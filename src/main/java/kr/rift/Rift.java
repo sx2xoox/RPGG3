@@ -7,6 +7,7 @@ import kr.rift.item.RiftItems;
 import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
 import kr.rift.world.CityGenerator;
+import kr.rift.world.Nest;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,6 +31,7 @@ public final class Rift implements ModInitializer {
 		RiftMobs.register();
 		Packets.register();
 		Combat.register();
+		Nest.register();
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("city"), CityGenerator.CODEC);
 	}
 }

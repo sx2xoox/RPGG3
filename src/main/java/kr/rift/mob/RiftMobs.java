@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level;
 
 public final class RiftMobs {
 	public static final Map<String, EntityType<? extends RiftMob>> ALL = new LinkedHashMap<>();
-	/** 체력은 화면에 보이는 값. */
+	/** 체력은 화면에 보이는 값. 월드에 저장하지 않아 서버를 껐다 켜도 떠도는 몬스터가 남지 않는다. */
 	public static final EntityType<Hound> HOUND = make("hound", Hound::new, 1.3F, 1.5F, 1.25F);
 	public static final EntityType<Sentinel> SENTINEL = make("sentinel", Sentinel::new, 1.1F, 2.7F, 1.6F);
 	public static final EntityType<Bulwark> BULWARK = make("bulwark", Bulwark::new, 1.9F, 3.5F, 3.1F);
@@ -26,7 +26,7 @@ public final class RiftMobs {
 	public static final Set<String> NAMES = ALL.keySet();
 
 	private static <T extends RiftMob> EntityType<T> make(String name, EntityType.EntityFactory<T> f, float w, float h, float eye) {
-		EntityType<T> t = EntityType.Builder.of(f, MobCategory.MONSTER).noLootTable().sized(w, h).eyeHeight(eye).clientTrackingRange(8).build(ResourceKey.create(Registries.ENTITY_TYPE, Rift.id(name)));
+		EntityType<T> t = EntityType.Builder.of(f, MobCategory.MONSTER).noLootTable().noSave().sized(w, h).eyeHeight(eye).clientTrackingRange(8).build(ResourceKey.create(Registries.ENTITY_TYPE, Rift.id(name)));
 		ALL.put(name, t);
 		return t;
 	}

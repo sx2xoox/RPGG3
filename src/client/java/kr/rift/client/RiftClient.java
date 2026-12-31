@@ -4,6 +4,7 @@ import kr.rift.block.RiftBlocks;
 import kr.rift.client.fx.Effects;
 import kr.rift.client.hud.Hud;
 import kr.rift.client.render.CableRenderer;
+import kr.rift.client.render.MeshRenderer;
 import kr.rift.client.render.TargetRenderer;
 import kr.rift.client.mob.Motions;
 import kr.rift.client.mob.RiftMobRenderer;
@@ -25,6 +26,7 @@ public final class RiftClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		BlockEntityRenderers.register((WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, RiftBlocks.POLE, CableRenderer::new);
+		BlockEntityRenderers.register((WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, RiftBlocks.MESH, MeshRenderer::new);
 		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, TrainingTarget.TYPE, TargetRenderer::new);
 		mob(RiftMobs.HOUND, "hound", Motions::hound, 0.8F, false);
 		mob(RiftMobs.SENTINEL, "sentinel", Motions::sentinel, 0.6F, false);

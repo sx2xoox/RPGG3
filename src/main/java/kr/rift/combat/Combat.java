@@ -12,6 +12,7 @@ import kr.rift.item.RiftItems;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
+import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -54,6 +55,9 @@ public final class Combat {
 
 	public static void register() {
 		ServerPlayNetworking.registerGlobalReceiver(Packets.Act.TYPE, (p, ctx) -> act(ctx.player(), p.action()));
+		ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> {
+			armIfEmpty(h.player);
+		});
 		ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> {
 			Session s = SESSIONS.remove(h.player.getUUID());
 			if (s != null) {
@@ -89,7 +93,11 @@ public final class Combat {
 		}
 		if (ServerPlayNetworking.canSend(p, Packets.State.TYPE)) {
 			Fighter f = s.fighter;
-			ServerPlayNetworking.send(p, new Packets.State(f.mana, f.overload, f.mag, f.reserve, f.reload, f.ward, f.cooldown.clone(), s.goal, s.goalMax, s.goalKind));
+			int[] g = {s.goal, s.goalMax, s.goalKind}, nest = s.goalMax == 0 || s.targets.isEmpty() ? Nest.goal(p) : null;
+			if (nest != null) {
+				g = nest;
+			}
+			ServerPlayNetworking.send(p, new Packets.State(f.mana, f.overload, f.mag, f.reserve, f.reload, f.ward, f.cooldown.clone(), g[0], g[1], g[2]));
 		}
 	}
 
@@ -249,6 +257,13 @@ public final class Combat {
 			return -1;
 		}
 		return rate > 1 ? 2 : rate < 1 ? 3 : 1;
+	}
+
+	/** 맨손인 사람에게만 무기를 준다. 무기 칸에 뭐라도 있으면 건드리지 않는다. */
+	public static void armIfEmpty(ServerPlayer p) {
+		if (!p.isCreative() && java.util.stream.IntStream.range(0, 4).allMatch(i -> p.getInventory().getItem(i).isEmpty())) {
+			arm(p);
+		}
 	}
 
 	/** 무기를 쥐여 준다. */

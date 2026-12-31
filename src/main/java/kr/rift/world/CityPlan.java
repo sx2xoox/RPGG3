@@ -50,6 +50,7 @@ public final class CityPlan {
 				lots(c, i, j);
 			}
 		}
+		Erosion.build(c);
 	}
 
 	private static void ground(Canvas c, int x, int z) {
@@ -112,6 +113,15 @@ public final class CityPlan {
 			int w = 10 + hash(i, j * 2 + side, n) % 5;
 			if (left - w < 10) {
 				w = left;
+			}
+			if (n == 0 && Erosion.isLot(i, j, side)) {
+				w = Erosion.LOT_W;
+				if (c.touches(x - 2, z - Erosion.LOT_D - 2, x + w + 2, z + 2)) {
+					Buildings.ruin(c.new Frame(x, z, front), w, Erosion.LOT_D, Erosion.FLOORS);
+				}
+				x += w;
+				n++;
+				continue;
 			}
 			// 사거리 편의점: 원점 북서쪽 모서리
 			if (i == -1 && j == -1 && side == 1 && x + w > x1) {

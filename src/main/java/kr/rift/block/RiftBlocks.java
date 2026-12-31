@@ -32,6 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class RiftBlocks {
 	private static final Map<String, Block> BY_NAME = new LinkedHashMap<>();
 	public static BlockEntityType<PoleBlockEntity> POLE;
+	public static BlockEntityType<MeshBlock.Entity> MESH;
 
 	private RiftBlocks() {
 	}
@@ -55,6 +56,7 @@ public final class RiftBlocks {
 			add(e.getKey(), e.getValue().getAsJsonObject());
 		}
 		POLE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Rift.id("pole"), FabricBlockEntityTypeBuilder.create(PoleBlockEntity::new, get("pole_cross")).build());
+		MESH = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Rift.id("mesh"), FabricBlockEntityTypeBuilder.create(MeshBlock.Entity::new, BY_NAME.values().stream().filter(b -> b instanceof MeshBlock).toArray(Block[]::new)).build());
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Rift.id("main"), FabricCreativeModeTab.builder()
 			.title(Component.translatable("itemGroup.rift.main"))
 			.icon(() -> new ItemStack(get("vending_hi")))
@@ -79,6 +81,9 @@ public final class RiftBlocks {
 				p.noOcclusion();
 				VoxelShape shape = shape(d.getAsJsonArray("shape"));
 				boolean solid = d.get("solid").getAsBoolean();
+				if (d.has("mesh")) {
+					yield q -> new MeshBlock(q, shape, solid, name);
+				}
 				yield name.equals("pole_cross") ? q -> new PoleBlock(q, shape, solid) : q -> new PropBlock(q, shape, solid);
 			}
 		};

@@ -5,6 +5,7 @@ import java.util.function.Predicate;
 import kr.rift.mob.Bulwark;
 import kr.rift.mob.Colossus;
 import kr.rift.mob.RiftMob;
+import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +13,7 @@ import net.minecraft.world.phys.AABB;
 
 /** 몬스터 겉모습 촬영과 행동 확인. 판정은 서버에서 직접 읽는다. */
 final class Mobs {
-	private static final AABB AREA = new AABB(-40, 60, -40, 60, 90, 40);
+	private static final AABB AREA = new AABB(-40, 60, -40, 160, 90, 90);
 
 	static void gallery(ClientGameTestContext ctx, TestSingleplayerContext game) {
 		var server = game.getServer();
@@ -135,6 +136,44 @@ final class Mobs {
 		}
 		clear(game);
 		heal(game);
+	}
+
+	/** 침식 거리에 들어가 무리를 차례로 잡고 거인까지 끝낸다. */
+	static void nest(ClientGameTestContext ctx, TestSingleplayerContext game) {
+		var server = game.getServer();
+		server.runCommand("clear @a");
+		server.runCommand("gamemode adventure @a");
+		until(ctx, game, "들어가면 첫 무리가 온다", 200, p -> Nest.alive().size() == 3);
+		until(ctx, game, "맨손이면 무기를 받는다", 1, p -> p.getInventory().getItem(0).is(kr.rift.item.RiftItems.get("mana_rifle")));
+		heal(game);
+		ctx.waitTicks(12);
+		look(ctx, -1);
+		Shots.snapNow(ctx, "nest_wave1");
+		Shots.check(ctx, "목표 표시", () -> kr.rift.client.ClientState.now.goalKind() == Nest.KILL && kr.rift.client.ClientState.now.goalMax() == 3);
+		server.runCommand("tp @p 0.5 65 0.5");
+		until(ctx, game, "떠나면 균열이 가라앉는다", 460, p -> Nest.wave() < 0 && Nest.alive().isEmpty());
+		ctx.waitTicks(3);
+		Shots.check(ctx, "거리 안내", () -> kr.rift.client.ClientState.now.goalKind() == Nest.GO && kr.rift.client.ClientState.now.goal() > 80);
+		server.runCommand("tp @p 84 65 71 245 0");
+		int[] sizes = {3, 3, 3, 1};
+		for (int w = 0; w < 4; w++) {
+			int n = w;
+			until(ctx, game, (w + 1) + "번째 무리", 300, p -> {
+				p.setHealth(20);
+				return Nest.wave() == n && Nest.alive().size() == sizes[n];
+			});
+			if (w == 2 || w == 3) {
+				ctx.waitTicks(10);
+				look(ctx, -1);
+				Shots.snapNow(ctx, "nest_wave" + (w + 1));
+			}
+			server.runOnServer(s -> List.copyOf(Nest.alive()).forEach(m -> m.hurtServer(s.overworld(), s.overworld().damageSources().genericKill(), 10000)));
+		}
+		until(ctx, game, "다 잡으면 끝난다", 200, p -> Nest.wave() < 0);
+		ctx.waitTicks(3);
+		Shots.check(ctx, "되찾았다", () -> kr.rift.client.ClientState.now.goalKind() == Nest.CLEARED);
+		ctx.waitTicks(120);
+		until(ctx, game, "바로 다시 나오지 않는다", 1, p -> Nest.wave() < 0 && Nest.alive().isEmpty());
 	}
 
 	/** 그 행동을 하는 몬스터(-1 은 아무나)를 바라본다. */

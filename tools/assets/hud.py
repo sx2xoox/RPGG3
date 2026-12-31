@@ -69,8 +69,8 @@ def make():
     v = V(); v.circ(64, 64, 40); v.save('dot')
     v = V(); v.poly((16, 28), (112, 28), (64, 104)); v.save('objective')
     v = V(); v.line((14, 34), (114, 34), (114, 94), (14, 94), (14, 34), w=7); v.line((14, 36), (64, 72), (114, 36), w=7); v.save('message')
-    for n, f in (('glow', lambda r: max(0, 1 - r) ** 2), ('ring', lambda r: max(0, 1 - abs(r - .82) / .16) ** 1.5)):
-        y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 63.5; a = (np.vectorize(f)(r) * 255).astype('uint8')
+    for n, f in (('ring', lambda r: max(0, 1 - abs(r - .82) / .16) ** 1.5),):
+        y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 63.5; a = (np.vectorize(f, otypes=[float])(r) * 255).astype('uint8')
         t = Tex(128); t.im = Image.merge('RGBA', [Image.new('L', (128, 128), 255)] * 3 + [Image.fromarray(a)]); t.save(f'fx/{n}', BLUR)
     y = np.abs(np.linspace(-1, 1, 32)); a = (np.clip(1 - y, 0, 1) ** 1.6 * 255).astype('uint8'); t = Tex(4, 32); t.im = Image.merge('RGBA', [Image.new('L', (4, 32), 255)] * 3 + [Image.fromarray(np.repeat(a[:, None], 4, 1))]); t.save('fx/beam', BLUR)
 

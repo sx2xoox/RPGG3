@@ -39,6 +39,11 @@ public final class Canvas {
 		}
 	}
 
+	/** 이 청크 밖이면 null. */
+	public BlockState at(int x, int y, int z) {
+		return x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16 ? null : chunk.getBlockState(pos.set(x, y, z));
+	}
+
 	public void set(int x, int y, int z, String name) {
 		set(x, y, z, block(name));
 	}

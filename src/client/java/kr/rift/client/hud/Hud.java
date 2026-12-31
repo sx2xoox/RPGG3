@@ -12,6 +12,7 @@ import kr.rift.mob.Colossus;
 import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
 import kr.rift.world.CityPlan;
+import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
@@ -33,7 +34,7 @@ public final class Hud {
 	static final int TEXT = 0xFFF1F4F5, DIM = 0xB8C3CBD1, FAINT = 0x59C3CBD1, TRACK = 0x70101820;
 	static final int HP = 0xFFE55451, MP = 0xFF43CECA, HEAT = 0xFFF08A3C;
 	private static final Identifier[] SKILL_ICONS = {icon("dash"), icon("ward"), icon("shock"), icon("burst"), icon("melee")};
-	private static final String[][] GOALS = {{"사격 표적 쓰러뜨리기", "표적을 모두 쓰러뜨렸다"}, {"침식체 처치", "거리가 조용해졌다"}, {"교차로의 거인 쓰러뜨리기", "거인이 무너졌다"}};
+	private static final String[][] GOALS = {{"사격 표적 쓰러뜨리기", "표적을 모두 쓰러뜨렸다"}, {"침식체 처치", "거리가 조용해졌다"}, {"교차로의 거인 쓰러뜨리기", "거인이 무너졌다"}, {"", "침식 거리를 되찾았다"}};
 	private static final int W = Draw.W, H = Draw.H;
 
 	private static float hp = 1, mana = 1, heat, partial;
@@ -173,6 +174,11 @@ public final class Hud {
 				d.icon(icon("dot"), cx + rx(dx, dz, sin, cos) * r / range - 5, cy + ry(dx, dz, sin, cos) * r / range - 5, 10, e instanceof Player ? MP : e instanceof TrainingTarget ? HEAT : HP);
 			}
 		}
+		if (ClientState.now.goalMax() > 0 && ClientState.now.goalKind() == Nest.GO) {
+			// 목표가 멀면 원 가장자리에 붙여 방향만 알린다
+			float dx = (float) (Nest.CENTER.x - px), dz = (float) (Nest.CENTER.z - pz), k = Math.min(1, range / Math.max(1, Mth.sqrt(dx * dx + dz * dz)));
+			d.icon(icon("objective"), cx + rx(dx, dz, sin, cos) * k * r / range - 7, cy + ry(dx, dz, sin, cos) * k * r / range - 7, 14, HEAT);
+		}
 		d.icon(icon("arrow"), cx - 7, cy - 7, 14, TEXT);
 	}
 
@@ -189,9 +195,18 @@ public final class Hud {
 		if (s.goalMax() == 0) {
 			return;
 		}
+		if (s.goalKind() == Nest.GO) {
+			d.right("현재 목표", W - 40, 52, 13, true, HEAT);
+			d.right("침식 거리로 이동", W - 40, 75, 18, true, TEXT);
+			d.right(s.goal() + "m", W - 40, 95, 13, false, DIM);
+			return;
+		}
 		boolean done = s.goal() >= s.goalMax();
 		d.right("현재 목표", W - 40, 52, 13, true, done ? MP : HEAT);
-		d.right(GOALS[Math.min(2, s.goalKind())][done ? 1 : 0], W - 40, 75, 18, true, TEXT);
+		d.right(GOALS[s.goalKind()][done ? 1 : 0], W - 40, 75, 18, true, TEXT);
+		if (s.goalKind() == Nest.CLEARED) {
+			return;
+		}
 		d.right(s.goal() + " / " + s.goalMax(), W - 40, 95, 13, false, DIM);
 	}
 

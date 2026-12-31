@@ -28,6 +28,11 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("hunt_sentinel", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("hunt_bulwark", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("boss", 20, 65, 0.5, 90, 0, 12900),
+		new Shot("rift", 73.5, 66.6, 74, 222, -13, 12900),
+		new Shot("rift_near", 94.5, 65.6, 68, 170, -28, 12900),
+		new Shot("rift_road", 70, 70, 74, 232, 22, 12900),
+		new Shot("rift_far", 58, 66, 66, 262, -4, 12900),
+		new Shot("nest", 78, 65, 70.5, 250, 0, 12900),
 		new Shot("fight", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("corner", 8.5, 66.5, 8.5, 135, -7, 12900),
 		new Shot("store", 0.5, 65, 0.5, 138, -4, 12900),
@@ -72,6 +77,10 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("mobs")) {
 					Mobs.gallery(ctx, game);
+					continue;
+				}
+				if (s.name.equals("nest")) {
+					Mobs.nest(ctx, game);
 					continue;
 				}
 				if (s.name.startsWith("hunt") || s.name.equals("boss")) {

@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 빛줄기·섬광·고리 세 가지 조각만으로 전투 효과를 만든다. 모두 짧게 터지고 빨리 사라진다. */
 public final class Effects {
-	private static final Identifier BEAM = Rift.id("textures/fx/beam.png"), GLOW = Rift.id("textures/fx/glow.png"), RING = Rift.id("textures/fx/ring.png");
+	private static final Identifier BEAM = Rift.id("textures/fx/beam.png"), RING = Rift.id("textures/fx/ring.png");
 	private static final int CYAN = 0x6FF0F2, WHITE = 0xF2FFFF, ORANGE = 0xFF9A4A, VIOLET = 0xB9A6FF;
 	private static final List<Piece> LIVE = new ArrayList<>();
 	private static final Random RNG = new Random();
@@ -81,7 +81,7 @@ public final class Effects {
 				int c = hot ? ORANGE : CYAN;
 				add(Shape.BEAM, muzzle, to, 0.034, 0.012, c, 3);
 				add(Shape.BEAM, muzzle, to, 0.012, 0.004, WHITE, 2);
-				add(Shape.GLOW, muzzle, muzzle, 0.3, 0.1, c, 2);
+				add(Shape.GLOW, muzzle, muzzle, 0.2, 0.08, c, 2);
 				Vec3 at = to.subtract(dir.scale(0.08));
 				add(Shape.GLOW, at, at, fx.hits() != 0 ? 0.6 : 0.32, 0.1, c, 4);
 				sparks(at, dir, fx.hits() != 0 ? 6 : 3, 0.6, c);
@@ -246,16 +246,26 @@ public final class Effects {
 		Vec3 cam = ctx.levelState().cameraRenderState.pos;
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		List<Piece> pieces = List.copyOf(LIVE);
-		for (Identifier tex : new Identifier[] {BEAM, GLOW, RING}) {
+		for (Identifier tex : new Identifier[] {BEAM, RING}) {
 			RenderType type = RenderTypes.eyes(tex);
 			ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), type, (pose, out) -> {
 				for (Piece p : pieces) {
-					if (tex == (p.shape == Shape.BEAM || p.shape == Shape.SPIKE ? BEAM : p.shape == Shape.GLOW ? GLOW : RING)) {
+					if (p.shape != Shape.GLOW && tex == (p.shape == Shape.BEAM || p.shape == Shape.SPIKE ? BEAM : RING)) {
 						piece(pose, out, p, cam, partial);
 					}
 				}
 			});
 		}
+		ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), Halo.TYPE, (pose, out) -> {
+			for (Piece p : pieces) {
+				if (p.shape == Shape.GLOW) {
+					float t = Math.min(1, (p.age + partial) / p.life);
+					Vec3 a = p.a.subtract(cam), n = a.normalize();
+					Vec3 u = n.cross(new Vec3(0, 1, 0)).normalize().scale(p.size0 + (p.size1 - p.size0) * t);
+					Halo.draw(pose, out, a, u, u.cross(n), p.color, 1 - t * t);
+				}
+			}
+		});
 	}
 
 	private static void piece(PoseStack.Pose pose, VertexConsumer out, Piece p, Vec3 cam, float partial) {
