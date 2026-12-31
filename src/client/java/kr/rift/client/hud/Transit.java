@@ -87,6 +87,13 @@ final class Transit {
 		d.center(String.valueOf(l.index + 1), x, y + 5, 14, true, 0xFFFFFFFF);
 	}
 
+	/** 지도와 레이더에 찍는 작은 노선 표시. */
+	static void mark(Draw d, Metro.Line l, float x, float y) {
+		int c = 0xFF000000 | l.color;
+		d.panel(x - 7, y - 7, 14, 14, 7, c, c, 0);
+		d.center(String.valueOf(l.index + 1), x, y + 4, 10, true, 0xFFFFFFFF);
+	}
+
 	private Transit() {
 	}
 }

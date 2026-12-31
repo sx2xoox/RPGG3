@@ -18,6 +18,7 @@ import kr.rift.world.CityPlan;
 import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import kr.rift.world.Subway;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -184,6 +185,12 @@ public final class Hud {
 		for (int i = 0; i < 4; i++) {
 			float a = i * Mth.HALF_PI, wx = -Mth.sin(a), wz = Mth.cos(a);
 			d.center(names[i], cx + rx(wx, wz, sin, cos) * 97, cy + ry(wx, wz, sin, cos) * 97 + 4, 13, true, i == 2 ? TEXT : DIM);
+		}
+		for (Subway.Gate g : Subway.gates()) {
+			float dx = (float) (g.x() - px), dz = (float) (g.z() - pz);
+			if (dx * dx + dz * dz < (range - 4) * (range - 4)) {
+				Transit.mark(d, g.line(), cx + rx(dx, dz, sin, cos) * r / range, cy + ry(dx, dz, sin, cos) * r / range);
+			}
 		}
 		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range), e -> e != p && e.isAlive())) {
 			float dx = (float) (e.getX() - px), dz = (float) (e.getZ() - pz);

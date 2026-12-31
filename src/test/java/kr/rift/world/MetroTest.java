@@ -9,6 +9,14 @@ import org.junit.jupiter.api.Test;
 class MetroTest {
 	/** 역마다 양쪽 보도가 있고, 단지 진입로나 시장 어귀를 막지 않는다. */
 	@Test
+	void everyGateIsWhereTheEntranceIsBuilt() {
+		assertEquals(Metro.LINES.stream().mapToInt(l -> l.stops.size() * 2).sum(), Subway.gates().size());
+		for (Subway.Gate g : Subway.gates()) {
+			assertTrue(Subway.entrance((int) Math.floor(g.x()), (int) Math.floor(g.z())), g.toString());
+		}
+	}
+
+	@Test
 	void everyExitStandsOnASidewalk() {
 		for (Metro.Line l : Metro.LINES) {
 			for (int k = 0; k < l.stops.size(); k++) {

@@ -1,5 +1,7 @@
 package kr.rift.world;
 
+import java.util.ArrayList;
+import java.util.List;
 import static kr.rift.world.CityPlan.GROUND;
 
 import net.minecraft.core.Direction;
@@ -7,7 +9,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** 지하철 터널과 역. 역은 길 한 구간 밑에 있고, 양쪽 보도의 출입구 → 대합실 → 승강장으로 내려간다. */
-final class Subway {
+public final class Subway {
 	/** 대합실 바닥, 출입구 계단이 시작하는 자리(역 가운데에서), 계단 칸 수, 대합실 반길이. */
 	private static final int HALL = 57, MOUTH = 16, STEPS = GROUND - HALL, ROOM = 9;
 
@@ -26,6 +28,28 @@ final class Subway {
 	/** 출입구가 놓이는 끝: 1번은 s- 쪽, 2번은 s+ 쪽. */
 	static int end(Metro.Line l, int k, int side) {
 		return flip(l, k) ? -side : side;
+	}
+
+	/** 길에서 보이는 출입구. 레이더와 지도가 쓴다. */
+	public record Gate(Metro.Line line, double x, double z) {
+	}
+
+	private static List<Gate> gates;
+
+	public static List<Gate> gates() {
+		if (gates == null) {
+			List<Gate> out = new ArrayList<>();
+			for (Metro.Line l : Metro.LINES) {
+				for (int k = 0; k < l.stops.size(); k++) {
+					for (int side = -1; side <= 1; side += 2) {
+						double a = l.stops.get(k).at() + end(l, k, side) * MOUTH, s = side > 0 ? 7 : -6;
+						out.add(new Gate(l, l.x(a, s), l.z(a, s)));
+					}
+				}
+			}
+			gates = List.copyOf(out);
+		}
+		return gates;
 	}
 
 	/** 이 보도 칸이 출입구 자리나 그 바로 앞인가. */
