@@ -23,6 +23,11 @@ public final class Shots implements FabricClientGameTest {
 	}
 
 	private static final List<Shot> ALL = List.of(
+		new Shot("mobs", 0.5, 65, 13, 180, 0, 6000),
+		new Shot("hunt_hound", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("hunt_sentinel", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("hunt_bulwark", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("boss", 20, 65, 0.5, 90, 0, 12900),
 		new Shot("fight", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("corner", 8.5, 66.5, 8.5, 135, -7, 12900),
 		new Shot("store", 0.5, 65, 0.5, 138, -4, 12900),
@@ -63,6 +68,14 @@ public final class Shots implements FabricClientGameTest {
 				System.out.println("[촬영] " + s.name + " 청크 준비됨");
 				if (s.name.startsWith("fight")) {
 					fight(ctx, game, s.name);
+					continue;
+				}
+				if (s.name.equals("mobs")) {
+					Mobs.gallery(ctx, game);
+					continue;
+				}
+				if (s.name.startsWith("hunt") || s.name.equals("boss")) {
+					Mobs.hunt(ctx, game, s.name);
 					continue;
 				}
 				ctx.getInput().resizeWindow(1280, 720);
@@ -126,7 +139,7 @@ public final class Shots implements FabricClientGameTest {
 		});
 	}
 
-	private static void check(ClientGameTestContext ctx, String what, java.util.function.BooleanSupplier ok) {
+	static void check(ClientGameTestContext ctx, String what, java.util.function.BooleanSupplier ok) {
 		boolean pass = ctx.computeOnClient(mc -> ok.getAsBoolean());
 		System.out.println("[확인] " + (pass ? "통과 " : "실패 ") + what + " " + ClientState.now);
 		if (!pass) {
@@ -134,7 +147,7 @@ public final class Shots implements FabricClientGameTest {
 		}
 	}
 
-	private static void snapNow(ClientGameTestContext ctx, String name) {
+	static void snapNow(ClientGameTestContext ctx, String name) {
 		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 		ctx.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withSize(1280, 720));
 	}

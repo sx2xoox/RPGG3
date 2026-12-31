@@ -5,12 +5,12 @@ public final class Fighter {
 	public static final float MAX_MANA = 100, MANA_REGEN = 0.35F;
 	public static final float MAX_OVERLOAD = 100, HOT = 80, BURST_MIN = 60;
 	public static final float SHOT_OVERLOAD = 2.4F, OVERLOAD_DECAY = 0.7F;
-	public static final int DECAY_DELAY = 30, MAG = 24, RESERVE = 96, FIRE_INTERVAL = 3, RELOAD = 34, WARD_TIME = 80, BLADE_INTERVAL = 9;
+	public static final int DECAY_DELAY = 30, MAG = 24, RESERVE = 96, FIRE_INTERVAL = 3, RELOAD = 34, WARD_TIME = 80, BLADE_INTERVAL = 9, DODGE_TIME = 7, KILL_AMMO = 16;
 	public static final float RIFLE = 26, BLADE = 74, STRIKE = 40, SHOCK = 120, BURST_PER_POINT = 3.2F;
 	public static final float HOT_BONUS = 1.25F, WARD_TAKEN = 0.4F, BLADE_MANA = 8;
 
 	public float mana = MAX_MANA, overload;
-	public int mag = MAG, reserve = RESERVE, reload, ward;
+	public int mag = MAG, reserve = RESERVE, reload, ward, dodge;
 	public final int[] cooldown = new int[Skill.values().length];
 	private int fireWait, bladeWait, sinceGain;
 
@@ -25,6 +25,7 @@ public final class Fighter {
 		fireWait = Math.max(0, fireWait - 1);
 		bladeWait = Math.max(0, bladeWait - 1);
 		ward = Math.max(0, ward - 1);
+		dodge = Math.max(0, dodge - 1);
 		if (reload > 0 && --reload == 0) {
 			int n = Math.min(MAG - mag, reserve);
 			mag += n;
@@ -74,6 +75,7 @@ public final class Fighter {
 		mana -= s.mana;
 		cooldown[s.ordinal()] = s.cooldown;
 		switch (s) {
+			case DASH -> dodge = DODGE_TIME;
 			case WARD -> ward = WARD_TIME;
 			case SHOCK -> gain(12);
 			case MELEE -> reload = 0;       // 근접으로 장전을 끊는다
@@ -89,6 +91,10 @@ public final class Fighter {
 		return d;
 	}
 
+	public void addAmmo(int n) {
+		reserve = Math.min(RESERVE, reserve + n);
+	}
+
 	public void bladeHit() {
 		mana = Math.min(MAX_MANA, mana + BLADE_MANA);
 	}
@@ -102,6 +108,9 @@ public final class Fighter {
 	}
 
 	public float incoming(float amount) {
+		if (dodge > 0) {
+			return 0;       // 질주 초반은 공격을 흘린다
+		}
 		return ward > 0 ? amount * WARD_TAKEN : amount;
 	}
 

@@ -1,5 +1,6 @@
 package kr.rift.combat;
 
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -8,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import kr.rift.Rift;
 import kr.rift.item.RiftItems;
+import kr.rift.mob.RiftMob;
+import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -16,6 +19,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -44,8 +48,8 @@ public final class Combat {
 
 	private static final class Session {
 		final Fighter fighter = new Fighter();
-		final List<TrainingTarget> targets = new ArrayList<>();
-		int goal, goalMax;
+		final List<LivingEntity> targets = new ArrayList<>();
+		int goal, goalMax, goalKind;
 	}
 
 	public static void register() {
@@ -57,9 +61,15 @@ public final class Combat {
 			}
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(Combat::tick));
-		CommandRegistrationCallback.EVENT.register((d, access, env) -> d.register(Commands.literal("rift")
-			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
-			.then(Commands.literal("train").executes(c -> train(c.getSource().getPlayerOrException())))));
+		CommandRegistrationCallback.EVENT.register((d, access, env) -> {
+			var spawn = Commands.literal("spawn");
+			for (String n : RiftMobs.NAMES) {
+				spawn.then(Commands.literal(n).executes(c -> spawn(c.getSource().getPlayerOrException(), n, 1))
+					.then(Commands.argument("count", IntegerArgument.integer(1, 12)).executes(c -> spawn(c.getSource().getPlayerOrException(), n, IntegerArgument.getInteger(c, "count")))));
+			}
+			d.register(Commands.literal("rift").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.then(Commands.literal("train").executes(c -> train(c.getSource().getPlayerOrException()))).then(spawn));
+		});
 	}
 
 	public static Fighter fighter(ServerPlayer p) {
@@ -79,7 +89,7 @@ public final class Combat {
 		}
 		if (ServerPlayNetworking.canSend(p, Packets.State.TYPE)) {
 			Fighter f = s.fighter;
-			ServerPlayNetworking.send(p, new Packets.State(f.mana, f.overload, f.mag, f.reserve, f.reload, f.ward, f.cooldown.clone(), s.goal, s.goalMax));
+			ServerPlayNetworking.send(p, new Packets.State(f.mana, f.overload, f.mag, f.reserve, f.reload, f.ward, f.cooldown.clone(), s.goal, s.goalMax, s.goalKind));
 		}
 	}
 
@@ -88,10 +98,7 @@ public final class Combat {
 		Session s = session(p);
 		s.targets.forEach(Entity::discard);
 		s.targets.clear();
-		for (int i = 0; i < 4; i++) {
-			p.getInventory().setItem(i, new ItemStack(RiftItems.get(RiftItems.WEAPONS.get(i))));
-		}
-		p.getInventory().setSelectedSlot(0);
+		arm(p);
 		ServerLevel level = p.level();
 		float yaw = p.getYRot() * Mth.DEG_TO_RAD;
 		Vec3 ahead = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), side = new Vec3(ahead.z, 0, -ahead.x);
@@ -105,6 +112,7 @@ public final class Combat {
 		}
 		s.goal = 0;
 		s.goalMax = 3;
+		s.goalKind = 0;
 		return 1;
 	}
 
@@ -140,7 +148,7 @@ public final class Combat {
 		int hits = 0;
 		if (hit != null) {
 			end = hit.getLocation();
-			hits = damage(p, (LivingEntity) hit.getEntity(), f.outgoing(Fighter.RIFLE)) ? -1 : 1;
+			hits = damage(p, (LivingEntity) hit.getEntity(), f.outgoing(Fighter.RIFLE));
 		}
 		fx(p, Packets.FX_SHOT, eye, end, hits);
 	}
@@ -175,7 +183,7 @@ public final class Combat {
 				while (cur != null) {
 					done.add(cur);
 					Vec3 c = cur.getBoundingBox().getCenter();
-					fx(p, Packets.FX_SHOCK, from, c, damage(p, cur, amount) ? -1 : 1);
+					fx(p, Packets.FX_SHOCK, from, c, damage(p, cur, amount));
 					amount *= 0.7F;
 					from = c;
 					cur = done.size() >= 3 ? null : around(p, c, 6).stream().filter(e -> !done.contains(e)).min(Comparator.comparingDouble(e -> e.distanceToSqr(c))).orElse(null);
@@ -186,7 +194,7 @@ public final class Combat {
 				int n = 0;
 				boolean kill = false;
 				for (LivingEntity e : around(p, at, 7)) {
-					kill |= damage(p, e, amount * (1 - 0.5F * Math.min(1, e.distanceTo(p) / 7)));
+					kill |= damage(p, e, amount * (1 - 0.5F * Math.min(1, e.distanceTo(p) / 7))) < 0;
 					push(p, e, 0.9);
 					n++;
 				}
@@ -204,7 +212,7 @@ public final class Combat {
 		for (LivingEntity e : around(p, eye, r + 1)) {
 			Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
 			if (e.getBoundingBox().distanceToSqr(eye) <= r * r && to.normalize().dot(look) > 0.45) {
-				kill |= damage(p, e, f.outgoing(base));
+				kill |= damage(p, e, f.outgoing(base)) < 0;
 				push(p, e, 0.35);
 				f.bladeHit();
 				n++;
@@ -232,15 +240,58 @@ public final class Combat {
 		return new DamageSource(p.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(MANA), p);
 	}
 
-	/** 처치했으면 true. */
-	private static boolean damage(ServerPlayer p, LivingEntity e, float amount) {
-		e.hurtServer(p.level(), source(p), amount / HP_SCALE);
-		return !e.isAlive();
+	/** 명중 결과(Packets.Fx 의 hits 값)를 돌려준다. 몬스터마다 맞은 방향에 따라 약점이나 방패가 있다. */
+	private static int damage(ServerPlayer p, LivingEntity e, float amount) {
+		float rate = e instanceof RiftMob m ? m.taken(p.getEyePosition()) : 1;
+		e.hurtServer(p.level(), source(p), amount * rate / HP_SCALE);
+		if (!e.isAlive()) {
+			fighter(p).addAmmo(Fighter.KILL_AMMO);
+			return -1;
+		}
+		return rate > 1 ? 2 : rate < 1 ? 3 : 1;
 	}
 
-	private static void fx(ServerPlayer p, int kind, Vec3 from, Vec3 to, int hits) {
-		Packets.Fx fx = new Packets.Fx(kind, p.getId(), from, to, hits);
-		for (ServerPlayer o : PlayerLookup.around(p.level(), from, 96)) {
+	/** 무기를 쥐여 준다. */
+	private static void arm(ServerPlayer p) {
+		for (int i = 0; i < 4; i++) {
+			p.getInventory().setItem(i, new ItemStack(RiftItems.get(RiftItems.WEAPONS.get(i))));
+		}
+		p.getInventory().setSelectedSlot(0);
+	}
+
+	private static int spawn(ServerPlayer p, String name, int count) {
+		Session s = session(p);
+		s.targets.forEach(Entity::discard);
+		s.targets.clear();
+		if (!armed(p)) {
+			arm(p);
+		}
+		float yaw = p.getYRot() * Mth.DEG_TO_RAD;
+		boolean boss = name.equals("colossus");
+		Vec3 ahead = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)).scale(boss ? 20 : 12), side = new Vec3(ahead.z, 0, -ahead.x).normalize();
+		for (int i = 0; i < count; i++) {
+			RiftMob m = RiftMobs.create(name, p.level());
+			Vec3 at = p.position().add(ahead).add(side.scale((i - (count - 1) / 2.0) * 2.6));
+			m.snapTo(at.x, p.getY() + (name.equals("sentinel") ? 2.5 : 0), at.z, p.getYRot() + 180, 0);
+			m.setYBodyRot(p.getYRot() + 180);
+			m.setPersistenceRequired();
+			p.level().addFreshEntity(m);
+			s.targets.add(m);
+		}
+		s.goal = 0;
+		s.goalMax = count;
+		s.goalKind = boss ? 2 : 1;
+		return count;
+	}
+
+	private static boolean armed(ServerPlayer p) {
+		return p.getInventory().getItem(0).is(RiftItems.get("mana_rifle"));
+	}
+
+	/** 근처 사람들에게 효과를 보낸다. 몬스터도 이걸 쓴다. */
+	public static void fx(Entity owner, int kind, Vec3 from, Vec3 to, int hits) {
+		Packets.Fx fx = new Packets.Fx(kind, owner.getId(), from, to, hits);
+		for (ServerPlayer o : PlayerLookup.around((ServerLevel) owner.level(), from, 96)) {
 			if (ServerPlayNetworking.canSend(o, Packets.Fx.TYPE)) {
 				ServerPlayNetworking.send(o, fx);
 			}

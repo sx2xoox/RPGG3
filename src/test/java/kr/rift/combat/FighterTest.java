@@ -68,6 +68,23 @@ class FighterTest {
 	}
 
 	@Test
+	void dashDodgesBriefly() {
+		Fighter f = new Fighter();
+		f.use(Skill.DASH);
+		assertEquals(0, f.incoming(100));
+		run(f, Fighter.DODGE_TIME);
+		assertEquals(100, f.incoming(100));
+		assertTrue(Fighter.DODGE_TIME * 4 < Skill.DASH.cooldown);
+	}
+
+	@Test
+	void killAmmoIsCapped() {
+		Fighter f = new Fighter();
+		f.addAmmo(50);
+		assertEquals(Fighter.RESERVE, f.reserve);
+	}
+
+	@Test
 	void burstNeedsOverloadAndConsumesIt() {
 		Fighter f = new Fighter();
 		assertFalse(f.use(Skill.BURST));

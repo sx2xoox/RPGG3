@@ -74,6 +74,9 @@ def make():
         t = Tex(128); t.im = Image.merge('RGBA', [Image.new('L', (128, 128), 255)] * 3 + [Image.fromarray(a)]); t.save(f'fx/{n}', BLUR)
     y = np.abs(np.linspace(-1, 1, 32)); a = (np.clip(1 - y, 0, 1) ** 1.6 * 255).astype('uint8'); t = Tex(4, 32); t.im = Image.merge('RGBA', [Image.new('L', (4, 32), 255)] * 3 + [Image.fromarray(np.repeat(a[:, None], 4, 1))]); t.save('fx/beam', BLUR)
 
+    y, x = np.mgrid[0:128, 0:128]; r = np.maximum(np.abs(x - 63.5), np.abs(y - 63.5)) / 63.5 * .5 + np.hypot(x - 63.5, y - 63.5) / 90 * .5; a = (np.clip((r - .55) / .45, 0, 1) ** 2 * 255).astype('uint8')
+    t = Tex(128); t.im = Image.merge('RGBA', [Image.new('L', (128, 128), 255)] * 3 + [Image.fromarray(a)]); t.save('gui/hud/vignette', BLUR)
+
     # 태양: 사각형 대신 부드러운 원
     y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 63.5; g = np.clip((.17 - r) / .03, 0, 1) * .85; h = np.clip(1 - r, 0, 1) ** 4 * .5
     I = np.clip(g + h, 0, 1); rgbm = np.dstack([I * 255, I * (244 - 40 * (1 - g)), I * (222 - 90 * (1 - g))]).astype('uint8')

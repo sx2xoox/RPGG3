@@ -1,0 +1,43 @@
+package kr.rift.mob;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+class MobRulesTest {
+	@Test
+	void anglesFollowMinecraftYaw() {
+		assertEquals(0, MobRules.angle(0, 0, 5), 1e-3);       // yaw 0 은 +z
+		assertEquals(180, MobRules.angle(0, 0, -5), 1e-3);
+		assertEquals(90, MobRules.angle(0, 5, 0), 1e-3);
+		assertEquals(0, MobRules.angle(450, -5, 0), 1e-3);    // 한 바퀴 넘은 각도
+	}
+
+	@Test
+	void shieldBlocksFrontOnlyWhileGuarding() {
+		assertEquals(0.25F, MobRules.bulwark(10, true));
+		assertEquals(1, MobRules.bulwark(10, false));
+		assertEquals(1, MobRules.bulwark(90, true));
+		assertEquals(2, MobRules.bulwark(170, true));
+	}
+
+	@Test
+	void coreIsWeakOnlyInSecondPhase() {
+		assertEquals(1, MobRules.colossus(0, 1));
+		assertTrue(MobRules.colossus(0, 2) > 1);
+		assertEquals(1, MobRules.colossus(150, 2));
+	}
+
+	@Test
+	void ringHitsEachDistanceExactlyOnce() {
+		int hits = 0;
+		for (double r = 1.5; r < 15; r += 0.8) if (MobRules.ringHits(7.3, r, r + 0.8)) hits++;
+		assertEquals(1, hits);
+	}
+
+	@Test
+	void lineDistance() {
+		assertEquals(4, MobRules.lineDistanceSqr(5, 2, 0, 0, 0, 0, 10, 0, 0), 1e-9);
+		assertEquals(9, MobRules.lineDistanceSqr(13, 0, 0, 0, 0, 0, 10, 0, 0), 1e-9);
+	}
+}

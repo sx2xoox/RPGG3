@@ -4,6 +4,7 @@ import kr.rift.block.RiftBlocks;
 import kr.rift.combat.Combat;
 import kr.rift.combat.TrainingTarget;
 import kr.rift.item.RiftItems;
+import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
 import kr.rift.world.CityGenerator;
 import net.fabricmc.api.ModInitializer;
@@ -26,6 +27,7 @@ public final class Rift implements ModInitializer {
 		RiftBlocks.register();
 		RiftItems.register();
 		TrainingTarget.register();
+		RiftMobs.register();
 		Packets.register();
 		Combat.register();
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("city"), CityGenerator.CODEC);

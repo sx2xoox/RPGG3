@@ -9,5 +9,11 @@
  "key.rift.reload": "장전",
  "entity.rift.training_target": "사격 표적",
  "death.attack.rift.mana": "%1$s, %2$s에게 쓰러짐",
- "generator.rift.city": "RIFT 도시"
+ "generator.rift.city": "RIFT 도시",
+ "entity.rift.hound": "결정 사냥개",
+ "entity.rift.sentinel": "떠도는 가로등",
+ "entity.rift.bulwark": "방벽 거인",
+ "entity.rift.colossus": "교차로의 거인",
+ "death.attack.rift.strike": "%1$s, %2$s에게 쓰러짐",
+ "death.attack.rift.strike.player": "%1$s, %2$s에게 쓰러짐"
 }

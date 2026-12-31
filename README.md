@@ -5,14 +5,17 @@
 
 ![전투](docs/shots/fight_rifle.png)
 
+![교차로의 거인](docs/shots/boss_signal.png)
+
 ## 지금 되는 것
 
 - 도시 생성기 `rift:city`: 시작 도심 약 500×500 블록 (그 바깥은 아직 빈 풀밭)
 - 커스텀 블록 129종, 전봇대 사이 전선
 - 마탄 소총 · 마력 블레이드, 스킬 5종, 마나 · 과부하 (판정은 전부 서버)
+- 몬스터 4종: 결정 사냥개, 떠도는 가로등, 방벽 거인, 보스 교차로의 거인(2페이즈). 모델 · 움직임 · AI 모두 전용
 - 전용 HUD 와 전용 키: 질주 Q · 결계 E · 장전 R · 전격탄 F · 과부하 방출 X · 근접 V
 
-드론 · 건틀릿 · 결계 방패는 모델만 있고 아직 기능이 없다. 전투 상태 저장, 소리, 몬스터, 런처도 아직 없다.
+드론 · 건틀릿 · 결계 방패는 모델만 있고 아직 기능이 없다. 전투 상태 저장, 소리, 몬스터 자연 출현, 런처도 아직 없다.
 
 ## 실행
 
@@ -21,6 +24,7 @@
 ```
 
 세계 유형에서 도시를 고르고, 들어가서 `/rift train` 을 치면 무기와 표적 셋이 나온다.
+`/rift spawn hound 3` 처럼 치면 몬스터가 나온다 (`hound` `sentinel` `bulwark` `colossus`). 크리에이티브에서는 공격하지 않는다.
 전용 서버는 `server.properties` 에 `level-type=rift\:city` 를 넣는다.
 
 ## 확인
@@ -30,7 +34,7 @@
 ```
 
 ```bash
-./gradlew runClientGameTest -Pshots=fight,store
+./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss
 ```
 
 두 번째는 실제 클라이언트를 띄워 키 입력으로 싸우며 상태를 검사하고 `build/run/clientGameTest/screenshots` 에 화면을 남긴다.

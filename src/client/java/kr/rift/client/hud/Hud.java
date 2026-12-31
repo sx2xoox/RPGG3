@@ -8,6 +8,8 @@ import kr.rift.combat.Fighter;
 import kr.rift.combat.Skill;
 import kr.rift.combat.TrainingTarget;
 import kr.rift.item.RiftItems;
+import kr.rift.mob.Colossus;
+import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
 import kr.rift.world.CityPlan;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -19,13 +21,19 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** 전투 HUD. 1344×756 기준 좌표로 배치하고 창 크기에 맞춰 늘린다(바닐라 GUI 배율과 무관). */
 public final class Hud {
 	static final int TEXT = 0xFFF1F4F5, DIM = 0xB8C3CBD1, FAINT = 0x59C3CBD1, TRACK = 0x70101820;
 	static final int HP = 0xFFE55451, MP = 0xFF43CECA, HEAT = 0xFFF08A3C;
 	private static final Identifier[] SKILL_ICONS = {icon("dash"), icon("ward"), icon("shock"), icon("burst"), icon("melee")};
+	private static final String[][] GOALS = {{"사격 표적 쓰러뜨리기", "표적을 모두 쓰러뜨렸다"}, {"침식체 처치", "거리가 조용해졌다"}, {"교차로의 거인 쓰러뜨리기", "거인이 무너졌다"}};
 	private static final int W = Draw.W, H = Draw.H;
 
 	private static float hp = 1, mana = 1, heat, partial;
@@ -64,7 +72,14 @@ public final class Hud {
 
 	private static void draw(Draw d, Minecraft mc, LocalPlayer p) {
 		Packets.State s = ClientState.now;
+		if (p.hurtTime == p.hurtDuration && p.hurtTime > 0) {
+			ClientState.hurt = 1;
+		}
+		if (ClientState.hurt > 0.02F) {
+			d.cover(icon("vignette"), Math.round(120 * ClientState.hurt) << 24 | HP & 0xFFFFFF);
+		}
 		vitals(d, p, s);
+		foes(d, mc, p);
 		radar(d, mc, p);
 		objective(d, s);
 		skills(d, s);
@@ -89,6 +104,36 @@ public final class Hud {
 		}
 		if (s.ward() > 0) {
 			d.text("결계 " + String.format("%.1f", s.ward() / 20F) + "초", x + 252, y + 12, 13, true, MP);
+		}
+	}
+
+	/** 보스 체력은 위 가운데, 조준한 몬스터 체력은 그 자리에 짧게. 몸을 가리지 않는다. */
+	private static void foes(Draw d, Minecraft mc, LocalPlayer p) {
+		Colossus boss = mc.level.getEntitiesOfClass(Colossus.class, p.getBoundingBox().inflate(48), LivingEntity::isAlive).stream().findFirst().orElse(null);
+		if (boss != null) {
+			float x = W / 2F - 210, y = 46, f = boss.getHealth() / boss.getMaxHealth();
+			d.text(boss.getDisplayName().getString(), x, y, 16, true, TEXT);
+			d.right(Math.round(f * 100) + "%", x + 420, y, 13, false, DIM);
+			d.fill(x, y + 8, x + 420, y + 14, TRACK);
+			d.fill(x, y + 8, x + 420 * f, y + 14, boss.phase() == 2 ? HEAT : HP);
+			d.fill(x + 209, y + 6, x + 211, y + 16, DIM);
+			if (boss.action() == Colossus.SIGNAL) {
+				boolean red = boss.actionTime >= Colossus.AMBER;
+				if (boss.actionTime < Colossus.RED_END) {
+					d.center(red ? "멈춤" : "곧 빨간불", W / 2F, y + 52, 24, true, red ? HP : HEAT);
+				}
+			}
+		}
+		Vec3 eye = p.getEyePosition(partial), end = eye.add(p.getViewVector(partial).scale(48));
+		EntityHitResult hit = ProjectileUtil.getEntityHitResult(p, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof RiftMob m && m.isAlive() && !(e instanceof Colossus), 48 * 48);
+		if (hit != null && hit.getEntity() instanceof RiftMob m && p.hasLineOfSight(m)) {
+			float x = W / 2F - 90, y = boss == null ? 46 : 84;
+			d.text(m.getDisplayName().getString(), x, y, 14, true, TEXT);
+			if (ClientState.hitKind == 3 && ClientState.hitMark > 0) {
+				d.right("막힘", x + 180, y, 13, false, DIM);
+			}
+			d.fill(x, y + 8, x + 180, y + 12, TRACK);
+			d.fill(x, y + 8, x + 180 * m.getHealth() / m.getMaxHealth(), y + 12, HP);
 		}
 	}
 
@@ -125,7 +170,7 @@ public final class Hud {
 		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range), e -> e != p && e.isAlive())) {
 			float dx = (float) (e.getX() - px), dz = (float) (e.getZ() - pz);
 			if (dx * dx + dz * dz < range * range) {
-				d.icon(icon("dot"), cx + rx(dx, dz, sin, cos) * r / range - 5, cy + ry(dx, dz, sin, cos) * r / range - 5, 10, e instanceof TrainingTarget ? HEAT : HP);
+				d.icon(icon("dot"), cx + rx(dx, dz, sin, cos) * r / range - 5, cy + ry(dx, dz, sin, cos) * r / range - 5, 10, e instanceof Player ? MP : e instanceof TrainingTarget ? HEAT : HP);
 			}
 		}
 		d.icon(icon("arrow"), cx - 7, cy - 7, 14, TEXT);
@@ -146,7 +191,7 @@ public final class Hud {
 		}
 		boolean done = s.goal() >= s.goalMax();
 		d.right("현재 목표", W - 40, 52, 13, true, done ? MP : HEAT);
-		d.right(done ? "표적을 모두 쓰러뜨렸다" : "사격 표적 쓰러뜨리기", W - 40, 75, 18, true, TEXT);
+		d.right(GOALS[Math.min(2, s.goalKind())][done ? 1 : 0], W - 40, 75, 18, true, TEXT);
 		d.right(s.goal() + " / " + s.goalMax(), W - 40, 95, 13, false, DIM);
 	}
 
@@ -204,10 +249,11 @@ public final class Hud {
 		d.fill(cx - 0.8F, cy + g, cx + 0.8F, cy + g + l, c);
 		if (ClientState.hitMark > 0) {
 			float a = 9 + (6 - ClientState.hitMark) * 0.8F, b = a + 8;
-			int hc = ClientState.kill ? HEAT : 0xFFFFFFFF;
+			// 처치 주황, 약점 청록, 막힘 흐린 회색
+			int k = ClientState.hitKind, hc = k < 0 ? HEAT : k == 2 ? MP : k == 3 ? 0x90A8B0B6 : 0xFFFFFFFF;
 			for (int sx = -1; sx <= 1; sx += 2) {
 				for (int sy = -1; sy <= 1; sy += 2) {
-					d.line(cx + sx * a, cy + sy * a, cx + sx * b, cy + sy * b, ClientState.kill ? 2.6F : 1.8F, hc);
+					d.line(cx + sx * a, cy + sy * a, cx + sx * b, cy + sy * b, k < 0 || k == 2 ? 2.6F : 1.8F, hc);
 				}
 			}
 		}

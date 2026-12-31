@@ -26,7 +26,7 @@ public final class Effects {
 	private static final List<Piece> LIVE = new ArrayList<>();
 	private static final Random RNG = new Random();
 
-	private enum Shape { BEAM, GLOW, RING, FLOOR }
+	private enum Shape { BEAM, GLOW, RING, FLOOR, WAVE, SPIKE }
 
 	/** a→b 띠이거나 a 에 놓인 판. size 는 굵기/반지름, 시간에 따라 size0→size1. */
 	private static final class Piece {
@@ -72,7 +72,7 @@ public final class Effects {
 		Vec3 right = dir.cross(new Vec3(0, 1, 0)).normalize();
 		if (mine && fx.hits() != 0) {
 			ClientState.hitMark = 6;
-			ClientState.kill = fx.hits() < 0;
+			ClientState.hitKind = Integer.signum(fx.hits()) < 0 ? -1 : fx.kind() == Packets.FX_SHOT || fx.kind() == Packets.FX_SHOCK ? fx.hits() : 1;
 		}
 		switch (fx.kind()) {
 			case Packets.FX_SHOT -> {
@@ -148,7 +148,72 @@ public final class Effects {
 					add(Shape.BEAM, from.add(o), from.add(o).add(dir.scale(1.5 + RNG.nextDouble() * 1.8)), 0.05, 0.01, i % 3 == 0 ? WHITE : CYAN, 5 + i % 3);
 				}
 			}
+			case Packets.FX_AIM -> {
+				int c = fx.hits() == 2 ? 0xFF5A3C : ORANGE;
+				add(Shape.BEAM, from, to, fx.hits() == 2 ? 0.05 : 0.02, 0.01, c, 3);
+				add(Shape.GLOW, from, from, 0.3, 0.7, CYAN, 3);
+			}
+			case Packets.FX_RAY -> {
+				add(Shape.BEAM, from, to, 0.5, 0.05, CYAN, 7);
+				add(Shape.BEAM, from, to, 0.18, 0.02, WHITE, 5);
+				add(Shape.GLOW, from, from, 2, 0.4, CYAN, 5);
+				add(Shape.GLOW, to, to, 1.6, 0.3, CYAN, 7);
+				add(Shape.RING, to, to, 0.3, 2, WHITE, 6);
+				sparks(to, dir, 14, 1.8, CYAN);
+			}
+			case Packets.FX_SLAM -> {
+				// 고리 속도는 서버의 충격파(틱당 0.8칸)와 같다
+				double r = fx.hits();
+				Vec3 g = from.add(0, 0.12, 0);
+				int life = (int) Math.ceil(r / 0.8);
+				LIVE.add(new Piece(Shape.WAVE, g, g, 1.5F, (float) r + 1.2F, ORANGE, life));
+				LIVE.add(new Piece(Shape.WAVE, g, g, 1.2F, (float) r + 0.6F, WHITE, Math.max(3, life * 2 / 3)));
+				for (int i = 0; i < 12 + r * 2; i++) {
+					double a = RNG.nextDouble() * Math.PI * 2, d = 0.6 + RNG.nextDouble() * Math.min(3, r * 0.6);
+					Vec3 q = g.add(Math.cos(a) * d, 0, Math.sin(a) * d);
+					add(Shape.BEAM, q, q.add(Math.cos(a) * 0.8, 0.8 + RNG.nextDouble() * 1.6, Math.sin(a) * 0.8), 0.07, 0.01, ORANGE, 5 + RNG.nextInt(5));
+				}
+				shake(mc, from, r * 2.2, 1.6F);
+			}
+			case Packets.FX_SPIKE -> {
+				for (int i = 0; i < 4; i++) {
+					double a = fx.hits() * 1.3 + i * 1.6, h = 1.2 + RNG.nextDouble() * 1.4;
+					Vec3 q = from.add(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5);
+					LIVE.add(new Piece(Shape.SPIKE, q, q.add(Math.cos(a) * 0.5, h, Math.sin(a) * 0.5), 0.24F, 0.24F, CYAN, 16));
+				}
+				add(Shape.FLOOR, from.add(0, 0.1, 0), from, 0.3, 1.6, CYAN, 7);
+				shake(mc, from, 6, 0.4F);
+			}
+			case Packets.FX_HIT -> {
+				add(Shape.RING, from, from, 0.2, 1.1, ORANGE, 5);
+				sparks(from, dir, 8, 1, ORANGE);
+			}
+			case Packets.FX_SHATTER -> {
+				double s = fx.hits();
+				add(Shape.GLOW, from, from, s * 0.9, s * 0.2, CYAN, 9);
+				add(Shape.RING, from, from, 0.3, s * 0.8, CYAN, 5);
+				for (int i = 0; i < 14 + s * 4; i++) {
+					Vec3 d = new Vec3(RNG.nextGaussian(), RNG.nextGaussian(), RNG.nextGaussian()).normalize();
+					Vec3 q = from.add(d.scale(s * 0.25));
+					add(Shape.BEAM, q, q.add(d.scale(s * (0.2 + RNG.nextDouble() * 0.4))), 0.05, 0.01, i % 3 == 0 ? ORANGE : CYAN, 5 + RNG.nextInt(8));
+				}
+				shake(mc, from, s * 3, 1.2F);
+			}
+			case Packets.FX_BOLT -> {
+				bolt(from, to, 0.16, 0xFF5A3C);
+				bolt(from, to, 0.06, WHITE);
+				add(Shape.FLOOR, to.add(0, 0.1, 0), to, 0.3, 2.2, 0xFF5A3C, 7);
+			}
 			default -> { }
+		}
+	}
+
+	/** 가까운 충격은 총구가 튀듯 화면을 한 번 흔든다. 손을 떼면 제자리로 돌아온다. */
+	private static void shake(Minecraft mc, Vec3 at, double range, float power) {
+		if (mc.player != null) {
+			float k = (float) Math.max(0, 1 - mc.player.position().distanceTo(at) / range) * power;
+			ClientState.recoil += k;
+			mc.player.setXRot(mc.player.getXRot() - k);
 		}
 	}
 
@@ -185,7 +250,7 @@ public final class Effects {
 			RenderType type = RenderTypes.eyes(tex);
 			ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), type, (pose, out) -> {
 				for (Piece p : pieces) {
-					if (tex == (p.shape == Shape.BEAM ? BEAM : p.shape == Shape.GLOW ? GLOW : RING)) {
+					if (tex == (p.shape == Shape.BEAM || p.shape == Shape.SPIKE ? BEAM : p.shape == Shape.GLOW ? GLOW : RING)) {
 						piece(pose, out, p, cam, partial);
 					}
 				}
@@ -194,18 +259,30 @@ public final class Effects {
 	}
 
 	private static void piece(PoseStack.Pose pose, VertexConsumer out, Piece p, Vec3 cam, float partial) {
-		float t = Math.min(1, (p.age + partial) / p.life), ease = 1 - (1 - t) * (1 - t) * (1 - t);
+		float t = Math.min(1, (p.age + partial) / p.life), ease = p.shape == Shape.WAVE ? t : 1 - (1 - t) * (1 - t) * (1 - t);
 		double size = p.size0 + (p.size1 - p.size0) * ease;
 		float fade = 1 - t * t;
 		int c = 0xFF000000 | (int) ((p.color >> 16 & 255) * fade) << 16 | (int) ((p.color >> 8 & 255) * fade) << 8 | (int) ((p.color & 255) * fade);
 		Vec3 a = p.a.subtract(cam), u, v;
+		if (p.shape == Shape.SPIKE) {
+			// 땅에서 솟는 결정: 끝이 모이는 네모뿔
+			double grow = Math.min(1, (p.age + partial) / 2.5);
+			Vec3 tip = a.add(p.b.subtract(p.a).scale(grow));
+			for (int i = 0; i < 4; i++) {
+				double r0 = Math.PI / 2 * i, r1 = r0 + Math.PI / 2;
+				float shade = 0.55F + 0.15F * i;
+				int sc = 0xFF000000 | (int) ((c >> 16 & 255) * shade) << 16 | (int) ((c >> 8 & 255) * shade) << 8 | (int) ((c & 255) * shade);
+				quad(pose, out, sc, tip, a.add(Math.cos(r0) * size, 0, Math.sin(r0) * size), a.add(Math.cos(r1) * size, 0, Math.sin(r1) * size), tip);
+			}
+			return;
+		}
 		if (p.shape == Shape.BEAM) {
 			Vec3 b = p.b.subtract(cam);
 			Vec3 side = b.subtract(a).cross(a.add(b)).normalize().scale(size);
 			quad(pose, out, c, a.subtract(side), a.add(side), b.add(side), b.subtract(side));
 			return;
 		}
-		if (p.shape == Shape.FLOOR) {
+		if (p.shape == Shape.FLOOR || p.shape == Shape.WAVE) {
 			u = new Vec3(size, 0, 0);
 			v = new Vec3(0, 0, size);
 		} else {

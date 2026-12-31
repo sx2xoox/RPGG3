@@ -1,0 +1,59 @@
+package kr.rift.mob;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import kr.rift.Rift;
+import kr.rift.combat.Combat;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
+
+public final class RiftMobs {
+	public static final Map<String, EntityType<? extends RiftMob>> ALL = new LinkedHashMap<>();
+	/** 체력은 화면에 보이는 값. */
+	public static final EntityType<Hound> HOUND = make("hound", Hound::new, 1.3F, 1.5F, 1.25F);
+	public static final EntityType<Sentinel> SENTINEL = make("sentinel", Sentinel::new, 1.1F, 2.7F, 1.6F);
+	public static final EntityType<Bulwark> BULWARK = make("bulwark", Bulwark::new, 1.9F, 3.5F, 3.1F);
+	public static final EntityType<Colossus> COLOSSUS = make("colossus", Colossus::new, 3.2F, 8.8F, 7.8F);
+	public static final Set<String> NAMES = ALL.keySet();
+
+	private static <T extends RiftMob> EntityType<T> make(String name, EntityType.EntityFactory<T> f, float w, float h, float eye) {
+		EntityType<T> t = EntityType.Builder.of(f, MobCategory.MONSTER).noLootTable().sized(w, h).eyeHeight(eye).clientTrackingRange(8).build(ResourceKey.create(Registries.ENTITY_TYPE, Rift.id(name)));
+		ALL.put(name, t);
+		return t;
+	}
+
+	public static void register() {
+		ALL.forEach((n, t) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, Rift.id(n), t));
+		stats(HOUND, 320, 0.28, 1.1, 0.2);
+		stats(SENTINEL, 260, 0.2, 0.6, 0.3);
+		stats(BULWARK, 1300, 0.16, 1.1, 1);
+		stats(COLOSSUS, 9000, 0.2, 2.1, 1);
+	}
+
+	private static void stats(EntityType<? extends RiftMob> t, double hp, double speed, double step, double steady) {
+		FabricDefaultAttributeRegistry.register(t, Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, hp / Combat.HP_SCALE).add(Attributes.MOVEMENT_SPEED, speed)
+			.add(Attributes.STEP_HEIGHT, step).add(Attributes.KNOCKBACK_RESISTANCE, steady).add(Attributes.FOLLOW_RANGE, 48).add(Attributes.SAFE_FALL_DISTANCE, 64));
+	}
+
+	public static RiftMob create(String name, Level level) {
+		return switch (name) {
+			case "hound" -> new Hound(HOUND, level);
+			case "sentinel" -> new Sentinel(SENTINEL, level);
+			case "bulwark" -> new Bulwark(BULWARK, level);
+			case "colossus" -> new Colossus(COLOSSUS, level);
+			default -> throw new IllegalArgumentException(name);
+		};
+	}
+
+	private RiftMobs() {
+	}
+}

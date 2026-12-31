@@ -1,0 +1,196 @@
+package kr.rift.client.mob;
+
+import kr.rift.client.mob.RiftMobRenderer.State;
+import kr.rift.mob.Bulwark;
+import kr.rift.mob.Colossus;
+import kr.rift.mob.Hound;
+import kr.rift.mob.RiftMob;
+import kr.rift.mob.Sentinel;
+import net.minecraft.util.Mth;
+
+/**
+ * 몬스터의 움직임. 공격은 모두 '천천히 끌어모으기 → 한순간에 치기 → 늘어지기' 로 그린다.
+ * 판정이 나는 틱은 서버 쪽 상수를 그대로 써서 그림과 어긋나지 않는다.
+ */
+public final class Motions {
+	/** a 에서 b 까지 부드럽게 0→1. */
+	private static float ease(float t, float a, float b) {
+		float x = Math.clamp((t - a) / (b - a), 0F, 1F);
+		return x * x * (3 - 2 * x);
+	}
+
+	/** 준비 자세의 세기: hit 직전까지 차오르고 hit 에서 사라진다. */
+	private static float windup(float t, float hit) {
+		return ease(t, 0, hit - 4) * (1 - ease(t, hit - 3, hit));
+	}
+
+	/** 치는 자세의 세기: hit 에서 꽂히고 end 까지 풀린다. */
+	private static float blow(float t, float hit, float end) {
+		return ease(t, hit - 3, hit) * (1 - ease(t, hit + 6, end));
+	}
+
+	private static float sin(float a) {
+		return Mth.sin(a);
+	}
+
+	public static void hound(Rig.Pose p, State s) {
+		float g = s.step * 0.75F, w = s.pace, breath = sin(s.age * 0.13F);
+		// 네 발 교차 걸음. 앞다리와 반대쪽 뒷다리가 함께 나간다
+		for (int i = 0; i < 2; i++) {
+			String n = i == 0 ? "r" : "l";
+			float a = g + i * Mth.PI, b = a + Mth.PI * 0.9F;
+			p.turn("fu_" + n, sin(a) * 34 * w, 0, 0).turn("fl_" + n, Math.max(0, sin(a + 1.2F)) * -38 * w, 0, 0).turn("fp_" + n, Math.max(0, sin(a + 1.2F)) * -20 * w, 0, 0);
+			p.turn("hu_" + n, sin(b) * 32 * w, 0, 0).turn("hl_" + n, Math.max(0, sin(b + 1)) * 26 * w, 0, 0).turn("hp_" + n, Math.max(0, sin(b + 1)) * -30 * w, 0, 0);
+		}
+		p.move("body", 0, Math.abs(sin(g)) * 1.6F * w + breath * 0.15F, 0).turn("body", sin(g * 2) * 2.5F * w, 0, 0).turn("chest", breath * 0.8F, sin(g) * 4 * w, 0);
+		p.turn("neck", breath, -s.look * 0.45F, 0).turn("head", -s.pitch * 0.6F, -s.look * 0.45F, 0);
+		for (int i = 0; i < 5; i++) {
+			p.turn("t" + i, 2 * breath, sin(s.age * 0.11F - i * 0.6F) * (5 + 6 * w), 0);
+		}
+		float t = s.at;
+		if (s.action == RiftMob.WINDUP) {
+			float k = ease(t, 0, 9);
+			// 몸을 낮추고 뒤로 당긴다. 턱이 벌어진다
+			p.move("body", 0, -4.6F * k, 3.4F * k).turn("body", -9 * k, 0, 0).turn("neck", 16 * k, 0, 0).turn("jaw", -20 * k, 0, 0);
+			for (String n : new String[] {"r", "l"}) {
+				p.turn("fu_" + n, 38 * k, 0, 0).turn("fl_" + n, -26 * k, 0, 0).turn("hu_" + n, 26 * k, 0, 0).turn("hl_" + n, -14 * k, 0, 0).turn("hp_" + n, -12 * k, 0, 0);
+			}
+			for (int i = 0; i < 5; i++) {
+				p.turn("t" + i, 9 * k, 0, 0);
+			}
+			p.move("body", sin(s.age * 2.4F) * 0.25F * k, 0, 0);
+		} else if (s.action == RiftMob.STRIKE) {
+			float k = ease(t, 0, 3), bite = ease(t, 6, 9);
+			p.turn("body", 12 * k - 16 * bite, 0, 0).turn("neck", 14 * k, 0, 0).turn("jaw", -34 * k + 34 * bite, 0, 0);
+			for (String n : new String[] {"r", "l"}) {
+				p.turn("fu_" + n, 62 * k, 0, 0).turn("fl_" + n, 24 * k, 0, 0).turn("hu_" + n, -46 * k, 0, 0).turn("hl_" + n, -18 * k, 0, 0);
+			}
+		} else if (s.action == RiftMob.RECOVER) {
+			float k = 1 - ease(t, 4, Hound.STAGGER);
+			p.move("body", 0, -2.6F * k, 0).turn("body", -6 * k, 0, 4 * k).turn("neck", -14 * k, sin(t * 0.9F) * 12 * k, 0);
+			for (String n : new String[] {"r", "l"}) {
+				p.turn("fu_" + n, 26 * k, 0, 0).turn("fl_" + n, -14 * k, 0, 0);
+			}
+		}
+	}
+
+	public static void sentinel(Rig.Pose p, State s) {
+		float bob = sin(s.age * 0.08F);
+		p.move("root", 0, 1.5F + bob * 1.4F, 0).turn("pole", sin(s.age * 0.05F) * 2.5F, 0, sin(s.age * 0.067F) * 2.5F).turn("arm", 0, sin(s.age * 0.04F) * 7, 0).turn("core", -s.pitch, 0, 0);
+		float open = 0, squeeze = 0, kick = 0;
+		if (s.action == RiftMob.WINDUP) {
+			open = ease(s.at, 0, Sentinel.LOCK);
+			squeeze = ease(s.at, Sentinel.LOCK, Sentinel.CHARGE);
+		} else if (s.action == RiftMob.RECOVER) {
+			kick = 1 - ease(s.at, 0, 9);
+			open = -0.7F * (1 - ease(s.at, 12, Sentinel.COOL));      // 식는 동안 꽃잎이 처진다
+		}
+		p.turn("gem", 0, 0, s.age * 2 + (open > 0 ? s.at * s.at * 0.5F : 0)).move("gem", 0, 0, 2 * open - 4 * squeeze + 5 * kick).move("core", 0, 0, 3 * kick).turn("root", -14 * kick, 0, 0);
+		for (int i = 0; i < 8; i++) {
+			float a = i * Mth.HALF_PI / 2, k = 34 * open - 58 * squeeze * Math.max(0, open);
+			p.turn("petal" + i, Mth.cos(a) * k, sin(a) * k, 0);
+			// 돌조각은 핵 둘레를 떠돌다가 힘을 모을 때 바짝 끌려온다
+			float d = Mth.TWO_PI * i / 8, r = sin(s.age * 0.06F + i) * 1.1F - 3 * Math.max(0, open) + 5 * kick;
+			p.move("shard" + i, Mth.cos(d) * r, sin(d) * r, sin(s.age * 0.05F + i * 2) * 1.2F).turn("shard" + i, sin(s.age * 0.03F + i) * 14, s.age * (i % 2 == 0 ? 0.6F : -0.5F), 0);
+		}
+		for (int i = 0; i < 6; i++) {
+			float a = s.age * 0.05F + i * 1.05F;
+			p.move("mote" + i, Mth.cos(a) * 5, sin(a * 1.3F) * 5, sin(a) * 5).turn("mote" + i, s.age * 3, s.age * 2, 0);
+		}
+	}
+
+	/** 두 발로 걷는 거구의 걸음. 디딜 때마다 몸이 가라앉고 좌우로 실린다. */
+	private static void stomp(Rig.Pose p, float g, float w, float leg, float drop) {
+		for (int i = 0; i < 2; i++) {
+			String n = i == 0 ? "r" : "l";
+			float a = g + i * Mth.PI;
+			p.turn("lu_" + n, sin(a) * leg * w, 0, 0).turn("ll_" + n, -Math.max(0, sin(a + 1.3F)) * leg * 1.15F * w, 0, 0).turn("au_" + n, -sin(a) * leg * 0.55F * w, 0, 0);
+		}
+		p.move("hips", 0, -Math.abs(Mth.cos(g)) * drop * w, 0).turn("hips", 0, sin(g) * 5 * w, sin(g) * 3 * w).turn("torso", 3 * w, -sin(g) * 9 * w, 0);
+	}
+
+	public static void bulwark(Rig.Pose p, State s) {
+		float breath = sin(s.age * 0.07F);
+		stomp(p, s.step * 0.5F, s.pace, 26, 1.6F);
+		p.turn("torso", breath, 0, 0).turn("head", -s.pitch * 0.4F - breath, -s.look * 0.6F, 0).turn("al_r", 8 + breath * 2, 0, 0);
+		// 평소에는 방패를 앞으로 세운다
+		float guard = 1, t = s.at;
+		if (s.action == Bulwark.BASH) {
+			float a = windup(t, Bulwark.BASH_HIT), b = blow(t, Bulwark.BASH_HIT, Bulwark.BASH_END);
+			p.turn("torso", 4 * a - 12 * b, 34 * a - 40 * b, 0).turn("hips", 0, 10 * a - 12 * b, 0).move("hips", 0, -2 * a - 3 * b, 4 * a - 5 * b);
+			p.turn("au_l", -26 * a + 34 * b, 0, 0).turn("lu_r", -12 * a - 22 * b, 0, 0).turn("lu_l", 14 * a + 26 * b, 0, 0).turn("ll_l", -8 * a - 24 * b, 0, 0);
+		} else if (s.action == Bulwark.SLAM) {
+			float a = windup(t, Bulwark.SLAM_HIT), b = blow(t, Bulwark.SLAM_HIT, Bulwark.SLAM_END);
+			guard = 1 - Math.max(a, b);
+			p.turn("torso", 20 * a - 44 * b, 0, 0).turn("head", -10 * a + 24 * b, 0, 0).move("hips", 0, 1.5F * a - 6 * b, 0);
+			p.turn("au_r", 158 * a + 74 * b, 0, -8 * a).turn("al_r", 26 * a + 4 * b, 0, 0).turn("au_l", 146 * a + 66 * b, 0, 8 * a).turn("al_l", 20 * a, 0, 0);
+			for (String n : new String[] {"r", "l"}) {
+				p.turn("lu_" + n, 40 * b, 0, 0).turn("ll_" + n, -46 * b, 0, 0);
+			}
+		}
+		p.turn("au_l", 24 * guard, -26 * guard, 0).turn("al_l", 30 * guard, 0, 6 * guard);
+	}
+
+	public static void colossus(Rig.Pose p, State s) {
+		float breath = sin(s.age * 0.05F), t = s.at;
+		stomp(p, s.step * 0.27F, s.pace, 24, 4);
+		p.turn("torso", breath, 0, 0).turn("head", -s.pitch * 0.4F - breath, -s.look * 0.6F, 0).turn("au_r", 2, 0, 4 + breath).turn("au_l", 4, 0, -5 - breath).turn("al_r", 12, 0, 0).turn("al_l", 14, 0, 0);
+		float out = s.phase == 2 ? 1 : 0;
+		switch (s.action) {
+			case Colossus.PUNCH -> {
+				float a = windup(t, Colossus.PUNCH_HIT), b = blow(t, Colossus.PUNCH_HIT, 48);
+				p.turn("torso", 12 * a - 34 * b, -34 * a + 30 * b, 0).turn("head", -6 * a + 20 * b, 22 * a - 20 * b, 0).move("hips", 0, 2 * a - 12 * b, 6 * a - 12 * b);
+				p.turn("au_r", 150 * a + 78 * b, 0, 14 * a).turn("al_r", 60 * a - 8 * b, 0, 0).turn("au_l", -20 * a - 34 * b, 0, -14 * b);
+				p.turn("lu_l", 14 * a + 44 * b, 0, 0).turn("ll_l", -10 * a - 40 * b, 0, 0).turn("lu_r", -8 * a - 16 * b, 0, 0).turn("ll_r", -26 * b, 0, 0);
+			}
+			case Colossus.CLAW -> {
+				float a = windup(t, Colossus.CLAW_HIT), b = blow(t, Colossus.CLAW_HIT, 40);
+				p.turn("torso", -6 * a - 14 * b, 48 * a - 62 * b, 0).turn("hips", 0, 14 * a - 16 * b, 0).move("hips", 0, -4 * a - 7 * b, 0);
+				p.turn("au_l", 48 * a + 70 * b, 0, -64 * a - 18 * b).turn("al_l", 34 * a + 6 * b, 0, 0).turn("au_r", -18 * b, 0, 12 * b);
+				p.turn("lu_r", 16 * a - 12 * b, 0, 0).turn("lu_l", -10 * a + 22 * b, 0, 0).turn("ll_l", -20 * b, 0, 0);
+			}
+			case Colossus.STOMP -> {
+				float a = windup(t, Colossus.STOMP_HIT), b = blow(t, Colossus.STOMP_HIT, 58);
+				p.turn("lu_r", 84 * a + 6 * b, 0, 0).turn("ll_r", -78 * a - 8 * b, 0, 0).turn("torso", 14 * a - 26 * b, 0, -7 * a).turn("hips", 0, 0, -5 * a).move("hips", -5 * a, 2 * a - 9 * b, 0);
+				p.turn("au_r", 40 * a - 26 * b, 0, 42 * a + 22 * b).turn("au_l", 40 * a - 26 * b, 0, -42 * a - 22 * b).turn("ll_l", -14 * b, 0, 0).turn("lu_l", 12 * b, 0, 0);
+			}
+			case Colossus.SIGNAL -> {
+				// 신호등이 박힌 팔을 높이 들어 보인다
+				float a = ease(t, 0, 24) * (1 - ease(t, Colossus.RED_END, Colossus.RED_END + 13));
+				p.turn("au_r", 34 * a, 0, 118 * a).turn("al_r", 4 * a, 0, 26 * a).turn("torso", 6 * a, 0, -7 * a).turn("head", 6 * a, -14 * a, 0).turn("au_l", 0, 0, -16 * a);
+			}
+			case Colossus.SPIKES -> {
+				float a = windup(t, Colossus.SPIKES_HIT), b = blow(t, Colossus.SPIKES_HIT, 62);
+				p.turn("torso", 18 * a - 52 * b, 20 * a, 0).turn("head", -8 * a + 30 * b, 0, 0).move("hips", 0, 3 * a - 22 * b, 4 * a);
+				p.turn("au_l", 152 * a + 62 * b, 0, -10 * a).turn("al_l", 24 * a - 10 * b, 0, 0).turn("au_r", -24 * a + 40 * b, 0, 10 * a);
+				for (String n : new String[] {"r", "l"}) {
+					p.turn("lu_" + n, 58 * b, 0, 0).turn("ll_" + n, -74 * b, 0, 0).turn("lf_" + n, 16 * b, 0, 0);
+				}
+			}
+			case Colossus.BREAK -> {
+				float a = ease(t, 0, 24) * (1 - ease(t, 28, 31)), b = ease(t, 28, 31) * (1 - ease(t, 44, Colossus.BREAK_END));
+				float shake = sin(t * 2.7F) * a * 1.4F;
+				// 웅크려 떨다가 가슴을 열어젖힌다
+				p.turn("torso", -36 * a + 24 * b, shake, 0).turn("head", -24 * a + 30 * b, 0, shake).move("hips", shake, -9 * a - 2 * b, 0);
+				p.turn("au_r", 70 * a - 30 * b, 0, -14 * a + 66 * b).turn("al_r", 70 * a + 10 * b, 0, 0).turn("au_l", 70 * a - 30 * b, 0, 14 * a - 66 * b).turn("al_l", 66 * a + 10 * b, 0, 0);
+				for (String n : new String[] {"r", "l"}) {
+					p.turn("lu_" + n, 28 * a, 0, 0).turn("ll_" + n, -36 * a, 0, 0);
+				}
+				out = t < 28 ? 0 : 1 + 1.5F * b;
+			}
+			default -> { }
+		}
+		if (out > 0) {
+			p.turn("plate_r", 0, 38 * out, 0).move("plate_r", 9 * out, 0, -3 * out).turn("plate_l", 0, -38 * out, 0).move("plate_l", -9 * out, 0, -3 * out);
+			p.turn("mask_r", 0, 12 * out, 0).move("mask_r", 2.5F * out, 0, -out).turn("mask_l", 0, -12 * out, 0).move("mask_l", -2.5F * out, 0, -out);
+			float[] dx = {1, -0.6F, -1, 0.6F, 1, -1, 1, -1, 1, -1};
+			for (int i = 0; i < 10; i++) {
+				float f = sin(s.age * 0.07F + i * 1.7F);
+				p.move("shard" + i, dx[i] * (9 + f * 2) * out, f * 3 * out, -5 * out).turn("shard" + i, 16 * f * out, (18 + 10 * f) * dx[i] * out, 0);
+			}
+		}
+	}
+
+	private Motions() {
+	}
+}

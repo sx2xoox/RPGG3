@@ -54,6 +54,14 @@ final class Draw {
 		}
 	}
 
+	/** 화면 전체를 덮는다. */
+	void cover(Identifier tex, int color) {
+		int w = Math.round(W * k + ox), h = Math.round(H * k + oy);
+		enter(0, 0);
+		g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0F, 0F, w, h, w, h, w, h, color);
+		g.pose().popMatrix();
+	}
+
 	void line(float x0, float y0, float x1, float y1, float width, int color) {
 		float a = sx(x0), b = sy(y0), dx = (x1 - x0) * k, dy = (y1 - y0) * k;
 		enter(a, b);

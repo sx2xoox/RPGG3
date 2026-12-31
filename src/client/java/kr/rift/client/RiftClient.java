@@ -5,22 +5,39 @@ import kr.rift.client.fx.Effects;
 import kr.rift.client.hud.Hud;
 import kr.rift.client.render.CableRenderer;
 import kr.rift.client.render.TargetRenderer;
+import kr.rift.client.mob.Motions;
+import kr.rift.client.mob.RiftMobRenderer;
 import kr.rift.combat.TrainingTarget;
+import kr.rift.mob.RiftMob;
+import kr.rift.mob.RiftMobs;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.core.WritableRegistry;
+import net.minecraft.world.entity.EntityType;
 
 public final class RiftClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		BlockEntityRenderers.register((WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, RiftBlocks.POLE, CableRenderer::new);
 		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, TrainingTarget.TYPE, TargetRenderer::new);
+		mob(RiftMobs.HOUND, "hound", Motions::hound, 0.8F, false);
+		mob(RiftMobs.SENTINEL, "sentinel", Motions::sentinel, 0.6F, false);
+		mob(RiftMobs.BULWARK, "bulwark", Motions::bulwark, 1.2F, false);
+		mob(RiftMobs.COLOSSUS, "colossus", Motions::colossus, 2.6F, true);
 		Keys.register();
 		Effects.register();
 		Hud.register();
+		// 바닐라의 화면 테두리 그늘은 쓰지 않는다. 피격 표시는 HUD 가 직접 그린다
+		HudElementRegistry.removeElement(VanillaHudElements.MISC_OVERLAYS);
+	}
+
+	private static <T extends RiftMob> void mob(EntityType<T> type, String name, RiftMobRenderer.Motion motion, float shadow, boolean phases) {
+		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, type, ctx -> new RiftMobRenderer<>(ctx, name, motion, shadow, phases));
 	}
 }
