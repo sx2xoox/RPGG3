@@ -245,6 +245,23 @@ final class Mobs {
 				});
 				look(ctx, -1);
 				Shots.snapNow(ctx, "boss_signal");
+				// 길이 막혀 다가오지 못하면 뛰어서 덮친다
+				heal(game);
+				server.runCommand("tp @p 30 65 0.5 90 -10");
+				server.runOnServer(s -> {
+					var b = mobs(s.getPlayerList().getPlayers().getFirst()).getFirst();
+					b.snapTo(0.5, 65, 0.5, -90, 0);
+					b.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+				});
+				until(ctx, game, "멀리서 버티면 뛰어온다", 400, p -> {
+					p.setHealth(20);
+					return doing(p, Colossus.STOMP, 21) && mobs(p).getFirst().getY() > 66;
+				});
+				Shots.snapNow(ctx, "boss_leap");
+				until(ctx, game, "가까이 내려선다", 60, p -> {
+					p.setHealth(20);
+					return mobs(p).getFirst().onGround() && mobs(p).getFirst().distanceTo(p) < 14;
+				});
 				server.runOnServer(s -> {
 					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
 					mobs(p).getFirst().hurtServer(p.level(), p.damageSources().genericKill(), 1000);
