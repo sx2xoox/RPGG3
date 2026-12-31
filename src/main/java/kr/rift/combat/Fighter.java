@@ -12,6 +12,9 @@ public final class Fighter {
 	public static final float RIFLE = 26, BLADE = 74, STRIKE = 40, SHOCK = 120, BURST_PER_POINT = 3.2F;
 	public static final float HOT_BONUS = 1.25F, WARD_TAKEN = 0.4F, BLADE_MANA = 8, DRONE_MANA = 25, PULL_MANA = 18;
 
+	public static final int GUARD_TIME = 8;
+	public static final float PARRY_GAIN = 15;
+
 	public float mana = MAX_MANA, overload;
 	public int mag = MAG, reserve = RESERVE, reload, ward, dodge;
 	public final int[] cooldown = new int[Skill.values().length];
@@ -19,6 +22,8 @@ public final class Fighter {
 	public Stats stats = Stats.NONE;
 	/** 연속 명중 수(전깃줄). */
 	public int streak;
+	/** 결계를 막 켠 순간. 이때 맞으면 피해 없이 받아친다. */
+	public int guard;
 	private int fireWait, bladeWait, droneWait, pullWait, breakerWait, sinceGain;
 
 	public void tick() {
@@ -36,6 +41,7 @@ public final class Fighter {
 		breakerWait = Math.max(0, breakerWait - 1);
 		ward = Math.max(0, ward - 1);
 		dodge = Math.max(0, dodge - 1);
+		guard = Math.max(0, guard - 1);
 		if (reload > 0 && --reload == 0) {
 			int n = Math.clamp(stats.mag() - mag, 0, reserve);
 			mag += n;
@@ -88,7 +94,10 @@ public final class Fighter {
 		cooldown[s.ordinal()] = stats.cooldown(s.cooldown);
 		switch (s) {
 			case DASH -> dodge = DODGE_TIME;
-			case WARD -> ward = stats.ward();
+			case WARD -> {
+				ward = stats.ward();
+				guard = GUARD_TIME;
+			}
 			case SHOCK -> gain(12);
 			case MELEE -> reload = 0;       // 근접으로 장전을 끊는다
 			default -> { }
@@ -124,6 +133,17 @@ public final class Fighter {
 			return 0;       // 질주 초반은 공격을 흘린다
 		}
 		return amount * stats.taken() * (ward > 0 ? WARD_TAKEN : 1);
+	}
+
+	/** 때맞춰 막았으면 결계에 쓴 마나 절반을 돌려받는다. 한 번 막으면 끝난다. */
+	public boolean parry() {
+		if (guard == 0) {
+			return false;
+		}
+		guard = 0;
+		mana = Math.min(stats.maxMana(), mana + Skill.WARD.mana / 2F);
+		gain(PARRY_GAIN);
+		return true;
 	}
 
 	/** 드론을 새로 띄운다. */

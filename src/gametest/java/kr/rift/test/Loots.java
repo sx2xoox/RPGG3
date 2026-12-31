@@ -85,6 +85,8 @@ final class Loots {
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.waitTicks(20);
 		Mobs.until(ctx, game, "죽어도 장비와 무기가 남는다", 40, p -> p.isAlive() && Armory.of(p).worn.size() >= 1 && Armory.of(p).bag.size() == 3 && !p.getInventory().getItem(0).isEmpty());
+		server.runOnServer(s -> LootDrop.toss(s.overworld(), new Vec3(0, 65, 0.5), Vec3.ZERO, me(s), Loot.roll(700, Slot.CORE, 1, Grade.EPIC, new Random(7))));
+		ctx.waitTicks(3);
 		saved = server.computeOnServer(s -> text(me(s)));
 	}
 
@@ -97,9 +99,9 @@ final class Loots {
 
 	/** 월드를 닫았다 다시 연 뒤. */
 	static void reopened(ClientGameTestContext ctx, TestSingleplayerContext game) {
-		Mobs.until(ctx, game, "다시 접속해도 장비가 그대로다", 40, p -> text(p).equals(saved) && Combat.fighter(p).stats.has(Unique.BREAKER));
+		Mobs.until(ctx, game, "다시 접속해도 장비가 그대로다", 40, p -> text(p).startsWith(saved.substring(0, saved.indexOf("] "))) && Armory.of(p).bag.size() == 4 && Armory.of(p).bag.stream().anyMatch(g -> g.slot() == Slot.CORE && g.grade() == Grade.EPIC) && Combat.fighter(p).stats.has(Unique.BREAKER));
 		ctx.waitTicks(5);
-		Shots.check(ctx, "화면에도 돌아왔다", () -> ClientState.kit.bag.size() == 3);
+		Shots.check(ctx, "화면에도 돌아왔다", () -> ClientState.kit.bag.size() == 4);
 	}
 
 	/** 드론과 건틀릿, 나머지 고유 효과. */
@@ -152,6 +154,20 @@ final class Loots {
 		Shots.snapNow(ctx, "arms_pull");
 		Mobs.until(ctx, game, "건틀릿이 끌어모은다", 12, p -> spread(p) < wide * 0.75);
 		Mobs.until(ctx, game, "끌려온 적이 다친다", 1, p -> Mobs.mobs(p).stream().allMatch(m -> m.getHealth() < m.getMaxHealth()));
+		ctx.waitTicks(4);
+		server.runOnServer(s -> Combat.fighter(me(s)).cooldown[kr.rift.combat.Skill.WARD.ordinal()] = 0);
+		in.pressKey(InputConstants.KEY_E);
+		Mobs.until(ctx, game, "결계를 켜면 왼손에 방패가 펴진다", 6, p -> !p.getOffhandItem().isEmpty());
+		ctx.waitTicks(9);
+		Shots.snapNow(ctx, "arms_ward");
+		server.runOnServer(s -> {
+			Combat.fighter(me(s)).guard = 5;
+			Combat.parry(me(s), Mobs.mobs(me(s)).getFirst());
+		});
+		ctx.waitTicks(2);
+		Shots.snapNow(ctx, "arms_parry");
+		Mobs.until(ctx, game, "결계가 꺼지면 방패를 접는다", 160, p -> p.getOffhandItem().isEmpty());
+		Shots.check(ctx, "소리가 났다", () -> kr.rift.client.fx.Sounds.PLAYED.keySet().containsAll(List.of("drone", "blade", "pull", "ward", "parry")));
 		wear(game, Slot.VEST, Unique.BARBED);
 		server.runOnServer(s -> Combat.fighter(me(s)).ward = 60);
 		float before = server.computeOnServer(s -> Mobs.mobs(me(s)).getFirst().getHealth());

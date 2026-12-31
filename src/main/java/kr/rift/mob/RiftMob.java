@@ -124,6 +124,9 @@ public abstract class RiftMob extends Monster {
 	}
 
 	protected void strike(ServerLevel level, LivingEntity e, float amount, double push, double lift) {
+		if (Combat.parry(e, this)) {
+			return;
+		}
 		DamageSource src = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(STRIKE_DAMAGE), this);
 		if (e.hurtServer(level, src, amount * Gear.growth(stage) / Combat.HP_SCALE)) {
 			Combat.struck(e, this);

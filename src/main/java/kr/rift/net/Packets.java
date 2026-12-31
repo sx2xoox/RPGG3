@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Packets {
 	public static final int FIRE = 0, RELOAD = 1, SKILL = 2;     // SKILL + 스킬 번호
 	public static final int FX_SHOT = 0, FX_BLADE = 1, FX_SHOCK = 2, FX_BURST = 3, FX_WARD = 4, FX_DASH = 5,
-		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14;
+		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14, FX_PARRY = 15;
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {

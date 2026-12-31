@@ -45,7 +45,7 @@ public final class Armory {
 		Codec.INT.fieldOf("stage").forGetter(l -> l.stage),
 		Codec.INT.fieldOf("dry").forGetter(l -> l.dry),
 		Codec.INT.fieldOf("next_id").forGetter(l -> l.nextId)).apply(i, Loadout::new));
-	private static final AttachmentType<Loadout> KIT = AttachmentRegistry.create(Rift.id("loadout"), b -> b.persistent(LOADOUT).copyOnDeath().initializer(Loadout::new));
+	static final AttachmentType<Loadout> KIT = AttachmentRegistry.create(Rift.id("loadout"), b -> b.persistent(LOADOUT).copyOnDeath().initializer(Loadout::new));
 
 	/** 이름으로 저장해, 나중에 순서가 바뀌거나 새로 끼워 넣어도 옛 저장이 깨지지 않게 한다. */
 	private static <E extends Enum<E>> Codec<E> named(E[] all) {
@@ -57,6 +57,12 @@ public final class Armory {
 		LootDrop.register();
 		ServerPlayNetworking.registerGlobalReceiver(Packets.GearAct.TYPE, (p, ctx) -> act(ctx.player(), p.op(), p.id()));
 		ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> refresh(h.player));
+		ServerPlayerEvents.LEAVE.register(p -> {
+			// 아직 못 주운 전리품은 가방에 넣고 나간다
+			for (ServerLevel level : p.level().getServer().getAllLevels()) {
+				level.getEntities(LootDrop.TYPE, d -> d.isFor(p)).forEach(d -> d.pocket(p));
+			}
+		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> {
 			refresh(now);
 			now.setHealth(now.getMaxHealth());

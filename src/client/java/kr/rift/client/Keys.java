@@ -3,6 +3,7 @@ package kr.rift.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import kr.rift.Rift;
+import kr.rift.client.fx.Sounds;
 import kr.rift.client.hud.Finds;
 import kr.rift.combat.Skill;
 import kr.rift.gear.Armory;
@@ -84,6 +85,7 @@ public final class Keys {
 			Gear g = Finds.offer();
 			if (g != null && ClientPlayNetworking.canSend(Packets.GearAct.TYPE)) {
 				ClientPlayNetworking.send(new Packets.GearAct(Armory.EQUIP, g.id()));
+				Sounds.own("equip");
 			}
 		}
 		for (KeyMapping v : List.of(mc.options.keyDrop, mc.options.keyInventory, mc.options.keySwapOffhand, mc.options.keySaveHotbarActivator)) {

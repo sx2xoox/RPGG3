@@ -104,15 +104,15 @@ def drone():
 def ward():
     m = W()
     for i in range(8):
-        R = rz(i * 45); m.at(R, (8, 8, 8)); diag = i % 2
-        m.b(-4.4, 5, -.9, 4.4, 10.6, .9, D if diag else K); m.b(-3.6 if diag else -2.8, 9.2, -1.2, 3.6 if diag else 2.8, 11, 1.2, A if diag else K); m.b(-.5, 3.4, -1.15, .5, 8.6, -.85, G, emit=14)
+        R = rz(i * 45); m.at(R, (8, 8, 8)); diag = i % 2; h = .9 if diag else .78        # 맞물린 판끼리 면이 겹쳐 깜빡이지 않게 두께를 달리한다
+        m.b(-4.4, 5, -h, 4.4, 10.6, h, D if diag else K); m.b(-3.6 if diag else -2.8, 9.2, -h - .3, 3.6 if diag else 2.8, 11, h + .3, A if diag else K); m.b(-.5, 3.4, -1.15, .5, 8.6, -.85, G, emit=14)
         if diag: m.b(-1, 7.4, -1.4, 1, 9, 1.4, C)
         else: m.b(-2.2, 6, -.5, 2.2, 9.4, .5, 'w_ward', emit=12)
         m.at()
     for i in range(2):
         for p, q in ((3.4, 1.41), (1.41, 3.4)): m.b(8 - p, 8 - q, 6.2 - i * .01, 8 + p, 8 + q, 9.8, A, R=rz(45 * i), o=(8, 8, 8))
     m.b(6.2, 6.2, 5.9, 9.8, 9.8, 6.3, G, emit=15); m.b(7, 4, 9.6, 9, 12, 11.4, K)
-    m.display = view((-1, 3, -1), (0, 8, 0), .6, (0, 3, 1), (0, 0, 0), .8, (0, 200, 0), .7); out('ward_shield', '결계 방패', m)
+    m.display = view((-3.4, 2.6, -2.2), (6, 26, 0), .3, (0, 3, 1), (0, 0, 0), .8, (0, 200, 0), .7); out('ward_shield', '결계 방패', m)
 
 
 def gauntlet():

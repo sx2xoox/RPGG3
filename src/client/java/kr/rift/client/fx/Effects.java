@@ -60,13 +60,21 @@ public final class Effects {
 			ClientState.kit(p.loadout(), first[0]);
 			first[0] = false;
 		});
-		ClientPlayNetworking.registerGlobalReceiver(Packets.Got.TYPE, (p, ctx) -> Finds.got(p));
-		ClientPlayNetworking.registerGlobalReceiver(Packets.Fx.TYPE, (p, ctx) -> play(ctx.client(), p));
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Got.TYPE, (p, ctx) -> {
+			Finds.got(p);
+			Sounds.own("pickup");
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Fx.TYPE, (p, ctx) -> {
+			play(ctx.client(), p);
+			Sounds.fx(p, ctx.player() != null && p.owner() == ctx.player().getId());
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (mc.level == null) {
 				LIVE.clear();
+				Sounds.clear();
 			} else if (!mc.isPaused()) {
 				LIVE.removeIf(p -> ++p.age >= p.life);
+				Sounds.tick(mc);
 			}
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(Effects::draw);
@@ -158,6 +166,14 @@ public final class Effects {
 					}
 				}
 			}
+			case Packets.FX_PARRY -> {
+				// 눈앞에서 튕겨 나가는 방패 고리
+				add(Shape.RING, to, to, 0.25, 1.5, WHITE, 6);
+				add(Shape.RING, to.add(dir.scale(0.12)), to, 0.15, 1.05, CYAN, 9);
+				add(Shape.GLOW, to, to, 0.9, 0.2, CYAN, 5);
+				sparks(to, dir.scale(-1), 16, 1.3, CYAN);
+				shake(mc, from, 3, 1);
+			}
 			case Packets.FX_DASH -> {
 				for (int i = 0; i < 7; i++) {
 					Vec3 o = right.scale((i - 3) * 0.16).add(0, (RNG.nextDouble() - 0.5) * 1.3, 0);
@@ -229,7 +245,7 @@ public final class Effects {
 			case Packets.FX_PULL -> {
 				// 바깥에서 안으로 모이는 고리와 줄기
 				add(Shape.RING, to, to, 5.2, 0.4, VIOLET, 8);
-				add(Shape.RING, to, to, 3.4, 0.2, WHITE, 6);
+				add(Shape.RING, to.subtract(dir.scale(0.12)), to, 3.4, 0.2, WHITE, 6);
 				add(Shape.GLOW, to, to, 0.5, 1.9, VIOLET, 9);
 				for (int i = 0; i < 22; i++) {
 					Vec3 o = new Vec3(RNG.nextGaussian(), RNG.nextGaussian() * 0.7, RNG.nextGaussian()).normalize();

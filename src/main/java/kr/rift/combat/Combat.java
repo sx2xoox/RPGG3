@@ -107,6 +107,11 @@ public final class Combat {
 		if (s.fighter.trip(p.getHealth() / p.getMaxHealth())) {
 			fx(p, Packets.FX_WARD, p.position(), p.position(), 0);
 		}
+		// 결계가 켜진 동안 왼손에 방패를 편다
+		ItemStack off = p.getOffhandItem();
+		if (s.fighter.ward > 0 ? off.isEmpty() : off.is(RiftItems.get("ward_shield"))) {
+			p.setItemInHand(InteractionHand.OFF_HAND, s.fighter.ward > 0 ? new ItemStack(RiftItems.get("ward_shield")) : ItemStack.EMPTY);
+		}
 		// 드론을 날린 동안에는 손에 들고 있지 않다
 		ItemStack held = p.getInventory().getItem(RiftItems.WEAPONS.indexOf("tactical_drone"));
 		boolean out = s.drone != null && !s.drone.isRemoved();
@@ -325,6 +330,18 @@ public final class Combat {
 		}
 		p.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		fx(p, Packets.FX_PULL, eye, c, kill ? -in.size() : in.size());
+	}
+
+	/** 결계를 켠 직후에 맞으면 방패로 받아치고, 가벼운 적은 밀려난다. */
+	public static boolean parry(LivingEntity e, RiftMob by) {
+		if (!(e instanceof ServerPlayer p) || !fighter(p).parry()) {
+			return false;
+		}
+		Vec3 to = by.getBoundingBox().getCenter().subtract(p.getEyePosition());
+		push(p, by, 0.8);
+		fx(p, Packets.FX_PARRY, p.getEyePosition(), p.getEyePosition().add(to.normalize().scale(1.4)), 0);
+		struck(e, by);
+		return true;
 	}
 
 	/** 몬스터가 사람을 때린 직후. */

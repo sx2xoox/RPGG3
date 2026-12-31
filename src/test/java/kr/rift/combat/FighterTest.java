@@ -68,6 +68,21 @@ class FighterTest {
 	}
 
 	@Test
+	void parryWorksOnceAndOnlyRightAfterTheWard() {
+		Fighter f = new Fighter();
+		assertFalse(f.parry());
+		f.use(Skill.WARD);
+		float spent = f.mana;
+		assertTrue(f.parry());
+		assertEquals(spent + Skill.WARD.mana / 2F, f.mana, 1e-4);
+		assertFalse(f.parry());
+		run(f, Skill.WARD.cooldown);
+		f.use(Skill.WARD);
+		run(f, Fighter.GUARD_TIME);
+		assertFalse(f.parry());
+	}
+
+	@Test
 	void dashDodgesBriefly() {
 		Fighter f = new Fighter();
 		f.use(Skill.DASH);

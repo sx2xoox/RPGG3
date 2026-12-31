@@ -1,0 +1,71 @@
+"""소리 묶음. 파일은 마인크래프트 원본 소리를 겹치고 높낮이를 바꿔 쓴다.
+한 소리는 여러 겹이고, 겹마다 'name', 'name.2x', 'name.3x' 으로 저장된다. client/fx/Sounds.java 가 있는 만큼 함께 튼다."""
+import glob, json, os
+from kit import *
+
+# 겹: (파일, 크기, 높낮이). 파일 끝 '#n' 은 1..n 번 가운데 하나를 고른다
+S = {
+    'shot': [('mob/breeze/wind_burst#3', .35, 1.7), ('item/crossbow/shoot#3', .55, 1.5), ('random/explode#4', .16, 2)],
+    'shot_hot': [('mob/breeze/wind_burst#3', .45, 1.35), ('item/crossbow/shoot#3', .55, 1.2), ('random/explode#4', .26, 1.7)],
+    'dry': [('random/click', .4, 1.8)],
+    'reload': [('item/crossbow/loading_start', .7, 1.3)],
+    'reload_end': [('item/crossbow/loading_end', .8, 1.25), ('tile/piston/in', .16, 2)],
+    'hit': [('item/trident/pierce#3', .35, 1.5)],
+    'crit': [('item/trident/pierce#3', .45, 1.2), ('block/amethyst_cluster/break#4', .6, 1.5)],
+    'weak': [('block/amethyst_cluster/break#4', .8, 1.1), ('item/trident/pierce#3', .3, 1.7)],
+    'blocked': [('item/shield/block#5', .45, 1.4)],
+    'kill': [('random/successful_hit', .35, .8), ('block/amethyst/place#4', .6, .7)],
+    'blade': [('item/spear/attack#3', .7, 1.15), ('item/trident/throw#2', .3, 1.5)],
+    'blade_hit': [('item/spear/hit#3', .7, .95)],
+    'shock': [('item/trident/thunder#2', .3, 1.7), ('block/conduit/attack#3', .8, 1.4)],
+    'burst': [('random/explode#4', .7, .8), ('entity/wind_charge/wind_burst#3', .7, .6), ('item/mace/smash_ground_heavy', .6, .9)],
+    'ward': [('block/beacon/activate', .5, 1.7), ('item/armor/equip_netherite#4', .7, 1.2)],
+    'parry': [('item/shield/block#5', .9, .85), ('block/amethyst_cluster/break#4', .9, .8), ('mob/breeze/deflect#3', .6, 1.2)],
+    'dash': [('mob/breeze/jump#2', .4, 1.5), ('item/spear/lunge#3', .5, 1.3)],
+    'drone_up': [('block/beacon/activate', .35, 2)],
+    'drone': [('item/crossbow/shoot#3', .26, 1.95), ('block/conduit/short#9', .3, 1.8)],
+    'pull': [('mob/breeze/inhale#2', .7, .8), ('block/respawn_anchor/deplete#2', .5, .7), ('item/mace/smash_air#3', .5, .7)],
+    'struck': [('item/mace/smash_air#3', .5, .9), ('item/armor/equip_iron#6', .5, .7)],
+    # 몬스터: 예고 동작마다 다른 소리로 귀로도 피할 수 있게
+    'mob.hound.1': [('mob/ravager/idle#8', .5, 1.6), ('block/amethyst/resonate#4', .4, 1.3)],
+    'mob.hound.2': [('mob/ravager/bite#3', .8, 1.4)],
+    'mob.sentinel.1': [('block/respawn_anchor/charge#3', .7, 1.3), ('block/copper_bulb/toggle', .8, .7)],
+    'mob.sentinel.lock': [('block/copper_bulb/toggle', 1, 1.8)],
+    'mob.bulwark.4': [('mob/ravager/idle#8', .8, .6), ('block/heavy_core/step#4', .8, .6)],
+    'mob.bulwark.5': [('mob/ravager/roar#4', .6, .7)],
+    'mob.colossus.4': [('mob/warden/agitated_#6', .8, .8), ('block/chain/break#4', .8, .5)],
+    'mob.colossus.5': [('block/chain/break#4', 1, .5), ('mob/warden/agitated_#6', .6, 1.1)],
+    'mob.colossus.6': [('mob/warden/roar_#5', .6, .8)],
+    'mob.colossus.7': [('block/copper_bulb/toggle', 1, .8), ('block/beacon/activate', .7, .7)],
+    'mob.colossus.amber': [('block/copper_bulb/toggle', 1, 1.1), ('block/beacon/deactivate', .8, .8)],
+    'mob.colossus.8': [('block/respawn_anchor/charge#3', .9, .6), ('block/amethyst/resonate#4', 1, .6)],
+    'mob.colossus.9': [('mob/warden/roar_#5', 1, .6), ('random/explode#4', .6, .6)],
+    'ray': [('mob/warden/sonic_boom#4', .45, 1.6), ('item/trident/thunder#2', .3, 1.6)],
+    'slam': [('item/mace/smash_ground_heavy', .9, .7), ('random/explode#4', .4, .6)],
+    'spike': [('block/amethyst_cluster/place#4', .9, .6), ('block/deepslate/break#4', .9, .6)],
+    'shatter': [('block/amethyst_cluster/break#4', 1, .7), ('random/glass#3', .5, .8), ('block/amethyst/break#4', .9, .6)],
+    'bolt': [('item/trident/thunder#2', .6, 1.2)],
+    # 전리품: 등급이 오를수록 울림이 길어진다
+    'drop.0': [('block/amethyst/step#14', .5, .8)],
+    'drop.1': [('block/amethyst/place#4', .6, 1)],
+    'drop.2': [('block/amethyst/place#4', .7, 1.2), ('block/amethyst/shimmer', .5, 1.2)],
+    'drop.3': [('block/amethyst/resonate#4', .9, .9), ('block/amethyst/shimmer', .6, 1.4)],
+    'drop.4': [('block/amethyst/resonate#4', 1, .7), ('block/beacon/power#3', .6, 1.4), ('block/amethyst/shimmer', .8, 1)],
+    'pickup': [('item/armor/equip_chain#6', .6, 1.3), ('random/pop', .2, .8)],
+    'equip': [('item/armor/equip_netherite#4', .9, 1), ('item/crossbow/loading_end', .5, .9)],
+}
+FAR = {'shot', 'shot_hot', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
+
+
+def make():
+    have = None
+    idx = glob.glob(os.path.expanduser('~/.gradle/caches/fabric-loom/assets/indexes/*.json'))
+    if idx: have = {k[len('minecraft/sounds/'):-4] for k in json.load(open(idx[0]))['objects'] if k.startswith('minecraft/sounds/')}
+    out = {}
+    for name, layers in S.items():
+        for i, (f, vol, pitch) in enumerate(layers):
+            base, _, n = f.partition('#')
+            files = [f'{base}{k}' for k in range(1, int(n) + 1)] if n else [base]
+            if have: files = [x for x in files if x in have] or ERR.append(f'없는 소리 {f}') or []
+            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith('mob.colossus') else {})} for x in files]}
+    save_json(f'{ASSETS}/sounds.json', out)

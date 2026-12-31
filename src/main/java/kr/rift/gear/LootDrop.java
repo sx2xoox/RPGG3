@@ -57,6 +57,16 @@ public final class LootDrop extends Entity {
 		level.addFreshEntity(d);
 	}
 
+	boolean isFor(ServerPlayer p) {
+		return p.getUUID().equals(owner);
+	}
+
+	void pocket(ServerPlayer p) {
+		discard();
+		Armory.of(p).add(gear);
+		p.setAttached(Armory.KIT, Armory.of(p));
+	}
+
 	public Grade grade() {
 		return Grade.values()[entityData.get(GRADE)];
 	}
