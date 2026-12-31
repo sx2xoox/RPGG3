@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "rift",
+  "version": "${version}",
+  "name": "RIFT",
+  "description": "현대 도시와 이세계가 겹친 오픈월드 RPG",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["kr.rift.Rift"],
+    "client": ["kr.rift.client.RiftClient"]
+  },
+  "depends": { "fabricloader": ">=0.20.0", "minecraft": "~26.4", "java": ">=25", "fabric-api": "*" }
+}

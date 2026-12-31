@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/mark_cross"},"facing=east":{"model":"rift:block/mark_cross","y":90},"facing=south":{"model":"rift:block/mark_cross","y":180},"facing=west":{"model":"rift:block/mark_cross","y":270}}}

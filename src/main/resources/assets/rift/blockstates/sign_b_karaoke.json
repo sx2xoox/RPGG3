@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/sign_b_karaoke"},"facing=east":{"model":"rift:block/sign_b_karaoke","y":90},"facing=south":{"model":"rift:block/sign_b_karaoke","y":180},"facing=west":{"model":"rift:block/sign_b_karaoke","y":270}}}

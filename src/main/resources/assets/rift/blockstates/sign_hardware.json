@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/sign_hardware"},"facing=east":{"model":"rift:block/sign_hardware","y":90},"facing=south":{"model":"rift:block/sign_hardware","y":180},"facing=west":{"model":"rift:block/sign_hardware","y":270}}}

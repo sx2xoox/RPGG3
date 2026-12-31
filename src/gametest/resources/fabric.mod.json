@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"rift-test","version":"1.0.0","name":"RIFT 화면 확인","environment":"*","entrypoints":{"fabric-client-gametest":["kr.rift.test.Shots"]},"mixins":["rift-test.mixins.json"],"depends":{"rift":"*"}}

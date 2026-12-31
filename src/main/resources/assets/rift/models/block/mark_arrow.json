@@ -1,0 +1,1 @@
+{"textures":{"particle":"rift:block/asphalt","mk_arrow":"rift:block/mk_arrow"},"elements":[{"from":[0.0,-1.95,-16.0],"to":[16.0,-1.95,32.0],"faces":{"up":{"texture":"#mk_arrow","uv":[0,0,16,16]}}}],"ambientocclusion":false}

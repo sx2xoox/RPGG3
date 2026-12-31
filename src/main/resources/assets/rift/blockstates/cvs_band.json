@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/cvs_band"},"facing=east":{"model":"rift:block/cvs_band","y":90},"facing=south":{"model":"rift:block/cvs_band","y":180},"facing=west":{"model":"rift:block/cvs_band","y":270}}}

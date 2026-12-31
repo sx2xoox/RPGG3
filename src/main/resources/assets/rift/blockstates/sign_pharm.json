@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/sign_pharm"},"facing=east":{"model":"rift:block/sign_pharm","y":90},"facing=south":{"model":"rift:block/sign_pharm","y":180},"facing=west":{"model":"rift:block/sign_pharm","y":270}}}

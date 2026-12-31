@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/bus_stop_roof"},"facing=east":{"model":"rift:block/bus_stop_roof","y":90},"facing=south":{"model":"rift:block/bus_stop_roof","y":180},"facing=west":{"model":"rift:block/bus_stop_roof","y":270}}}

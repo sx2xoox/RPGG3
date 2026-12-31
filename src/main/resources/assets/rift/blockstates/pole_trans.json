@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/pole_trans"},"facing=east":{"model":"rift:block/pole_trans","y":90},"facing=south":{"model":"rift:block/pole_trans","y":180},"facing=west":{"model":"rift:block/pole_trans","y":270}}}

@@ -1,0 +1,1 @@
+{"textures":{"particle":"rift:block/asphalt","mk_manhole":"rift:block/mk_manhole"},"elements":[{"from":[1.0,-1.95,1.0],"to":[15.0,-1.95,15.0],"faces":{"up":{"texture":"#mk_manhole","uv":[0,0,16,16]}}}],"ambientocclusion":false}
