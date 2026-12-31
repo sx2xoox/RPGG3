@@ -19,6 +19,7 @@ import kr.rift.mob.RiftMob;
 import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
 import kr.rift.quest.Contracts;
+import kr.rift.ride.Vehicle;
 import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -55,7 +56,7 @@ public final class Combat {
 	public static final float HP_SCALE = 50;
 	private static final ResourceKey<DamageType> MANA = ResourceKey.create(Registries.DAMAGE_TYPE, Rift.id("mana"));
 	private static final double RANGE = 64;
-	private static final Identifier AWAY = Rift.id("empty");
+	private static final Identifier AWAY = Rift.id("empty"), LAUNCHER = Rift.id("wire_launcher");
 	private static final Map<UUID, Session> SESSIONS = new HashMap<>();
 
 	/** 여진: 잠시 뒤 한 번 더 들어갈 피해. */
@@ -67,6 +68,10 @@ public final class Combat {
 		final List<LivingEntity> targets = new ArrayList<>();
 		final List<Echo> echoes = new ArrayList<>();
 		Drone drone;
+		Wire.Line wire;
+		int wireLeft;
+		/** 와이어로 뜬 뒤 땅에 닿을 때까지 떨어지는 피해를 받지 않는다. */
+		boolean aloft;
 		int goal, goalMax, goalKind;
 	}
 
@@ -113,10 +118,11 @@ public final class Combat {
 		if (s.fighter.ward > 0 ? off.isEmpty() : off.is(RiftItems.get("ward_shield"))) {
 			p.setItemInHand(InteractionHand.OFF_HAND, s.fighter.ward > 0 ? new ItemStack(RiftItems.get("ward_shield")) : ItemStack.EMPTY);
 		}
+		wire(p, s);
 		// 드론을 날린 동안에는 손에 들고 있지 않다
 		ItemStack held = p.getInventory().getItem(RiftItems.WEAPONS.indexOf("tactical_drone"));
 		boolean out = s.drone != null && !s.drone.isRemoved();
-		if (held.is(RiftItems.get("tactical_drone")) && out != AWAY.equals(held.get(DataComponents.ITEM_MODEL))) {
+		if (held.is(RiftItems.get("tactical_drone")) && !(s.wire != null && held == p.getMainHandItem()) && out != AWAY.equals(held.get(DataComponents.ITEM_MODEL))) {
 			if (out) {
 				held.set(DataComponents.ITEM_MODEL, AWAY);
 			} else {
@@ -174,6 +180,26 @@ public final class Combat {
 			return;
 		}
 		Fighter f = fighter(p);
+		if (action == Packets.RELEASE) {
+			unhook(p, session(p));
+			return;
+		}
+		Vehicle ride = Vehicle.driven(p);
+		if (ride != null) {
+			// 운전 중에는 가속만 된다
+			if (action == Packets.SKILL + Skill.DASH.ordinal() && f.use(Skill.DASH)) {
+				ride.boost();
+				fx(p, Packets.FX_DASH, p.position().add(0, 0.6, 0), p.position().add(ride.getForward().scale(4)).add(0, 0.6, 0), 0);
+			}
+			return;
+		}
+		if (p.isPassenger() && (action == Packets.SKILL + Skill.DASH.ordinal() || action == Packets.SKILL + Skill.WIRE.ordinal())) {
+			return;
+		}
+		if (action == Packets.SKILL + Skill.WIRE.ordinal()) {
+			hook(p, f);
+			return;
+		}
 		boolean rifle = p.getMainHandItem().is(RiftItems.get("mana_rifle"));
 		if (action == Packets.FIRE) {
 			if (rifle && f.fire()) {
@@ -268,7 +294,70 @@ public final class Combat {
 				fx(p, Packets.FX_BURST, at, at, kill ? -n : n);
 			}
 			case MELEE -> slash(p, f, f.stats.skill(Fighter.STRIKE), 2.8, false);
+			case WIRE -> { }
 		}
+	}
+
+	/** 와이어를 쏜다. 닿는 데가 없으면 마나를 쓰지 않는다. */
+	private static void hook(ServerPlayer p, Fighter f) {
+		Session s = session(p);
+		if (s.wire != null) {
+			unhook(p, s);
+			return;
+		}
+		if (!f.ready(Skill.WIRE)) {
+			return;
+		}
+		Wire.Line l = Wire.cast(p);
+		Vec3 eye = p.getEyePosition();
+		if (l == null) {
+			f.cooldown[Skill.WIRE.ordinal()] = 8;
+			fx(p, Packets.FX_WIRE, eye, eye.add(p.getLookAngle().scale(Wire.RANGE)), 0);
+			return;
+		}
+		f.use(Skill.WIRE);
+		s.wire = l;
+		s.wireLeft = Wire.TIME + 6;
+		s.aloft = true;
+		fx(p, Packets.FX_WIRE, eye, l.hook(), 1);
+	}
+
+	/** 와이어에 매달려 있는가. */
+	public static boolean wired(ServerPlayer p) {
+		return session(p).wire != null;
+	}
+
+	private static void unhook(ServerPlayer p, Session s) {
+		if (s.wire != null) {
+			s.wire = null;
+			fx(p, Packets.FX_WIRE_END, p.position(), p.position(), 0);
+		}
+	}
+
+	/** 몸을 끌어당기는 것은 화면 쪽에서 하고, 서버는 시간과 거리만 지킨다. */
+	private static void wire(ServerPlayer p, Session s) {
+		if (s.wire != null && (--s.wireLeft <= 0 || !p.isAlive() || p.isPassenger() || p.position().distanceTo(s.wire.hook()) > Wire.RANGE + 12)) {
+			unhook(p, s);
+		}
+		if (s.aloft) {
+			p.resetFallDistance();
+			s.aloft = s.wire != null || !p.onGround() && !p.isInWater() && p.isAlive();
+		}
+		// 쏘는 동안에는 손에 든 무기 대신 팔에 찬 발사기가 보인다
+		for (int i = 0; i < RiftItems.WEAPONS.size(); i++) {
+			ItemStack st = p.getInventory().getItem(i);
+			boolean on = s.wire != null && st == p.getMainHandItem();
+			if (RiftItems.WEAPONS.stream().anyMatch(n -> st.is(RiftItems.get(n))) && on != LAUNCHER.equals(st.get(DataComponents.ITEM_MODEL))) {
+				st.set(DataComponents.ITEM_MODEL, on ? LAUNCHER : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()));
+			}
+		}
+	}
+
+	/** 탈것으로 들이받는다. */
+	public static void ram(ServerPlayer p, LivingEntity e, float amount, Vec3 dir, double power) {
+		int hits = damage(p, e, amount);
+		e.knockback(power, -dir.x, -dir.z, source(p), 0);
+		fx(p, Packets.FX_RAM, e.getBoundingBox().getCenter(), e.getBoundingBox().getCenter().add(dir), hits);
 	}
 
 	/** 앞쪽 부채꼴을 벤다. */

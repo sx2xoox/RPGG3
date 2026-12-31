@@ -151,6 +151,17 @@ final class Draw {
 		g.pose().popMatrix();
 	}
 
+	/** 귀퉁이에 붙이지 않고 창 전체 비율로 놓는 선. */
+	void ray(float x0, float y0, float x1, float y1, float width, int color) {
+		float fx = 1 + ox / (W * k), fy = 1 + oy / (H * k);
+		float a = x0 * k * fx, b = y0 * k * fy, dx = (x1 - x0) * k * fx, dy = (y1 - y0) * k * fy;
+		enter(a, b);
+		g.pose().rotate((float) Math.atan2(dy, dx));
+		g.pose().scale((float) Math.hypot(dx, dy), Math.max(1, width * k));
+		g.fill(0, 0, 1, 1, color);
+		g.pose().popMatrix();
+	}
+
 	void icon(Identifier tex, float x, float y, float size, int color) {
 		iconFrom(tex, x, y, size, 0, color);
 	}

@@ -431,7 +431,14 @@ final class Buildings {
 		f.fill(bu, y, bv, bu + 3, y + 2, bv + 4, s.wall);
 		f.fill(bu, y + 3, bv, bu + 3, y + 3, bv + 4, s.cap);
 		window(f, bu + 1, y + 1, bv, 2, 1, s.frame, hash(h, 3, 22) % 2 == 0, 0);
-		f.prop(bu, y + 4, bv + 1, "antenna", f.front);
+		if (pick(h, 26, 5) == 0) {
+			// 기지국 철탑: 멀리서도 보여 와이어를 걸 표적이 된다
+			for (int k = 0; k < 7; k++) {
+				f.prop(bu + 1, y + 4 + k, bv + 2, k < 6 ? "tower_" + k : "tower_head", f.front);
+			}
+		} else {
+			f.prop(bu, y + 4, bv + 1, "antenna", f.front);
+		}
 		int ou = bu == 2 ? w - 4 : 2;
 		if (pick(h, 23, 3) != 0) {
 			f.prop(ou, y, dep - 5, pick(h, 24, 2) == 0 ? "water_tank_blue" : "water_tank_yellow", Direction.NORTH);

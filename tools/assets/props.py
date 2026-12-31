@@ -1,8 +1,35 @@
 """거리 소품. 1블록 = 1m, 1단위 = 6.25cm 로 실물 규격에 맞춘다."""
+import numpy as np
 from kit import *
 
 FULL = (0, 0, 0, 16, 16, 16)
 
+
+
+def strut(m, a, b, t, tex):
+    """두 점을 잇는 각재."""
+    a, b = np.array(a, float), np.array(b, float); d = b - a; n = np.linalg.norm(d); y = d / n; z = np.cross((1, 0, 0) if abs(y[0]) < .9 else (0, 0, 1), y); z /= np.linalg.norm(z); x = np.cross(y, z); c = (a + b) / 2
+    m.box(c[0] - t / 2, c[1] - n / 2, c[2] - t / 2, c[0] + t / 2, c[1] + n / 2, c[2] + t / 2, tex, R=np.stack((x, y, z), 1))
+
+
+def tower():
+    """옥상 기지국 철탑: 위로 갈수록 좁아지는 격자 여섯 단과 판 안테나 머리."""
+    W = [13 - i * 1.45 for i in range(7)]; Q = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    for k in range(6):
+        m = Model('m_steel_d'); a, b = W[k], W[k + 1]
+        for i in range(4):
+            p, q = Q[i], Q[(i + 1) % 4]; at = lambda s, w, y: (8 + s[0] * w, y, 8 + s[1] * w)
+            strut(m, at(p, a, 0), at(p, b, 16), 1.7, 'm_steel_d'); strut(m, at(p, b, 15.4), at(q, b, 15.4), .9, 'm_steel_d')
+            strut(m, at(p, a, 0), at(q, b, 15.4), .7, 'm_steel_d'); strut(m, at(q, a, 0), at(p, b, 15.4), .7, 'm_steel_d')
+            if k == 0: m.box(8 + p[0] * a - 2, 0, 8 + p[1] * a - 2, 8 + p[0] * a + 2, 1, 8 + p[1] * a + 2, 'm_dark')
+        c = round(max(1, 8 - a)); prop(f'tower_{k}', '기지국 철탑', m, [(c, 0, c, 16 - c, 16, 16 - c)])
+    m = Model('m_steel_d'); m.box(-1, 0, -1, 17, 1, 17, 'm_dark'); m.oct(8, 8, 1.3, 1, 20, 'm_steel_d'); m.oct(8, 8, .5, 20, 32, 'm_steel_d')
+    for y in (4.6, 12):
+        for i in range(4):
+            p, q = Q[i], Q[(i + 1) % 4]; strut(m, (8 + p[0] * 8, y, 8 + p[1] * 8), (8 + q[0] * 8, y, 8 + q[1] * 8), .8, 'm_steel_d'); strut(m, (8, y, 8), (8 + p[0] * 8, y, 8 + p[1] * 8), .8, 'm_steel_d')
+    for i in range(6):
+        m.at(ry(i * 60), (8, 0, 8)); m.box(-1.7, 1.6, -11.4, 1.7, 16.5, -9.8, 'm_plastic'); m.box(-.5, 3, -9.9, .5, 15, -8.4, 'm_dark')
+    m.at(); prop('tower_head', '기지국 안테나', m, [(1, 0, 1, 15, 16, 15)])
 
 def marks():
     W, Y = '#d6d7d3', '#d0a02f'
@@ -179,6 +206,7 @@ def facade():
     m = Model('m_steel'); m.oct(8, 8, .6, 0, 32, 'm_steel'); m.box(-4, 28, 7.6, 20, 28.7, 8.4, 'm_steel')
     for x in (-3, 1.5, 6, 10.5, 15, 19): m.box(x, 28, 3, x + .6, 28.6, 13, 'm_steel')
     prop('antenna', '옥상 안테나', m, [(7, 0, 7, 9, 16, 9)], solid=False)
+    tower()
     m = Model('m_plastic'); m.oct(8, 8, .9, 0, 8, 'm_steel_d'); m.at(rx(35), (8, 11, 7)); m.oct(0, 0, 6.5, -.5, .4, 'm_plastic', axis='z'); m.oct(0, 0, 4.6, .4, 1.2, 'm_plastic', axis='z'); m.box(-.3, -.3, -6, .3, .3, -.4, 'm_steel_d'); m.oct(0, 0, 1, -7, -5.6, 'm_dark', axis='z'); m.at()
     prop('dish', '위성 안테나', m, [(4, 0, 4, 12, 14, 12)])
     for n, c in (('blue', 'm_blue'), ('yellow', 'm_yellow')):

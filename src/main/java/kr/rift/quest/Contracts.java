@@ -13,6 +13,10 @@ import kr.rift.gear.Grade;
 import kr.rift.gear.Loadout;
 import kr.rift.gear.Loot;
 import kr.rift.mob.RiftMob;
+import kr.rift.ride.Garage;
+import kr.rift.shop.Market;
+import kr.rift.shop.Shop;
+import kr.rift.ride.Ride;
 import kr.rift.net.Packets;
 import kr.rift.world.CityGenerator;
 import kr.rift.world.Nest;
@@ -264,6 +268,9 @@ public final class Contracts {
 				reward(p, j, job);
 				if (!c.errand()) {
 					j.done.add(c.id());
+					if (c.id().equals("mj1")) {
+						Garage.give(p, Ride.BIKE);
+					}
 				}
 				job.trust++;
 				j.finished++;
@@ -286,6 +293,7 @@ public final class Contracts {
 		Mission m = job.script().mission(job.place);
 		Loadout l = Armory.of(p);
 		l.shards += m.pay(l.stage, job.trust);
+		Shop.pay(p, Market.fee(m.pay(l.stage, job.trust)));
 		// 넷에 한 번은 적힌 것보다 한 등급 좋은 것이 온다
 		Grade g = Grade.values()[Math.min(Grade.LEGEND.ordinal(), m.crate().ordinal() + (p.getRandom().nextInt(4) == 0 ? 1 : 0))];
 		Gear gear = Loot.roll(l.nextId++, l.stage, g, new java.util.Random(p.getRandom().nextLong()));

@@ -82,7 +82,7 @@ public final class Script {
 			.ask("상자에 뭐가 들었어요?", "마력 파편이랑 조끼 같은 거요.", "아, 제 컵라면도 한 박스 있어요. 그건 꼭 부탁드려요.")
 			.report("라면까지 챙겼어요.", "와, 진짜 은인이세요. 다음에 하나 끓여 드릴게요.")
 			.report("상자 하나가 찢어져 있던데요.", "제발 라면만 아니면 됩니다.", "라면이네요.")
-			.thanks("파편은 넣어 드렸어요. 앞으로도 종종 연락드릴게요!")
+			.thanks("파편은 넣어 드렸어요. 그리고 저희 창고에 노는 바이크가 한 대 있거든요. 이제 그거 타고 다니세요.")
 			.pay(35, Grade.FINE).plan(p -> List.of(go(p), scan(p, "물자 챙기기", 3, "boxes"), kill(p, "뒤쫓아온 사냥개 처치", 4, DOGS), talk("서민재에게 알리기")));
 
 		new Draft("mj2", Contact.MINJAE, "공단 창고 정리", Places.junction(-22, 0)).after("mj1", "hq2").stage(2)

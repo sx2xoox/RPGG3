@@ -24,7 +24,8 @@ public final class Finds {
 	}
 
 	private static final List<Note> NOTES = new ArrayList<>();
-	private static int shards, shardAge = SHOW;
+	private static int shards, shardAge = SHOW, moneyAge = SHOW;
+	private static long money;
 
 	public static void got(Packets.Got p) {
 		NOTES.addFirst(new Note(p.gear(), p.lost()));
@@ -38,14 +39,20 @@ public final class Finds {
 		shardAge = 0;
 	}
 
+	public static void money(long gained) {
+		money = moneyAge >= SHOW / 2 ? gained : money + gained;
+		moneyAge = 0;
+	}
+
 	public static void tick() {
+		moneyAge++;
 		shardAge++;
 		NOTES.removeIf(n -> ++n.age > SHOW);
 	}
 
 	public static void clear() {
 		NOTES.clear();
-		shardAge = SHOW;
+		shardAge = moneyAge = SHOW;
 	}
 
 	/** G 키로 끼울 장비: 알림에 떠 있는 것 중 지금 것보다 나은 첫 번째. */
@@ -89,6 +96,10 @@ public final class Finds {
 		}
 		if (shardAge < SHOW / 2) {
 			d.right("파편 +" + shards, right, y, 13, true, alpha(Hud.MP, Math.min(1, (SHOW / 2F - shardAge) / 12)));
+			y += 20;
+		}
+		if (moneyAge < SHOW / 2) {
+			d.right("+" + kr.rift.shop.Market.won(money), right, y, 13, true, alpha(Hud.TEXT, Math.min(1, (SHOW / 2F - moneyAge) / 12)));
 		}
 	}
 

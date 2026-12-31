@@ -16,7 +16,7 @@ def _tex(ref, m, cache={}):
 
 def faces(m):
     """(꼭짓점 4, 텍스처 좌표 4, 그림, 발광)"""
-    for e in m.el:
+    for e in getattr(m, 'el', ()):
         a, b = np.array(e['from']), np.array(e['to']); r = e.get('rotation')
         R = rz(r['z']) @ ry(r['y']) @ rx(r['x']) if r else np.eye(3); o = np.array(r['origin']) if r else np.zeros(3)
         for f, d in e['faces'].items():
@@ -25,6 +25,9 @@ def faces(m):
             yield (p - o) @ R.T + o, [(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in UV], _tex(d['texture'], m), e.get('light_emission', 0) > 0
     for p, c in getattr(m, 'tris', ()):
         yield np.array(p, float), [(0, 0)] * 3, np.array([[rgb(c)]], float), True
+    if hasattr(m, 'WH'):      # 본이 있는 메시(탈것)
+        T = np.maximum(np.asarray(m.T, float), np.asarray(m.G, float)); W, H = m.WH
+        for f in m.faces: yield np.array(f['p']), [(u / W, v / H) for u, v in m.uvs(f)], T, bool(f.get('glow'))
 
 
 def shot(m, w, h, az, el, pad=.06, roll=0, glow=.55):

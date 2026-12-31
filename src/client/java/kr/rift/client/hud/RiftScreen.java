@@ -54,14 +54,14 @@ abstract class RiftScreen extends Screen {
 		spots.clear();
 	}
 
-	/** 머리줄. 메신저와 장비를 오갈 수 있다. */
+	/** 머리줄. 메신저, 장비, 상점을 오갈 수 있다. */
 	protected void header(String here, String note) {
 		d.text("RIFT", X1, 54, 22, true, TEXT);
 		float x = X1 + d.width("RIFT", 22, true) + 14;
 		d.fill(x, 39, x + 1, 56, LINE);
 		d.fill(X1, 70, RIGHT, 71, LINE);
 		x += 15;
-		for (String tab : new String[] {"메신저", "장비"}) {
+		for (String tab : new String[] {"메신저", "장비", "상점"}) {
 			boolean on = tab.equals(here);
 			float w = d.width(tab, 18, true);
 			d.text(tab, x, 54, 18, true, on ? TEXT : over(x - 8, 34, w + 16, 34) ? DIM : FAINT);
@@ -69,7 +69,11 @@ abstract class RiftScreen extends Screen {
 				d.fill(x - 2, 69, x + w + 2, 71.5F, Hud.MP);
 			} else {
 				spot(x - 8, 34, w + 16, 34, "tab." + tab, () -> {
-					minecraft.gui.setScreen(tab.equals("장비") ? new GearScreen() : new MessengerScreen());
+					minecraft.gui.setScreen(switch (tab) {
+						case "장비" -> new GearScreen();
+						case "상점" -> new ShopScreen();
+						default -> new MessengerScreen();
+					});
 					Sounds.own("tick");
 				});
 			}

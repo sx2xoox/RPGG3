@@ -11,6 +11,7 @@ import kr.rift.client.ClientState;
 import kr.rift.client.Keys;
 import kr.rift.client.fx.Sounds;
 import kr.rift.net.Packets;
+import kr.rift.shop.Market;
 import kr.rift.quest.Contact;
 import kr.rift.quest.Contracts;
 import kr.rift.quest.Goal;
@@ -259,13 +260,13 @@ public final class MessengerScreen extends RiftScreen {
 
 		d.text("보상", x, 435, 15, true, TEXT);
 		d.fill(x, 444, right, 445, LINE);
-		String[][] cards = {{"shard", "파편 " + m.pay(ClientState.kit.stage, j.trust)}, {"crate", m.crate().ko + " 이상 장비"}, {"trust", "신뢰 +1"}};
-		int[] tints = {0xFFB8E4F0, 0xFF000000 | m.crate().color, Hud.MP};
-		for (int i = 0; i < 3; i++) {
-			float cx = x + i * 121.5F, w = 114;
+		String[][] cards = {{"won", String.format("%,d원", Market.fee(m.pay(ClientState.kit.stage, j.trust)))}, {"shard", "파편 " + m.pay(ClientState.kit.stage, j.trust)}, {"crate", m.crate().ko + " 장비"}, {"trust", "신뢰 +1"}};
+		int[] tints = {0xFFDDE4E8, 0xFFB8E4F0, 0xFF000000 | m.crate().color, Hud.MP};
+		for (int i = 0; i < 4; i++) {
+			float cx = x + i * 90.5F, w = 85;
 			d.panel(cx, 455, w, 66, 4, 0x90202A34, 0x90182028, 0x5098A8B4);
 			d.icon(Hud.icon(cards[i][0]), cx + w / 2 - 14, 462, 28, tints[i]);
-			d.center(cards[i][1], cx + w / 2, 511, 13, true, TEXT);
+			d.center(cards[i][1], cx + w / 2, 511, 12, true, TEXT);
 		}
 
 		Goal.Spot at = m.at();

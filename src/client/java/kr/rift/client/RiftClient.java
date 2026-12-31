@@ -14,6 +14,9 @@ import kr.rift.combat.Drone;
 import kr.rift.combat.TrainingTarget;
 import kr.rift.gear.LootDrop;
 import kr.rift.mob.RiftMob;
+import kr.rift.client.ride.VehicleRenderer;
+import kr.rift.ride.Ride;
+import kr.rift.ride.Vehicle;
 import kr.rift.mob.RiftMobs;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -38,6 +41,9 @@ public final class RiftClient implements ClientModInitializer {
 		mob(RiftMobs.SENTINEL, "sentinel", Motions::sentinel, 0.6F, false);
 		mob(RiftMobs.BULWARK, "bulwark", Motions::bulwark, 1.2F, false);
 		mob(RiftMobs.COLOSSUS, "colossus", Motions::colossus, 2.6F, true);
+		for (Ride r : Ride.values()) {
+			EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, Vehicle.type(r), ctx -> new VehicleRenderer(ctx, r));
+		}
 		Keys.register();
 		Effects.register();
 		Hud.register();

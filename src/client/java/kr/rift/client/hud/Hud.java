@@ -12,6 +12,8 @@ import kr.rift.mob.Colossus;
 import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
 import kr.rift.quest.Goal;
+import kr.rift.ride.Vehicle;
+import kr.rift.shop.Market;
 import kr.rift.world.CityPlan;
 import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -34,7 +36,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Hud {
 	static final int TEXT = 0xFFF1F4F5, DIM = 0xB8C3CBD1, FAINT = 0x59C3CBD1, TRACK = 0x70101820;
 	static final int HP = 0xFFE55451, MP = 0xFF43CECA, HEAT = 0xFFF08A3C;
-	private static final Identifier[] SKILL_ICONS = {icon("dash"), icon("ward"), icon("shock"), icon("burst"), icon("melee")};
+	private static final Identifier[] SKILL_ICONS = {icon("dash"), icon("ward"), icon("shock"), icon("burst"), icon("melee"), icon("wire")};
+	private static final Identifier[] GOOD_ICONS = {icon("good_kit"), icon("good_clip"), icon("good_cell")};
 	private static final String[][] GOALS = {{"사격 표적 쓰러뜨리기", "표적을 모두 쓰러뜨렸다"}, {"침식체 처치", "거리가 조용해졌다"}, {"교차로의 거인 쓰러뜨리기", "거인이 무너졌다"}, {"", "침식 거리를 되찾았다"}};
 	private static final int W = Draw.W, H = Draw.H;
 
@@ -46,7 +49,7 @@ public final class Hud {
 
 	public static void register() {
 		for (Identifier id : new Identifier[] {VanillaHudElements.CROSSHAIR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR,
-			VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR_FOREGROUND, VanillaHudElements.HOTBAR, VanillaHudElements.PLAYER_LIST, VanillaHudElements.HELD_ITEM_TOOLTIP}) {
+			VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR_FOREGROUND, VanillaHudElements.HOTBAR, VanillaHudElements.PLAYER_LIST, VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.OVERLAY_MESSAGE}) {
 			HudElementRegistry.removeElement(id);
 		}
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Rift.id("combat"), new net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement() {
@@ -87,6 +90,13 @@ public final class Hud {
 		objective(d, p, s);
 		Alerts.draw(d, partial);
 		Finds.draw(d, partial);
+		tip(d);
+		Vehicle v = Vehicle.driven(p);
+		streaks(d, p);
+		if (v != null) {
+			drive(d, v, s);
+			return;
+		}
 		skills(d, s);
 		weapons(d, p, s);
 		if (mc.options.getCameraType().isFirstPerson()) {
@@ -214,8 +224,8 @@ public final class Hud {
 	}
 
 	private static void skills(Draw d, Packets.State s) {
-		float size = 34, gap = 20, x = W - 40 - 5 * size - 4 * gap, y = H - 152;
-		for (int i = 0; i < 5; i++, x += size + gap) {
+		float size = 34, gap = 18, x = W - 40 - 6 * size - 5 * gap, y = H - 152;
+		for (int i = 0; i < 6; i++, x += size + gap) {
 			Skill k = Skill.values()[i];
 			int cd = s.cooldown()[i];
 			boolean ready = cd == 0 && s.mana() >= k.mana && (k != Skill.BURST || s.overload() >= Fighter.BURST_MIN);
@@ -229,6 +239,58 @@ public final class Hud {
 				d.icon(SKILL_ICONS[i], x, y, size, ready ? on : FAINT);
 			}
 			d.center(Keys.SKILLS[i].getTranslatedKeyMessage().getString().toUpperCase(), x + size / 2, y + size + 16, 13, true, ready ? DIM : FAINT);
+		}
+	}
+
+	/** 운전 중: 속도와 가속만 남긴다. */
+	private static void drive(Draw d, Vehicle v, Packets.State s) {
+		float right = W - 40, y = H - 62;
+		int kmh = Math.round(Math.abs(v.speed) * 72);
+		float w = d.right("km/h", right, y, 16, false, DIM);
+		d.right(String.valueOf(kmh), right - w - 8, y, 40, true, v.boosting() ? MP : TEXT);
+		d.fill(right - 200, y + 12, right, y + 16, TRACK);
+		d.fill(right - 200, y + 12, right - 200 + 200 * Math.min(1, Math.abs(v.speed) / (v.ride.top * 1.35F)), y + 16, v.boosting() ? MP : TEXT);
+		d.text(v.ride.ko, right - 200, y, 14, true, DIM);
+		int cd = s.cooldown()[Skill.DASH.ordinal()];
+		boolean ready = cd == 0 && s.mana() >= Skill.DASH.mana;
+		String[][] keys = {{key(Keys.SKILLS[0]), "가속"}, {key(Minecraft.getInstance().options.keyJump), "제동"}, {key(Minecraft.getInstance().options.keyShift), "내리기"}};
+		float x = right;
+		for (int i = 2; i >= 0; i--) {
+			int c = i == 0 && !ready ? FAINT : DIM;
+			x -= d.right(keys[i][1], x, y + 40, 13, false, c) + 6;
+			x -= d.right(keys[i][0], x, y + 40, 13, true, i == 0 && ready ? TEXT : c) + 18;
+		}
+	}
+
+	private static String key(net.minecraft.client.KeyMapping k) {
+		String n = k.getTranslatedKeyMessage().getString();
+		return n.length() == 1 ? n.toUpperCase() : n;
+	}
+
+	private static void tip(Draw d) {
+		if (ClientState.tipLeft > 0) {
+			int a = Math.round(255 * Math.min(1, (ClientState.tipLeft - partial) / 12));
+			d.center(ClientState.tip, W / 2F, H - 150, 15, true, Math.max(a, 0) << 24 | TEXT & 0xFFFFFF);
+		}
+	}
+
+	/** 빠를수록 화면 가장자리에 흰 줄이 스친다. */
+	private static void streaks(Draw d, LocalPlayer p) {
+		Vehicle v = p.getVehicle() instanceof Vehicle x ? x : null;
+		double speed = v != null ? Math.abs(v.speed) - 0.55 : p.getDeltaMovement().length() - 0.75;
+		if (speed <= 0) {
+			return;
+		}
+		float power = (float) Math.min(1, speed * 1.4);
+		java.util.Random r = new java.util.Random();
+		for (int i = 0; i < 26; i++) {
+			// 줄마다 다른 박자로 바깥으로 흘러간다
+			r.setSeed(i * 7919L + (long) ((p.tickCount + partial) / 5 + i * 0.37F) * 31);
+			float t = ((p.tickCount + partial) / 5 + i * 0.37F) % 1, a = (float) (r.nextFloat() * Math.PI * 2);
+			float from = 0.82F + r.nextFloat() * 0.3F + t * 0.35F, len = 0.1F + r.nextFloat() * 0.14F;
+			float cx = Mth.cos(a), cy = Mth.sin(a);
+			float x0 = W / 2F + cx * from * W / 2F, y0 = H / 2F + cy * from * H / 2F * 1.15F, x1 = W / 2F + cx * (from + len) * W / 2F, y1 = H / 2F + cy * (from + len) * H / 2F * 1.15F;
+			d.ray(x0, y0, x1, y1, 1.4F, Math.round(120 * power * Mth.sin(t * Mth.PI)) << 24 | 0xF2F8FA);
 		}
 	}
 
@@ -246,6 +308,18 @@ public final class Hud {
 			}
 		}
 		float size = 38, gap = 24, x = W - 40 - 4 * size - 3 * gap, y = H - 82;
+		// 지닌 소모품은 무기 칸 왼쪽에. 없는 것은 자리도 차지하지 않는다
+		float gx = x - 34;
+		for (int i = Keys.GOODS.length - 1; i >= 0; i--) {
+			int n = ClientState.purse.count(Market.Good.values()[i]);
+			if (n > 0) {
+				gx -= 28;
+				d.icon(GOOD_ICONS[i], gx, y + 8, 28, DIM);
+				d.text(String.valueOf(n), gx + 27, y + 16, 12, true, TEXT);
+				d.center(key(Keys.GOODS[i]), gx + 14, y + size + 20, 13, true, DIM);
+				gx -= 22;
+			}
+		}
 		for (int i = 0; i < 4; i++, x += size + gap) {
 			ItemStack st = p.getInventory().getItem(i);
 			String name = RiftItems.WEAPONS.stream().filter(n -> st.is(RiftItems.get(n))).findFirst().orElse(null);

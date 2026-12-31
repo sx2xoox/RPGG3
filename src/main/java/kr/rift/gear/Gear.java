@@ -1,6 +1,10 @@
 package kr.rift.gear;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /** 장비 한 점. roll 은 0~1 로, 같은 단계와 등급 안에서의 품질이다. unique 는 전설에만 있고 아니면 null. */
 public record Gear(int id, Slot slot, int level, Grade grade, float roll, List<Line> lines, Unique unique, int plus, boolean locked) {
@@ -8,6 +12,26 @@ public record Gear(int id, Slot slot, int level, Grade grade, float roll, List<L
 	public static final int MAX_PLUS = 10;
 
 	public record Line(Affix affix, int value) {
+	}
+
+	private static final Codec<Line> LINE = RecordCodecBuilder.create(i -> i.group(
+		named(Affix.values()).fieldOf("affix").forGetter(Line::affix),
+		Codec.INT.fieldOf("value").forGetter(Line::value)).apply(i, Line::new));
+	public static final Codec<Gear> CODEC = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("id").forGetter(Gear::id),
+		named(Slot.values()).fieldOf("slot").forGetter(Gear::slot),
+		Codec.INT.fieldOf("level").forGetter(Gear::level),
+		named(Grade.values()).fieldOf("grade").forGetter(Gear::grade),
+		Codec.FLOAT.fieldOf("roll").forGetter(Gear::roll),
+		LINE.listOf().fieldOf("lines").forGetter(Gear::lines),
+		named(Unique.values()).optionalFieldOf("unique").forGetter(g -> Optional.ofNullable(g.unique())),
+		Codec.INT.optionalFieldOf("plus", 0).forGetter(Gear::plus),
+		Codec.BOOL.optionalFieldOf("locked", false).forGetter(Gear::locked)).apply(i, (id, slot, level, grade, roll, lines, unique, plus, locked) -> new Gear(id, slot, level, grade, roll, lines, unique.orElse(null), plus, locked)));
+
+	/** 이름으로 저장해, 나중에 순서가 바뀌거나 새로 끼워 넣어도 옛 저장이 깨지지 않게 한다. */
+	private static <E extends Enum<E>> Codec<E> named(E[] all) {
+		return Codec.STRING.comapFlatMap(n -> Arrays.stream(all).filter(e -> e.name().equals(n)).findFirst()
+			.map(com.mojang.serialization.DataResult::success).orElseGet(() -> com.mojang.serialization.DataResult.error(() -> "모르는 이름 " + n)), Enum::name);
 	}
 
 	/** 주 수치. 단계마다 10%, 강화마다 3% 오른다. */

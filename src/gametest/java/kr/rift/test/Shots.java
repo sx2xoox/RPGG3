@@ -36,6 +36,9 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("nest", 78, 65, 70.5, 250, 0, 12900),
 		new Shot("arms", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("loot", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("ride", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("shop", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("wire", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("fight", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("corner", 8.5, 66.5, 8.5, 135, -7, 12900),
 		new Shot("store", 0.5, 65, 0.5, 138, -4, 12900),
@@ -99,6 +102,18 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("quest")) {
 					Quests.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("ride")) {
+					Rides.ride(ctx, game);
+					continue;
+				}
+				if (s.name.equals("shop")) {
+					Deals.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("wire")) {
+					Rides.wire(ctx, game);
 					continue;
 				}
 				if (s.name.equals("arms")) {

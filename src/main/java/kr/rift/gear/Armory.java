@@ -2,13 +2,13 @@ package kr.rift.gear;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import kr.rift.Rift;
 import kr.rift.combat.Combat;
 import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
+import kr.rift.shop.Market;
+import kr.rift.shop.Shop;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -25,33 +25,14 @@ public final class Armory {
 	public static final int EQUIP = 0, SALVAGE = 1, LOCK = 2, UPGRADE = 3, CLEAR = 4;
 	private static final double SHARE = 48;
 
-	private static final Codec<Gear.Line> LINE = RecordCodecBuilder.create(i -> i.group(
-		named(Affix.values()).fieldOf("affix").forGetter(Gear.Line::affix),
-		Codec.INT.fieldOf("value").forGetter(Gear.Line::value)).apply(i, Gear.Line::new));
-	public static final Codec<Gear> GEAR = RecordCodecBuilder.create(i -> i.group(
-		Codec.INT.fieldOf("id").forGetter(Gear::id),
-		named(Slot.values()).fieldOf("slot").forGetter(Gear::slot),
-		Codec.INT.fieldOf("level").forGetter(Gear::level),
-		named(Grade.values()).fieldOf("grade").forGetter(Gear::grade),
-		Codec.FLOAT.fieldOf("roll").forGetter(Gear::roll),
-		LINE.listOf().fieldOf("lines").forGetter(Gear::lines),
-		named(Unique.values()).optionalFieldOf("unique").forGetter(g -> Optional.ofNullable(g.unique())),
-		Codec.INT.optionalFieldOf("plus", 0).forGetter(Gear::plus),
-		Codec.BOOL.optionalFieldOf("locked", false).forGetter(Gear::locked)).apply(i, (id, slot, level, grade, roll, lines, unique, plus, locked) -> new Gear(id, slot, level, grade, roll, lines, unique.orElse(null), plus, locked)));
 	public static final Codec<Loadout> LOADOUT = RecordCodecBuilder.create(i -> i.group(
-		GEAR.listOf().fieldOf("worn").forGetter(l -> List.copyOf(l.worn.values())),
-		GEAR.listOf().fieldOf("bag").forGetter(l -> List.copyOf(l.bag)),
+		Gear.CODEC.listOf().fieldOf("worn").forGetter(l -> List.copyOf(l.worn.values())),
+		Gear.CODEC.listOf().fieldOf("bag").forGetter(l -> List.copyOf(l.bag)),
 		Codec.INT.fieldOf("shards").forGetter(l -> l.shards),
 		Codec.INT.fieldOf("stage").forGetter(l -> l.stage),
 		Codec.INT.fieldOf("dry").forGetter(l -> l.dry),
 		Codec.INT.fieldOf("next_id").forGetter(l -> l.nextId)).apply(i, Loadout::new));
 	static final AttachmentType<Loadout> KIT = AttachmentRegistry.create(Rift.id("loadout"), b -> b.persistent(LOADOUT).copyOnDeath().initializer(Loadout::new));
-
-	/** 이름으로 저장해, 나중에 순서가 바뀌거나 새로 끼워 넣어도 옛 저장이 깨지지 않게 한다. */
-	private static <E extends Enum<E>> Codec<E> named(E[] all) {
-		return Codec.STRING.comapFlatMap(n -> Arrays.stream(all).filter(e -> e.name().equals(n)).findFirst()
-			.map(com.mojang.serialization.DataResult::success).orElseGet(() -> com.mojang.serialization.DataResult.error(() -> "모르는 이름 " + n)), Enum::name);
-	}
 
 	public static void register() {
 		LootDrop.register();
@@ -114,6 +95,7 @@ public final class Armory {
 				LootDrop.toss(level, m, p, got.get(i), i, got.size());
 			}
 			refresh(p);
+			Shop.pay(p, Market.bounty(name, m.stage));
 		}
 	}
 

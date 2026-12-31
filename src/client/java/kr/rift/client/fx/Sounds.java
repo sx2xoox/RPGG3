@@ -69,6 +69,10 @@ public final class Sounds {
 			case Packets.FX_SPIKE -> play(from, "spike");
 			case Packets.FX_HIT -> play(from, "struck");
 			case Packets.FX_SHATTER -> play(from, "shatter");
+			case Packets.FX_WIRE -> play(from, fx.hits() != 0 ? "wire" : "wire_miss");
+			case Packets.FX_WIRE_END -> play(from, "wire_off");
+			case Packets.FX_USE -> play(from, new String[] {"use_kit", "use_clip", "use_cell"}[Math.clamp(fx.hits(), 0, 2)]);
+			case Packets.FX_RAM -> play(from, "crash");
 			case Packets.FX_BOLT -> play(to, "bolt");
 			default -> { }
 		}

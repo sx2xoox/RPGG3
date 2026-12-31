@@ -7,6 +7,8 @@ import kr.rift.gear.Loadout;
 import kr.rift.gear.Stats;
 import kr.rift.net.Packets;
 import kr.rift.quest.Journal;
+import kr.rift.ride.Purse;
+import kr.rift.ride.Ride;
 
 /** 서버가 보내 준 전투 상태와, 화면 연출에만 쓰는 값. */
 public final class ClientState {
@@ -19,6 +21,10 @@ public final class ClientState {
 	public static int hitMark;
 	/** 맞은 종류: 음수 처치, 1 명중, 2 약점, 3 막힘, 4 치명타. */
 	public static int hitKind;
+	public static Purse purse = new Purse();
+	/** 화면 아래 한 줄 알림과 남은 틱. */
+	public static String tip = "";
+	public static int tipLeft;
 	/** 피격 때 화면 가장자리 붉기. */
 	public static float hurt;
 
@@ -31,7 +37,24 @@ public final class ClientState {
 		stats = l.stats();
 	}
 
+	public static void tip(String text) {
+		tip = text;
+		tipLeft = 70;
+	}
+
+	/** 새 탈것이 생기면 부르는 법을 알린다. */
+	public static void purse(Purse p, boolean first) {
+		if (!first && p.rides.size() > purse.rides.size()) {
+			tip(p.last.ko + (p.last == Ride.SEDAN ? "이" : "가") + " 생겼습니다 · " + Keys.RIDE.getTranslatedKeyMessage().getString().toUpperCase() + " 키로 부르기");
+		}
+		if (!first && p.money > purse.money) {
+			Finds.money(p.money - purse.money);
+		}
+		purse = p;
+	}
+
 	static void tick() {
+		tipLeft = Math.max(0, tipLeft - 1);
 		Finds.tick();
 		Alerts.tick();
 		spread *= 0.72F;

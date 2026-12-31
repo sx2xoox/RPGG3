@@ -4,14 +4,18 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import kr.rift.Rift;
 import kr.rift.client.fx.Sounds;
+import kr.rift.client.fx.Line;
 import kr.rift.client.hud.Finds;
 import kr.rift.client.hud.GearScreen;
 import kr.rift.client.hud.MessengerScreen;
+import kr.rift.client.hud.ShopScreen;
+import kr.rift.client.ride.Riding;
 import kr.rift.combat.Skill;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
 import kr.rift.item.RiftItems;
 import kr.rift.net.Packets;
+import kr.rift.shop.Shop;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -26,7 +30,7 @@ public final class Keys {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Rift.id("combat"));
 	/** Skill 순서와 같다. */
 	public static final KeyMapping[] SKILLS = {
-		key("dash", InputConstants.KEY_Q), key("ward", InputConstants.KEY_E), key("shock", InputConstants.KEY_F), key("burst", InputConstants.KEY_X), key("melee", InputConstants.KEY_V)
+		key("dash", InputConstants.KEY_Q), key("ward", InputConstants.KEY_E), key("shock", InputConstants.KEY_F), key("burst", InputConstants.KEY_X), key("melee", InputConstants.KEY_V), key("wire", InputConstants.KEY_C)
 	};
 	public static final KeyMapping RELOAD = key("reload", InputConstants.KEY_R);
 
@@ -36,6 +40,13 @@ public final class Keys {
 	public static final KeyMapping GEAR = key("gear", InputConstants.KEY_I);
 
 	public static final KeyMapping MESSENGER = key("messenger", InputConstants.KEY_TAB);
+
+	public static final KeyMapping RIDE = key("ride", InputConstants.KEY_H);
+
+	public static final KeyMapping SHOP = key("shop", InputConstants.KEY_B);
+
+	/** 소모품. Market.Good 순서와 같다. */
+	public static final KeyMapping[] GOODS = {key("kit", InputConstants.KEY_5), key("clip", InputConstants.KEY_6), key("cell", InputConstants.KEY_7)};
 
 	/** 한 틱보다 짧게 눌렀다 뗀 클릭도 놓치지 않는다. */
 	private static boolean clicked;
@@ -52,6 +63,11 @@ public final class Keys {
 		KeyMappingHelper.registerKeyMapping(EQUIP);
 		KeyMappingHelper.registerKeyMapping(GEAR);
 		KeyMappingHelper.registerKeyMapping(MESSENGER);
+		KeyMappingHelper.registerKeyMapping(RIDE);
+		KeyMappingHelper.registerKeyMapping(SHOP);
+		for (KeyMapping k : GOODS) {
+			KeyMappingHelper.registerKeyMapping(k);
+		}
 		ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> {
 			clicked |= clicks > 0;
 			return armed(player);
@@ -81,11 +97,18 @@ public final class Keys {
 		}
 		for (int i = 0; i < SKILLS.length; i++) {
 			while (SKILLS[i].consumeClick()) {
-				if (Skill.values()[i] == Skill.DASH || armed(p)) {
+				if (Skill.values()[i] == Skill.DASH || Skill.values()[i] == Skill.WIRE || armed(p)) {
 					send(Packets.SKILL + i);
 				}
 			}
 		}
+		while (RIDE.consumeClick()) {
+			if (ClientPlayNetworking.canSend(Packets.Call.TYPE)) {
+				ClientPlayNetworking.send(new Packets.Call(-1));
+			}
+		}
+		Riding.tick(mc);
+		Line.tick(mc, p);
 		while (RELOAD.consumeClick()) {
 			send(Packets.RELOAD);
 		}
@@ -94,6 +117,20 @@ public final class Keys {
 		}
 		while (MESSENGER.consumeClick()) {
 			mc.gui.setScreen(new MessengerScreen());
+		}
+		while (SHOP.consumeClick()) {
+			mc.gui.setScreen(new ShopScreen());
+		}
+		for (int i = 0; i < GOODS.length; i++) {
+			while (GOODS[i].consumeClick()) {
+				if (ClientPlayNetworking.canSend(Packets.Deal.TYPE)) {
+					ClientPlayNetworking.send(new Packets.Deal(Shop.USE, i, 1));
+				}
+			}
+		}
+		// 네 칸만 쓰므로 5번부터는 무기를 바꾸지 않는다
+		for (int i = 4; i < 9; i++) {
+			while (mc.options.keyHotbarSlots[i].consumeClick()) { }
 		}
 		while (EQUIP.consumeClick()) {
 			Gear g = Finds.offer();
@@ -118,7 +155,7 @@ public final class Keys {
 		}
 	}
 
-	private static void send(int action) {
+	public static void send(int action) {
 		if (ClientPlayNetworking.canSend(Packets.Act.TYPE)) {
 			ClientPlayNetworking.send(new Packets.Act(action));
 		}

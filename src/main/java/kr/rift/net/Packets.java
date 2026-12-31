@@ -5,6 +5,7 @@ import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
 import kr.rift.gear.Loadout;
 import kr.rift.quest.Journal;
+import kr.rift.ride.Purse;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -13,9 +14,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
 
 public final class Packets {
-	public static final int FIRE = 0, RELOAD = 1, SKILL = 2;     // SKILL + 스킬 번호
+	public static final int FIRE = 0, RELOAD = 1, SKILL = 2, RELEASE = 30;     // SKILL + 스킬 번호
 	public static final int FX_SHOT = 0, FX_BLADE = 1, FX_SHOCK = 2, FX_BURST = 3, FX_WARD = 4, FX_DASH = 5,
-		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14, FX_PARRY = 15;
+		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14, FX_PARRY = 15, FX_WIRE = 16, FX_WIRE_END = 17, FX_RAM = 18, FX_USE = 19;
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {
@@ -83,7 +84,7 @@ public final class Packets {
 	/** 장비를 주웠다. lost 는 가방이 차서 파편이 된 장비 이름. */
 	public record Got(Gear gear, String lost) implements CustomPacketPayload {
 		public static final Type<Got> TYPE = new Type<>(Rift.id("got"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Got> CODEC = StreamCodec.composite(ByteBufCodecs.fromCodecWithRegistries(Armory.GEAR), Got::gear, ByteBufCodecs.STRING_UTF8, Got::lost, Got::new);
+		public static final StreamCodec<RegistryFriendlyByteBuf, Got> CODEC = StreamCodec.composite(ByteBufCodecs.fromCodecWithRegistries(Gear.CODEC), Got::gear, ByteBufCodecs.STRING_UTF8, Got::lost, Got::new);
 
 		@Override
 		public Type<Got> type() {
@@ -124,7 +125,55 @@ public final class Packets {
 		}
 	}
 
+	/** 클라이언트 → 서버: 탈것을 부른다. 음수면 마지막에 타던 것. */
+	public record Call(int ride) implements CustomPacketPayload {
+		public static final Type<Call> TYPE = new Type<>(Rift.id("call"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Call> CODEC = CustomPacketPayload.codec((p, b) -> b.writeByte(p.ride), b -> new Call(b.readByte()));
+
+		@Override
+		public Type<Call> type() {
+			return TYPE;
+		}
+	}
+
+	/** 클라이언트 → 서버: 사고팔기와 소모품 쓰기. */
+	public record Deal(int op, int id, int count) implements CustomPacketPayload {
+		public static final Type<Deal> TYPE = new Type<>(Rift.id("deal"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Deal> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Deal::op, ByteBufCodecs.VAR_INT, Deal::id, ByteBufCodecs.VAR_INT, Deal::count, Deal::new);
+
+		@Override
+		public Type<Deal> type() {
+			return TYPE;
+		}
+	}
+
+	/** 돈과 탈것. 바뀔 때만 보낸다. */
+	public record Wallet(Purse purse) implements CustomPacketPayload {
+		public static final Type<Wallet> TYPE = new Type<>(Rift.id("wallet"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Wallet> CODEC = ByteBufCodecs.fromCodecWithRegistries(Purse.CODEC).map(Wallet::new, Wallet::purse);
+
+		@Override
+		public Type<Wallet> type() {
+			return TYPE;
+		}
+	}
+
+	/** 화면 아래에 잠깐 띄우는 한 줄. */
+	public record Tip(String text) implements CustomPacketPayload {
+		public static final Type<Tip> TYPE = new Type<>(Rift.id("tip"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Tip> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Tip::text, Tip::new);
+
+		@Override
+		public Type<Tip> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
+		PayloadTypeRegistry.serverboundPlay().register(Call.TYPE, Call.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Deal.TYPE, Deal.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Wallet.TYPE, Wallet.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Tip.TYPE, Tip.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Note.TYPE, Note.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Mail.TYPE, Mail.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Ping.TYPE, Ping.CODEC);

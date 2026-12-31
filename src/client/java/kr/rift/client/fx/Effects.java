@@ -8,6 +8,7 @@ import java.util.Random;
 import kr.rift.Rift;
 import kr.rift.client.ClientState;
 import kr.rift.client.hud.Alerts;
+import kr.rift.client.ride.Riding;
 import kr.rift.client.hud.Finds;
 import kr.rift.net.Packets;
 import kr.rift.quest.Journal;
@@ -68,6 +69,17 @@ public final class Effects {
 			Finds.got(p);
 			Sounds.own("pickup");
 		});
+		boolean[] fresh = {true};
+		ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> {
+			fresh[0] = true;
+			Riding.clear(mc);
+			Line.clear();
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Wallet.TYPE, (p, ctx) -> {
+			ClientState.purse(p.purse(), fresh[0]);
+			fresh[0] = false;
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Tip.TYPE, (p, ctx) -> ClientState.tip(p.text()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Mail.TYPE, (p, ctx) -> Alerts.mail(p.journal()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Ping.TYPE, (p, ctx) -> {
 			Alerts.ping(p);
@@ -80,6 +92,7 @@ public final class Effects {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (mc.level == null) {
 				LIVE.clear();
+				Line.clear();
 				Sounds.clear();
 			} else if (!mc.isPaused()) {
 				LIVE.removeIf(p -> ++p.age >= p.life);
@@ -88,6 +101,7 @@ public final class Effects {
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(Effects::draw);
 		LevelRenderEvents.COLLECT_SUBMITS.register(Points::draw);
+		LevelRenderEvents.COLLECT_SUBMITS.register(Line::draw);
 	}
 
 	private static void add(Shape s, Vec3 a, Vec3 b, double s0, double s1, int color, int life) {
@@ -246,6 +260,20 @@ public final class Effects {
 				bolt(from, to, 0.06, WHITE);
 				add(Shape.FLOOR, to.add(0, 0.1, 0), to, 0.3, 2.2, 0xFF5A3C, 7);
 			}
+			case Packets.FX_WIRE -> {
+				Line.start(fx.owner(), to, fx.hits() != 0);
+				if (fx.hits() != 0) {
+					add(Shape.GLOW, to, to, 1.3, 0.4, CYAN, 8);
+					add(Shape.RING, to, to, 0.15, 1.1, WHITE, 5);
+					sparks(to, dir, 18, 1.9, CYAN);
+				}
+			}
+			case Packets.FX_WIRE_END -> Line.stop(fx.owner());
+			case Packets.FX_RAM -> {
+				add(Shape.RING, from, from, 0.4, 2, WHITE, 6);
+				sparks(from, dir.scale(-1), 16, 1.6, ORANGE);
+				shake(mc, from, 8, 1.2F);
+			}
 			case Packets.FX_DRONE -> {
 				add(Shape.BEAM, from, to, 0.03, 0.008, CYAN, 3);
 				add(Shape.GLOW, from, from, 0.16, 0.05, CYAN, 2);
@@ -277,7 +305,7 @@ public final class Effects {
 		}
 	}
 
-	private static void sparks(Vec3 at, Vec3 dir, int n, double len, int color) {
+	static void sparks(Vec3 at, Vec3 dir, int n, double len, int color) {
 		for (int i = 0; i < n; i++) {
 			Vec3 d = new Vec3(RNG.nextGaussian(), RNG.nextGaussian() + 0.3, RNG.nextGaussian()).normalize().subtract(dir.scale(0.7)).normalize();
 			add(Shape.BEAM, at.add(d.scale(0.08)), at.add(d.scale(len * (0.4 + RNG.nextDouble() * 0.6))), 0.035, 0.006, i % 3 == 0 ? WHITE : color, 3 + RNG.nextInt(3));
@@ -332,7 +360,7 @@ public final class Effects {
 		float t = Math.min(1, (p.age + partial) / p.life), ease = p.shape == Shape.WAVE ? t : 1 - (1 - t) * (1 - t) * (1 - t);
 		double size = p.size0 + (p.size1 - p.size0) * ease;
 		float fade = 1 - t * t;
-		int c = 0xFF000000 | (int) ((p.color >> 16 & 255) * fade) << 16 | (int) ((p.color >> 8 & 255) * fade) << 8 | (int) ((p.color & 255) * fade);
+		int c = (int) (255 * fade) << 24 | p.color;
 		Vec3 a = p.a.subtract(cam), u, v;
 		if (p.shape == Shape.SPIKE) {
 			// 땅에서 솟는 결정: 끝이 모이는 네모뿔
@@ -341,7 +369,7 @@ public final class Effects {
 			for (int i = 0; i < 4; i++) {
 				double r0 = Math.PI / 2 * i, r1 = r0 + Math.PI / 2;
 				float shade = 0.55F + 0.15F * i;
-				int sc = 0xFF000000 | (int) ((c >> 16 & 255) * shade) << 16 | (int) ((c >> 8 & 255) * shade) << 8 | (int) ((c & 255) * shade);
+				int sc = c & 0xFF000000 | (int) ((c >> 16 & 255) * shade) << 16 | (int) ((c >> 8 & 255) * shade) << 8 | (int) ((c & 255) * shade);
 				quad(pose, out, sc, tip, a.add(Math.cos(r0) * size, 0, Math.sin(r0) * size), a.add(Math.cos(r1) * size, 0, Math.sin(r1) * size), tip);
 			}
 			return;
@@ -363,7 +391,7 @@ public final class Effects {
 		quad(pose, out, c, a.subtract(u).subtract(v), a.subtract(u).add(v), a.add(u).add(v), a.add(u).subtract(v));
 	}
 
-	private static void quad(PoseStack.Pose pose, VertexConsumer out, int c, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3) {
+	static void quad(PoseStack.Pose pose, VertexConsumer out, int c, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3) {
 		Vec3[] q = {p0, p1, p2, p3};
 		for (int side = 0; side < 2; side++) {      // 앞뒤 모두 보이게
 			for (int k = 0; k < 4; k++) {
