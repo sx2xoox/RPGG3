@@ -84,6 +84,14 @@ public final class RiftBlocks {
 				if (d.has("mesh")) {
 					yield q -> new MeshBlock(q, shape, solid, name);
 				}
+				if (d.has("door")) {
+					p.dynamicShape();
+					yield q -> new ScreenDoorBlock(q, shape);
+				}
+				if (d.has("belt")) {
+					int belt = d.get("belt").getAsInt();
+					yield q -> new EscalatorBlock(q, shape, belt);
+				}
 				yield name.equals("pole_cross") ? q -> new PoleBlock(q, shape, solid) : q -> new PropBlock(q, shape, solid);
 			}
 		};

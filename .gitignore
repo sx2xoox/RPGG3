@@ -6,3 +6,5 @@ __pycache__/
 .idea/
 .vscode/
 logs/
+launcher/node_modules/
+launcher/dist/

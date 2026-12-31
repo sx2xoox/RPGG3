@@ -1,1 +1,1 @@
-{"required":true,"package":"kr.rift.client.mixin","compatibilityLevel":"JAVA_25","client":["AvatarRendererMixin","PlayerModelMixin"],"injectors":{"defaultRequire":1}}
+{"required":true,"package":"kr.rift.client.mixin","compatibilityLevel":"JAVA_25","client":["AvatarRendererMixin","GameRendererMixin","PlayerModelMixin"],"injectors":{"defaultRequire":1}}

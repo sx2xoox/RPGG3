@@ -14,9 +14,12 @@ import kr.rift.combat.Drone;
 import kr.rift.combat.TrainingTarget;
 import kr.rift.gear.LootDrop;
 import kr.rift.mob.RiftMob;
+import kr.rift.client.ride.Trains;
 import kr.rift.client.ride.VehicleRenderer;
 import kr.rift.ride.Ride;
+import kr.rift.ride.MetroSeat;
 import kr.rift.ride.Vehicle;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import kr.rift.mob.RiftMobs;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -44,6 +47,8 @@ public final class RiftClient implements ClientModInitializer {
 		for (Ride r : Ride.values()) {
 			EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, Vehicle.type(r), ctx -> new VehicleRenderer(ctx, r));
 		}
+		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, MetroSeat.TYPE, NoopRenderer::new);
+		Trains.register();
 		Keys.register();
 		Effects.register();
 		Hud.register();

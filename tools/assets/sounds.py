@@ -61,6 +61,12 @@ S = {
     'engine_wind': [('item/elytra/elytra_loop', .5, 1)],
     'bump': [('item/armor/equip_iron#6', .7, .6)],
     'crash': [('item/mace/smash_ground_heavy', .6, 1.1), ('item/armor/equip_netherite#4', 1, .6)],
+    # 지하철
+    'train_in': [('minecart/base', .7, .6), ('item/elytra/elytra_loop', .35, .7)],
+    'train_out': [('item/elytra/elytra_loop', .3, .6), ('block/beacon/activate', .3, .6)],
+    'train_open': [('block/iron_door/open#4', .5, .7), ('random/fizz', .15, 1.4)],
+    'train_chime': [('note/icechime', .5, 1.2), ('note/icechime', .4, .95)],
+    'train_run': [('minecart/inside', .9, 1)],
     # 상점
     'buy': [('item/bundle/drop_contents#3', .8, 1), ('item/armor/equip_leather#6', .5, 1.2)],
     'sell': [('item/bundle/insert#3', .9, 1), ('block/chain/step#6', .35, 1.5)],
@@ -72,7 +78,7 @@ S = {
     'tick': [('random/wood_click', .25, 1.7)],
     'equip': [('item/armor/equip_netherite#4', .9, 1), ('item/crossbow/loading_end', .5, .9)],
 }
-FAR = {'shot', 'shot_hot', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
+FAR = {'train_in', 'train_out', 'train_open', 'train_chime', 'shot', 'shot_hot', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
 
 
 def make():

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/metro_cable"},"facing=east":{"model":"rift:block/metro_cable","y":90},"facing=south":{"model":"rift:block/metro_cable","y":180},"facing=west":{"model":"rift:block/metro_cable","y":270}}}

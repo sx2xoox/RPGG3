@@ -92,7 +92,7 @@ class Mesh:
             for f in self.faces:
                 if f['bone'] == n:
                     for v, (a, b) in zip(f['p'], self.uvs(f)): q += [round(float(t), 3) for t in v - piv] + [round(a / W, 5), round(b / H, 5)]
-                    q += [round(float(t), 3) for t in f['n']] + [2 if f['mat'] == 'crystal' else int(f['glow'])]      # 2: 스스로 밝아 주변 어둠을 타지 않는다
+                    q += [round(float(t), 3) for t in f['n']] + [2 if f['mat'] == 'crystal' or f['o'].get('bright') else int(f['glow'])]      # 2: 스스로 밝아 주변 어둠을 타지 않는다
             out.append(dict(n=n, p=self.order.index(par) if par else -1, o=[round(float(t), 3) for t in piv], q=q))
         save_json(f'{ASSETS}/mob/{self.name}.json', dict(bones=out))
 

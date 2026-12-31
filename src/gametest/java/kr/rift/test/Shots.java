@@ -37,6 +37,9 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("arms", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("loot", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("ride", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("poster", 40, 66, 62, 280, -8, 12900),
+		new Shot("metro", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("subway", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("shop", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("wire", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("fight", 18, 65, 0.5, 90, 0, 12900),
@@ -106,6 +109,18 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("ride")) {
 					Rides.ride(ctx, game);
+					continue;
+				}
+				if (s.name.equals("poster")) {
+					poster(ctx, game);
+					continue;
+				}
+				if (s.name.equals("metro")) {
+					Transits.look(ctx, game);
+					continue;
+				}
+				if (s.name.equals("subway")) {
+					Transits.ride(ctx, game);
 					continue;
 				}
 				if (s.name.equals("shop")) {
@@ -273,6 +288,20 @@ public final class Shots implements FabricClientGameTest {
 		if (!pass) {
 			throw new AssertionError(what);
 		}
+	}
+
+	/** 런처 배경으로 쓰는 침식 거리의 큰 사진. tools/launcher/art.py 가 다듬는다. */
+	private static void poster(ClientGameTestContext ctx, TestSingleplayerContext game) {
+		ctx.runOnClient(mc -> mc.options.fov().set(50));
+		var server = game.getServer();
+		server.runCommand("time set 108900");     // 그믐: 길 끝에 달이 뜨지 않는다
+		server.runCommand("tp @a 69 65 60 268 -12");
+		ctx.waitTicks(10);
+		game.getConnection().waitForChunksRender(true, 1200);
+		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		ctx.waitTicks(2);
+		ctx.takeScreenshot(TestScreenshotOptions.of("poster").disableCounterPrefix().withSize(2560, 1440));
+		ctx.runOnClient(mc -> mc.options.fov().set(75));
 	}
 
 	static void snapNow(ClientGameTestContext ctx, String name) {

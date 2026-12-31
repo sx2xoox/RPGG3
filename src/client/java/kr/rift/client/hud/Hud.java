@@ -97,6 +97,9 @@ public final class Hud {
 			drive(d, v, s);
 			return;
 		}
+		if (Transit.draw(d, p, partial)) {
+			return;
+		}
 		skills(d, s);
 		weapons(d, p, s);
 		if (mc.options.getCameraType().isFirstPerson()) {

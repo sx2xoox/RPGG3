@@ -9,6 +9,7 @@ import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
 import java.util.List;
 import kr.rift.quest.Contracts;
+import kr.rift.ride.Commute;
 import kr.rift.ride.Garage;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.world.level.gamerules.GameRule;
@@ -44,6 +45,7 @@ public final class Rift implements ModInitializer {
 		Contracts.register();
 		Garage.register();
 		Shop.register();
+		Commute.register();
 		// 도시에는 바닐라 생물이 저절로 나타나지 않는다
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> {
 			for (GameRule<Boolean> r : List.of(GameRules.SPAWN_MOBS, GameRules.SPAWN_PATROLS, GameRules.SPAWN_PHANTOMS, GameRules.SPAWN_WANDERING_TRADERS)) {

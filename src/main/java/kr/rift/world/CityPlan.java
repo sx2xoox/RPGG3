@@ -70,6 +70,7 @@ public final class CityPlan {
 			Hills.dress(c);
 		}
 		Erosion.build(c);
+		Subway.build(c);
 	}
 
 	private static void ground(Canvas c, int x, int z) {

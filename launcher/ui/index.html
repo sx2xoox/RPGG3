@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+<title>RIFT</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>RIFT 런처 <small id="app"></small></h1>
+  <div id="server" class="chip" hidden><i></i><span></span></div>
+  <nav aria-label="창">
+    <button data-window="min" aria-label="최소화"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button>
+    <button data-window="max" aria-label="최대화"><svg viewBox="0 0 12 12"><path d="M1.5 1.5h9v9h-9z"/></svg></button>
+    <button data-window="close" aria-label="닫기"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
+  </nav>
+</header>
+<main>
+  <section id="hero">
+    <div id="start">
+      <svg id="logo" viewBox="0 0 420 108" role="img" aria-label="RIFT">
+        <defs><mask id="cut"><path fill="#fff" d="M0 0h420v108H0z"/><path stroke="#000" stroke-width="7" d="M80 -6L34 114M204 -6L158 114M338 -6L292 114M392 34L352 114"/></mask></defs>
+        <g mask="url(#cut)">
+          <path d="M0 0h96l20 20v30L98 68H86l36 40H88L52 68H26v40H0zM26 23v23h58l7-7v-9l-7-7z"/>
+          <path d="M142 0h27v108h-27z"/>
+          <path d="M194 0h104v23h-77v20h62v23h-62v42h-27z"/>
+          <path d="M308 0h112v23h-43v85h-27V23h-42z"/>
+        </g>
+      </svg>
+      <p id="tag">마력이 새어 나온 도시의 오픈월드 RPG</p>
+      <div id="status" role="status"><span id="label"></span><span id="amount"></span></div>
+      <div id="bar"><i></i><b></b></div>
+      <button id="play"><small></small><strong></strong></button>
+      <p id="version"></p>
+    </div>
+  </section>
+  <aside>
+    <h2 id="side">공지</h2>
+    <div id="news"></div>
+    <form id="settings" hidden>
+      <label for="memory">게임에 쓸 메모리 <output id="gb"></output></label>
+      <input id="memory" type="range" min="3" step="1">
+      <label for="address">서버 주소</label>
+      <input id="address" type="text" placeholder="비워 두면 혼자 하기" spellcheck="false" autocomplete="off">
+      <p id="wrong" role="alert"></p>
+      <button type="button" id="folder">게임 폴더 열기</button>
+      <button type="button" id="verify">파일 다시 확인</button>
+      <button type="submit" class="main">저장</button>
+    </form>
+    <footer>
+      <button id="community" hidden><svg viewBox="0 0 16 16"><path d="M2 3h9v6H6l-3 2.5V9H2zM13 6h1v6h-1v2l-2.5-2H7"/></svg>커뮤니티</button>
+      <button id="support" hidden><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM6 6.3C6 4 10 4 10 6.3c0 1.5-2 1.700-2 3.200M8 11.300v.8"/></svg>문의</button>
+      <button id="gear"><svg viewBox="0 0 16 16"><path d="M1.5 4.500h7M12.5 4.500h2M1.5 11.5h2M7.500 11.5h7M8.500 2.5h4v4h-4zM3.500 9.500h4v4h-4z"/></svg><span>설정</span></button>
+    </footer>
+  </aside>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
