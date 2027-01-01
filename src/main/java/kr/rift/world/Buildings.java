@@ -76,6 +76,63 @@ final class Buildings {
 		}
 	}
 
+	/** 셔터를 걷어 올린 골목 공방. 안쪽 벽을 따라 작업대와 선반, 가운데에 모루. */
+	static void workshop(Frame f, int w, int h) {
+		int dep = 8, top = UP + 3;
+		if (!f.touches(-3, -4, w + 2, dep + 2)) {
+			return;
+		}
+		Style s = LOW[1];
+		shell(f, w, dep, 2, s, h);
+		facade(f, w, 2, s, h, 0, true);
+		rear(f, w, dep, 2, s, h);
+		roof(f, w, dep, top, s, h);
+		clear(f, 1, Y, 0, w - 2, UP - 1, dep - 2);
+		f.fill(1, Y - 1, 0, w - 2, Y - 1, dep - 2, "granite");
+		Direction in = f.in, left = f.right.getOpposite();
+		for (int y = Y; y < UP - 1; y++) {
+			f.prop(1, y, 0, "ws_post", f.right);
+			f.prop(w - 2, y, 0, "ws_post", f.right);
+		}
+		for (int u = 1; u <= w - 2; u++) {
+			f.prop(u, UP - 1, 0, "ws_roller", f.front);
+			f.prop(u, UP - 1, 4, "ws_beam", f.front);
+		}
+		f.prop(w / 2, UP, -1, "sign_workshop", f.front);
+		// 안쪽 벽: 드릴, 단말기, 공구, 서랍
+		String[] back = {"ws_bench", "ws_bench_drill", "ws_bench", "ws_bench_crt", "ws_bench", "ws_bench_tool", "ws_bench", "ws_drawers"};
+		for (int k = 0; k < w - 2; k++) {
+			f.prop(1 + k, Y, dep - 2, k < back.length ? back[k] : "ws_drawers", f.front);
+		}
+		f.prop(w - 2, Y + 1, dep - 2, "ws_drawers", f.front);
+		String[] shelf = {"ws_shelf_a", "ws_shelf_b", "ws_shelf_c"};
+		for (int k = 0; k < 3; k++) {
+			f.prop(1 + k, Y + 2, dep - 2, shelf[k], f.front);
+		}
+		f.prop(6, Y + 2, dep - 2, "ws_vest_a", f.front);
+		f.prop(8, Y + 2, dep - 2, "ws_vest_b", f.front);
+		f.prop(7, Y + 1, dep - 2, "ws_pegboard", f.front);
+		f.prop(w - 2, Y + 2, dep - 2, "ws_shelf_a", f.front);
+		// 왼쪽 벽: 꺾여 나온 작업대와 선반
+		for (int v = 3; v < dep - 2; v++) {
+			f.prop(1, Y, v, v == 4 ? "ws_bench_tool" : "ws_bench", f.right);
+		}
+		f.prop(1, Y + 1, 4, "ws_pegboard", f.right);
+		f.prop(1, Y + 2, 3, "ws_shelf_c", f.right);
+		f.prop(1, Y + 2, 5, "ws_shelf_b", f.right);
+		f.prop(w - 2, Y, 4, "boxes_tall", left);
+		f.prop(w - 2, Y, 3, "crates_b", left);
+		f.prop(w - 2, Y + 1, 2, "ws_notes", left);
+		f.prop(4, UP - 1, 3, "ws_lamp", f.front);
+		f.prop(w - 4, UP - 1, 3, "ws_lamp", f.front);
+		f.prop(w / 2, Y, 2, "ws_anvil", f.front);
+		f.prop(w / 2, Y + 1, 2, "ws_hammer", f.front);
+		// 가게 앞
+		f.prop(0, Y, -1, "crates_a", f.front);
+		f.prop(w - 1, Y, -2, "stall_fruit", f.front);
+		f.prop(w - 2, Y, -1, "crates_c", f.front);
+	}
+
 	/** 단지 상가: 길가의 단층 점포 줄. */
 	static void strip(Frame f, int w, int dep, int h) {
 		if (f.touches(-3, -4, w + 2, dep + 2)) {

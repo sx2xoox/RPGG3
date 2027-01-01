@@ -26,11 +26,13 @@ import net.minecraft.world.phys.Vec3;
 public final class VehicleRenderer extends EntityRenderer<Vehicle, VehicleRenderer.State> {
 	private static final Map<Ride, Rig> RIGS = new EnumMap<>(Ride.class);
 	private static final Identifier FLAME = Rift.id("textures/fx/beam.png");
+	private static final RenderType BOX = RenderTypes.entityCutout(Rift.id("textures/mob/topcase.png")), BOX_GLOW = RenderTypes.eyes(Rift.id("textures/mob/topcase_glow.png"));
+	private static Rig box;
 	private static final int CYAN = 0x6FF0F2;
 
 	public static final class State extends EntityRenderState {
 		float yaw, lean, steer, pitch, rolled, power, age;
-		boolean boost;
+		boolean boost, load;
 	}
 
 	private final Ride ride;
@@ -65,6 +67,7 @@ public final class VehicleRenderer extends EntityRenderer<Vehicle, VehicleRender
 		s.pitch = Mth.lerp(partial, v.pitchO, v.pitch);
 		s.rolled = Mth.lerp(partial, v.rolledO, v.rolled);
 		s.boost = v.boosting();
+		s.load = ride == Ride.BIKE && (v.load() > 0 || kr.rift.client.hud.DeliveryScreen.shows(v));
 		s.power = v.isVehicle() ? s.boost ? 1.6F : Math.clamp(Math.abs(v.speed) / ride.top, 0.12F, 1) : 0;
 		s.age = v.tickCount + partial;
 	}
@@ -91,6 +94,15 @@ public final class VehicleRenderer extends EntityRenderer<Vehicle, VehicleRender
 			out.submitCustomGeometry(at, solid, body::accept);
 			out.submitCustomGeometry(at, glow, lit::accept);
 		});
+		if (s.load) {
+			if (box == null) {
+				box = new Rig("topcase");
+			}
+			box.draw(stack, box.pose(), s.lightCoords, OverlayTexture.NO_OVERLAY, -1, (at, body, lit) -> {
+				out.submitCustomGeometry(at, BOX, body::accept);
+				out.submitCustomGeometry(at, BOX_GLOW, lit::accept);
+			});
+		}
 		if (s.power > 0) {
 			flame(s, stack, out);
 		}

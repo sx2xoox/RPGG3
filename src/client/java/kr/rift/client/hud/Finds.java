@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import kr.rift.client.ClientState;
 import kr.rift.client.Keys;
+import kr.rift.craft.Mat;
 import kr.rift.gear.Gear;
 import kr.rift.gear.Loadout;
 import kr.rift.net.Packets;
@@ -36,6 +37,8 @@ public final class Finds {
 	private static final List<Loot> LOOT = new ArrayList<>();
 	private static final List<Note> NOTES = new ArrayList<>();
 	private static int shards, shardAge = SHOW, moneyAge = SHOW;
+	private static final java.util.Map<Mat, Integer> MATS = new java.util.EnumMap<>(Mat.class);
+	private static int matAge = SHOW;
 	private static long money;
 
 	public static void got(Packets.Got p) {
@@ -57,12 +60,22 @@ public final class Finds {
 		shardAge = 0;
 	}
 
+	/** 쓰러뜨리거나 낚아서 얻은 재료. */
+	public static void mat(Mat m, int gained) {
+		MATS.put(m, matAge >= SHOW ? gained : MATS.getOrDefault(m, 0) + gained);
+		if (matAge >= SHOW) {
+			MATS.keySet().removeIf(o -> o != m);
+		}
+		matAge = 0;
+	}
+
 	public static void money(long gained) {
 		money = moneyAge >= SHOW / 2 ? gained : money + gained;
 		moneyAge = 0;
 	}
 
 	public static void tick() {
+		matAge++;
 		moneyAge++;
 		shardAge++;
 		NOTES.removeIf(n -> ++n.age > SHOW);
@@ -72,7 +85,7 @@ public final class Finds {
 	public static void clear() {
 		NOTES.clear();
 		LOOT.clear();
-		shardAge = moneyAge = SHOW;
+		matAge = shardAge = moneyAge = SHOW;
 	}
 
 	/** G 키로 끼울 장비: 알림에 떠 있는 것 중 지금 것보다 나은 첫 번째. */
@@ -128,6 +141,12 @@ public final class Finds {
 		if (shardAge < SHOW / 2) {
 			d.right("파편 +" + shards, right, y, 13, true, alpha(Hud.MP, Math.min(1, (SHOW / 2F - shardAge) / 12)));
 			y += 20;
+		}
+		if (matAge < SHOW / 2) {
+			for (var e : MATS.entrySet()) {
+				d.right(e.getKey().ko + " +" + e.getValue(), right, y, 13, true, alpha(0xFF000000 | e.getKey().grade.color, Math.min(1, (SHOW / 2F - matAge) / 12)));
+				y += 20;
+			}
 		}
 		if (moneyAge < SHOW / 2) {
 			d.right("+" + kr.rift.shop.Market.won(money), right, y, 13, true, alpha(Hud.TEXT, Math.min(1, (SHOW / 2F - moneyAge) / 12)));

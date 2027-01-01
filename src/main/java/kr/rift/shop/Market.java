@@ -77,6 +77,7 @@ public final class Market {
 			case "dozer" -> 34_000;
 			case "colossus" -> 320_000;
 			case "lasttrain" -> 420_000;
+			case "wreck" -> 520_000;
 			default -> 0;
 		} * (4 + level) / 5;
 	}

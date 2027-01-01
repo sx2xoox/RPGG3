@@ -9,6 +9,9 @@
  "key.rift.wire": "와이어",
  "key.rift.ride": "탈것 부르기",
  "key.rift.shop": "상점",
+ "key.rift.party": "파티와 거래",
+ "key.rift.yes": "요청 수락",
+ "key.rift.no": "요청 거절",
  "key.rift.kit": "응급 키트 쓰기",
  "key.rift.clip": "예비 탄창 쓰기",
  "key.rift.cell": "마력 전지 쓰기",
@@ -31,6 +34,7 @@
  "entity.rift.dynamo": "떠돌이 변전기",
  "entity.rift.dozer": "장갑 굴착기",
  "entity.rift.lasttrain": "막차",
+ "entity.rift.wreck": "좌초선",
  "entity.rift.colossus": "교차로의 거인",
  "death.attack.rift.strike": "%1$s, %2$s에게 쓰러짐",
  "death.attack.rift.strike.player": "%1$s, %2$s에게 쓰러짐"

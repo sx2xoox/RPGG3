@@ -309,7 +309,38 @@ public final class Contracts {
 				}
 				return true;
 			}
+			if (g.type() == Goal.Type.WRECK && m instanceof kr.rift.mob.Wreck && p.distanceTo(m) < Scenes.LEAVE) {
+				next(job);
+				return true;
+			}
 			return false;
+		});
+	}
+
+	/** 물고기를 한 마리 건졌다. */
+	public static void caught(ServerPlayer who) {
+		count(who, Goal.Type.FISH);
+	}
+
+	/** 배달을 하나 마쳤다. */
+	public static void delivered(ServerPlayer who) {
+		count(who, Goal.Type.DELIVER);
+	}
+
+	/** 공방에서 하나 만들었다. */
+	public static void crafted(ServerPlayer who) {
+		count(who, Goal.Type.CRAFT);
+	}
+
+	private static void count(ServerPlayer who, Goal.Type type) {
+		each(who.level(), (q, job, g) -> {
+			if (q != who || g.type() != type) {
+				return false;
+			}
+			if (++job.count >= g.count()) {
+				next(job);
+			}
+			return true;
 		});
 	}
 

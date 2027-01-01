@@ -3,8 +3,14 @@ package kr.rift.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import kr.rift.Rift;
+import kr.rift.craft.Workshop;
 import kr.rift.client.fx.Sounds;
 import kr.rift.client.fx.Line;
+import kr.rift.client.fx.Rods;
+import kr.rift.fish.Fishing;
+import kr.rift.block.RiftBlocks;
+import kr.rift.client.hud.CraftScreen;
+import kr.rift.client.hud.CrewScreen;
 import kr.rift.client.hud.Finds;
 import kr.rift.client.hud.GearScreen;
 import kr.rift.client.hud.MessengerScreen;
@@ -17,12 +23,16 @@ import kr.rift.gear.Gear;
 import kr.rift.item.RiftItems;
 import kr.rift.net.Packets;
 import kr.rift.shop.Shop;
+import kr.rift.social.Crews;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.KeyMapping;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -42,6 +52,11 @@ public final class Keys {
 
 	public static final KeyMapping MESSENGER = key("messenger", InputConstants.KEY_TAB);
 
+	public static final KeyMapping PARTY = key("party", InputConstants.KEY_P);
+
+	/** 파티 초대와 거래 요청에 답한다. */
+	public static final KeyMapping YES = key("yes", InputConstants.KEY_Y), NO = key("no", InputConstants.KEY_N);
+
 	public static final KeyMapping RIDE = key("ride", InputConstants.KEY_H);
 
 	public static final KeyMapping SHOP = key("shop", InputConstants.KEY_B);
@@ -56,24 +71,38 @@ public final class Keys {
 		return new KeyMapping("key.rift." + name, code, CATEGORY);
 	}
 
+	/** 이 모드가 쓰는 키 전부. 설정 화면에 나오는 순서다. */
+	public static List<KeyMapping> all() {
+		List<KeyMapping> out = new java.util.ArrayList<>(List.of(SKILLS));
+		out.addAll(List.of(RELOAD, EQUIP, GEAR, MESSENGER, SHOP, PARTY, RIDE, YES, NO));
+		out.addAll(List.of(GOODS));
+		return out;
+	}
+
 	static void register() {
-		for (KeyMapping k : SKILLS) {
-			KeyMappingHelper.registerKeyMapping(k);
-		}
-		KeyMappingHelper.registerKeyMapping(RELOAD);
-		KeyMappingHelper.registerKeyMapping(EQUIP);
-		KeyMappingHelper.registerKeyMapping(GEAR);
-		KeyMappingHelper.registerKeyMapping(MESSENGER);
-		KeyMappingHelper.registerKeyMapping(RIDE);
-		KeyMappingHelper.registerKeyMapping(SHOP);
-		for (KeyMapping k : GOODS) {
-			KeyMappingHelper.registerKeyMapping(k);
-		}
+		all().forEach(KeyMappingHelper::registerKeyMapping);
 		ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> {
 			clicked |= clicks > 0;
-			return armed(player);
+			return armed(player) || Rods.mine() != null;
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(Keys::tick);
+		// 공방 모루를 오른쪽 단추로 누르면 만들기 화면이 열린다
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (level.isClientSide() && level.getBlockState(hit.getBlockPos()).is(RiftBlocks.get("fish_box"))) {
+				if (hand == InteractionHand.MAIN_HAND) {
+					reel(Fishing.OPEN);
+				}
+				return InteractionResult.SUCCESS;
+			}
+			if (!level.isClientSide() || !Workshop.opens(level.getBlockState(hit.getBlockPos()))) {
+				return InteractionResult.PASS;
+			}
+			if (hand == InteractionHand.MAIN_HAND) {
+				Minecraft.getInstance().gui.setScreen(new CraftScreen());
+				Sounds.own("tick");
+			}
+			return InteractionResult.SUCCESS;
+		});
 	}
 
 	public static boolean armed(LocalPlayer p) {
@@ -127,12 +156,27 @@ public final class Keys {
 		while (SHOP.consumeClick()) {
 			mc.gui.setScreen(new ShopScreen());
 		}
+		while (PARTY.consumeClick()) {
+			mc.gui.setScreen(new CrewScreen(CrewScreen.Tab.TRADE));
+		}
+		for (KeyMapping k : List.of(YES, NO)) {
+			while (k.consumeClick()) {
+				if (ClientState.asked.kind() >= 0 && ClientPlayNetworking.canSend(Packets.Social.TYPE)) {
+					ClientPlayNetworking.send(new Packets.Social(k == YES ? Crews.YES : Crews.NO, new java.util.UUID(0, 0)));
+					Sounds.own("tick");
+				}
+			}
+		}
 		for (int i = 0; i < GOODS.length; i++) {
 			while (GOODS[i].consumeClick()) {
 				if (ClientPlayNetworking.canSend(Packets.Deal.TYPE)) {
 					ClientPlayNetworking.send(new Packets.Deal(Shop.USE, i, 1));
 				}
 			}
+		}
+		boolean fishing = Rods.mine() != null;
+		if (fishing) {
+			fish(mc);
 		}
 		// 네 칸만 쓰므로 5번부터는 무기를 바꾸지 않는다
 		for (int i = 4; i < 9; i++) {
@@ -145,8 +189,8 @@ public final class Keys {
 				Sounds.own("equip");
 			}
 		}
-		for (KeyMapping v : List.of(mc.options.keyDrop, mc.options.keyInventory, mc.options.keySwapOffhand, mc.options.keySaveHotbarActivator)) {
-			for (KeyMapping k : SKILLS) {
+		for (KeyMapping v : List.of(mc.options.keyOtherPlayers, mc.options.keyDrop, mc.options.keyInventory, mc.options.keySwapOffhand, mc.options.keySaveHotbarActivator)) {
+			for (KeyMapping k : all()) {
 				if (v.same(k)) {
 					while (v.consumeClick()) { }
 				}
@@ -156,8 +200,38 @@ public final class Keys {
 			send(Packets.FIRE);
 		}
 		clicked = false;
-		if (p.getInventory().getSelectedSlot() > 3) {
+		if (fishing) {
+			p.getInventory().setSelectedSlot(Fishing.SLOT);
+		} else if (p.getInventory().getSelectedSlot() > 3 && !p.getMainHandItem().is(RiftItems.get("mana_rod"))) {
 			p.getInventory().setSelectedSlot(p.getInventory().getSelectedSlot() == 8 ? 3 : 0);
+		}
+	}
+
+	/** 낚시하는 동안 1~4 는 도구, 왼쪽 단추는 던지기와 감기다. */
+	private static void fish(Minecraft mc) {
+		for (int i = 0; i < 4; i++) {
+			while (mc.options.keyHotbarSlots[i].consumeClick()) {
+				if (i > 0) {
+					reel(Fishing.BAIT + i - 1);
+				}
+			}
+		}
+		boolean down = mc.gui.screen() == null && mc.options.keyAttack.isDown();
+		if (mc.gui.screen() == null && clicked && !reeling || down && !reeling) {
+			reel(Fishing.PRESS);
+			reeling = true;
+		}
+		if (!down && reeling) {
+			reel(Fishing.FREE);
+			reeling = false;
+		}
+	}
+
+	private static boolean reeling;
+
+	private static void reel(int op) {
+		if (ClientPlayNetworking.canSend(Packets.Reel.TYPE)) {
+			ClientPlayNetworking.send(new Packets.Reel(op));
 		}
 	}
 

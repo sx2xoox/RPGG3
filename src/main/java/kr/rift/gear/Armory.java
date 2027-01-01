@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import kr.rift.Rift;
 import kr.rift.combat.Combat;
+import kr.rift.craft.Workshop;
 import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
 import kr.rift.run.Find;
@@ -59,6 +60,9 @@ public final class Armory {
 
 	public static void act(ServerPlayer p, int op, int id) {
 		Loadout l = of(p);
+		if (op == SALVAGE) {
+			l.bag.stream().filter(g -> g.id() == id && !g.locked()).findFirst().ifPresent(g -> Workshop.learn(p, g.unique()));
+		}
 		boolean ok = switch (op) {
 			case EQUIP -> l.equip(id);
 			case SALVAGE -> l.salvage(id);
@@ -98,6 +102,7 @@ public final class Armory {
 			}
 			refresh(p);
 			Shop.pay(p, Market.bounty(name, m.stage));
+			Workshop.drop(p, name);
 		}
 	}
 

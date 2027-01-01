@@ -19,6 +19,14 @@ public record Goal(Type type, String text, List<Spot> points, int count, List<St
 		NEST,
 		/** 폐역에 들어갔다가 살아 나온다. */
 		RUIN,
+		/** 한강에서 물고기를 낚는다. */
+		FISH,
+		/** 배달을 마친다. */
+		DELIVER,
+		/** 공방에서 물건을 만든다. */
+		CRAFT,
+		/** 항만의 좌초선을 쓰러뜨린다. */
+		WRECK,
 		/** 메신저로 알린다. */
 		TALK
 	}

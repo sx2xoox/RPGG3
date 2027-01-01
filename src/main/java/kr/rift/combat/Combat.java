@@ -19,6 +19,7 @@ import kr.rift.mob.RiftMob;
 import kr.rift.mob.RiftMobs;
 import kr.rift.net.Packets;
 import kr.rift.quest.Contracts;
+import kr.rift.ride.Garage;
 import kr.rift.ride.Vehicle;
 import kr.rift.world.Nest;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -174,8 +175,29 @@ public final class Combat {
 		return 1;
 	}
 
+	/** 일시정지 화면의 "시작 지점으로 가기" (Packets.Act 번호). */
+	public static final int HOME = 60;
+
+	/** 싸우는 중이나 폐역 안에서는 쓸 수 없다. */
+	private static void home(ServerPlayer p) {
+		if (kr.rift.run.Raid.carrying(p)) {
+			Garage.tip(p, "폐역 안에서는 쓸 수 없습니다");
+		} else if (p.getLastHurtByMob() != null && p.tickCount - p.getLastHurtByMobTimestamp() < 100 || !p.level().getEntitiesOfClass(RiftMob.class, p.getBoundingBox().inflate(24), Entity::isAlive).isEmpty()) {
+			Garage.tip(p, "침식체가 가까이 있어 갈 수 없습니다");
+		} else {
+			p.stopRiding();
+			unhook(p, session(p));
+			p.teleport(p.findRespawnPositionAndUseSpawnBlock(false, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+			p.resetFallDistance();
+		}
+	}
+
 	private static void act(ServerPlayer p, int action) {
 		if (!p.isAlive() || p.isSpectator()) {
+			return;
+		}
+		if (action == HOME) {
+			home(p);
 			return;
 		}
 		Fighter f = fighter(p);

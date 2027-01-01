@@ -230,12 +230,31 @@ def suv():
     return m
 
 
-ALL = (bike, sedan, suv)
+def topcase():
+    """바이크 뒤에 얹는 배달 상자. 바이크와 같은 좌표를 쓴다."""
+    m = Ride('topcase'); y0, y1, z0, z1, w = 18.4, 27.6, 6.4, 18.4, 6.2
+    m.b(-2.4, 14.6, 8, 2.4, 18.6, 16, 'steel'); m.b(-w, y0, z0, w, 24.4, z1, 'dark'); m.b(-w - .3, 24.4, z0 - .3, w + .3, 25.2, z1 + .3, 'black'); m.b(-w, 25.2, z0, w, y1, z1, 'grey', top=(.93, .93))
+    for z in (z0 - .25, z1 - 1.3):
+        for s in (1, -1): x = s * (w - .45); m.b(x - .75, y0 - .2, z, x + .75, 24.4, z + 1.55, 'steel')
+    m.two(w - .05, 19.2, 8.4, w + .3, 20, 16.4, 'black'); m.two(w, 21, 9.4, w + .5, 23.6, 11, 'steel'); m.two(w, 21, 13.8, w + .5, 23.6, 15.4, 'steel')
+    m.two(w - .1, 25.9, 8.6, w + .12, 26.5, 16.2, 'cyan'); m.b(-3.4, 26, z1 - .3, 3.4, 26.6, z1 + .1, 'cyan')
+    for s in (1, -1): m.b(s * 4.6 - .3, 19.2, z1 - .1, s * 4.6 + .3, 23.4, z1 + .22, 'cyan')
+    # 뒷면 글자
+    G = dict(R=('110', '101', '110', '101', '101'), I=('1', '1', '1', '1', '1'), F=('111', '100', '110', '100', '100'), T=('111', '010', '010', '010', '010')); u = .52; x = -3.3
+    for ch in 'RIFT':
+        for r, row in enumerate(G[ch]):
+            for c, v in enumerate(row):
+                if v == '1': m.b(x + c * u, 22.9 - (r + 1) * u, z1 - .05, x + (c + 1) * u, 22.9 - r * u, z1 + .14, 'white')
+        x += (len(G[ch][0]) + 1) * u
+    m.b(-2.2, y1, 11.4, 2.2, y1 + .9, 13.2, 'black'); return m
+
+
+ALL = (bike, sedan, suv, topcase)
 
 
 def make(preview=None):
     for f in ALL:
-        m = f(); m.paint(painter, W=512 if m.name != 'bike' else 256); m.export()
+        m = f(); m.paint(painter, W=512 if m.name in ('sedan', 'suv') else 256); m.export()
         if preview:
             for n, y, p in (('a', -90, 0), ('b', 145, 18), ('c', 35, 14)): m.preview(f'{preview}/{m.name}_{n}.png', yaw=y, pitch=p, size=(660, 480))
 

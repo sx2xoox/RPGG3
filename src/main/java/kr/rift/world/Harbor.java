@@ -33,7 +33,9 @@ final class Harbor {
 			return;
 		}
 		boolean lane = d >= 20 && d < YARD0 || d >= YARD1 && d < SHED || d > SHED && (d - SHED) % 74 >= 50 || Math.floorMod(z, 118) < 9 && d >= YARD0;
-		c.set(x, GROUND, z, lane ? "asphalt" : "quay");
+		// 물이 고인 자리는 크게 이어진 얼룩으로만 둔다
+		boolean wet = Dock.inside(x, z) && Zones.noise(x / 9.0, z / 6.0, 191) > 0.69;
+		c.set(x, GROUND, z, lane ? "asphalt" : wet ? "quay_wet" : "quay");
 		if (d == 4 || d == 19) {
 			c.prop(x, Y, z, "mark_rail", Direction.NORTH);
 		} else if (lane && (d == 23 || d == YARD1 + 9) && Math.floorMod(z, 8) < 4 && Math.floorMod(z, 118) >= 12) {
@@ -47,6 +49,7 @@ final class Harbor {
 		}
 		quay(c);
 		yard(c);
+		arena(c);
 		sheds(c);
 		// 울타리: 도로를 따라. 나들목은 비운다
 		for (int z = Math.max(c.z0, Z0); z <= Math.min(c.z0 + 15, Z1); z++) {
@@ -160,7 +163,7 @@ final class Harbor {
 				if (z < Z0 + 3 || m < 10 || m > 103) {
 					continue;
 				}
-				if (!c.touches(QUAY + d, z, QUAY + d + 15, z + 14)) {
+				if (Dock.inside(QUAY + d + 2, z) || !c.touches(QUAY + d, z, QUAY + d + 15, z + 14)) {
 					continue;
 				}
 				double fill = Zones.noise(gx / 1.7, n / 2.3, 161);
@@ -171,6 +174,47 @@ final class Harbor {
 					}
 				}
 			}
+		}
+	}
+
+	/** 가장자리의 낮은 더미. {중심에서 떨어진 x, z, 나란히 놓인 수, 층마다 높이} */
+	private static final int[][] STACKS = {{-36, -42, 3, 221}, {-36, 26, 2, 12}, {-12, -45, 2, 12}, {6, 31, 3, 132}, {27, -44, 3, 213}, {31, -14, 2, 21}, {30, 22, 3, 231}, {-20, 12, 1, 1}, {14, -24, 1, 1}, {-22, -20, 2, 11}};
+
+	/** 좌초선이 잠든 자리. 컨테이너는 몸을 숨길 만큼만 남기고 가운데를 비운다. */
+	private static void arena(Canvas c) {
+		if (!c.touches(Dock.X0 - 2, Dock.Z0 - 2, Dock.X1 + 2, Dock.Z1 + 2)) {
+			return;
+		}
+		int cx = (Dock.X0 + Dock.X1) / 2, cz = (Dock.Z0 + Dock.Z1) / 2;
+		for (int i = 0; i < STACKS.length; i++) {
+			int[] s = STACKS[i];
+			for (int k = 0, t = s[3]; k < s[2]; k++, t /= 10) {
+				for (int y = 0; y < t % 10; y++) {
+					container(c, cx + s[0] + k * 3, Y + y * 3, cz + s[1], BOX[hash(i * 7 + k, y, 192) % BOX.length]);
+				}
+			}
+		}
+		// 결정이 뚫고 나온 금
+		int[][] scars = {{0, 0}, {-17, -6}, {12, 10}, {-6, 24}, {20, -8}};
+		for (int i = 0; i < scars.length; i++) {
+			int x = cx + scars[i][0], z = cz + scars[i][1];
+			if (i > 0) {
+				c.prop(x, Y, z, i % 2 == 0 ? "crystal_small" : "crystal_ground", Direction.from2DDataValue(i & 3));
+			}
+			for (int k = 0; k < 4; k++) {
+				Direction d = Direction.from2DDataValue(k);
+				c.prop(x + d.getStepX() * 2, Y, z + d.getStepZ() * 2, "crack_walk" + (i + k) % 3, d);
+			}
+		}
+		c.prop(Dock.HORN.getX(), Y, Dock.HORN.getZ(), "dock_horn", Direction.WEST);
+		for (int k = -1; k <= 1; k += 2) {
+			c.prop(Dock.HORN.getX(), Y, Dock.HORN.getZ() + k * 3, "jersey", Direction.EAST);
+			mast(c, Dock.X0 + 1, cz + k * 36);
+			mast(c, Dock.X1 - 1, cz + k * 30);
+		}
+		int[][] crates = {{-30, -10}, {-28, 20}, {22, 18}, {24, -26}, {2, -38}, {-8, 38}};
+		for (int[] k : crates) {
+			c.prop(cx + k[0], Y, cz + k[1], "pallet", k[0] % 4 == 0 ? Direction.NORTH : Direction.EAST);
 		}
 	}
 

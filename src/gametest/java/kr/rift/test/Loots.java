@@ -93,7 +93,7 @@ final class Loots {
 
 	static void click(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(3);       // 촬영하면서 바꾼 창 크기가 화면에 반영되도록
-		double[] at = ctx.computeOnClient(mc -> mc.gui.screen() instanceof kr.rift.client.hud.GearScreen g ? g.locate(name) : mc.gui.screen() instanceof kr.rift.client.hud.MessengerScreen m ? m.locate(name) : mc.gui.screen() instanceof kr.rift.client.hud.ShopScreen o ? o.locate(name) : mc.gui.screen() instanceof kr.rift.client.hud.OutcomeScreen r ? r.locate(name) : mc.gui.screen() instanceof kr.rift.client.hud.FallenScreen f ? f.locate(name) : null);
+		double[] at = ctx.computeOnClient(mc -> kr.rift.client.hud.Screens.locate(mc.gui.screen(), name));
 		if (at == null) {
 			throw new AssertionError("단추가 없다: " + name);
 		}

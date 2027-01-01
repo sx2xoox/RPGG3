@@ -77,6 +77,24 @@ public final class Places {
 		}
 	}
 
+	/** (x, z) 에서 길을 따라 lo~hi 미터인 교차로 하나. 없으면 null. */
+	public static Place between(double x, double z, int lo, int hi, RandomGenerator r) {
+		List<int[]> found = new ArrayList<>();
+		for (int i = Zones.I0; i <= Zones.I1; i++) {
+			for (int j = Zones.J0; j <= Zones.J1; j++) {
+				double d = Math.abs(i * PX - x) + Math.abs(j * PZ - z);
+				if (d >= lo && d <= hi && (fits(i, j, Kind.CITY) || fits(i, j, Kind.PLANT))) {
+					found.add(new int[] {i, j});
+				}
+			}
+		}
+		if (found.isEmpty()) {
+			return null;
+		}
+		int[] at = found.get(r.nextInt(found.size()));
+		return junction(at[0], at[1]);
+	}
+
 	/** 교차로에서 뻗은 길을 따라 n 자리. 길 가운데라서 차나 가로수에 막히지 않는다. */
 	public static List<double[]> along(int x, int z, int n) {
 		int i = Math.floorDiv(x + PX / 2, PX), j = Math.floorDiv(z + PZ / 2, PZ), arms = Zones.arms(i, j);

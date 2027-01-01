@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 import kr.rift.gear.Grade;
 import kr.rift.world.CityPlan;
+import kr.rift.world.Dock;
 import kr.rift.world.Nest;
 import kr.rift.world.Places;
 import kr.rift.world.Ruin;
@@ -32,6 +33,7 @@ public final class Script {
 		Place north = named("북쪽 교차로", 0, -2), market = named("성수 골목시장 입구", -8, 0), port = new Place("항만 컨테이너 부두", -2190, Y, 60);
 		Place nest = new Place("침식 거리", (int) Nest.CENTER.x, Y, (int) Nest.CENTER.z);
 
+		Place yard = new Place("항만 야적장", (int) Dock.CENTER.x, Y, (int) Dock.CENTER.z), bank = new Place("한강 둔치", 0, Y, 640);
 		Place station = new Place("돈암역 폐역", (int) Ruin.MOUTH.x, Y, (int) Ruin.MOUTH.z);
 
 		new Draft("hq1", Contact.HQ, "첫 순찰", north)
@@ -155,7 +157,58 @@ public final class Script {
 			.pay(90, Grade.EPIC).plan(p -> List.of(go(p), new Goal(Goal.Type.SCAN, "차단기 내리기", List.of(new Goal.Spot(p.x() + .5, Y, p.z() - 32.5), new Goal.Spot(p.x() + .5, Y, p.z() - 14.5), new Goal.Spot(p.x() + .5, Y, p.z() + 10.5), new Goal.Spot(p.x() + .5, Y, p.z() + 28.5)), 4, List.of(), "ticket_post"),
 				kill(p, "몰려든 침식체 처치", 16, HEAVY), talk("답장하기")));
 
+		new Draft("mk3", Contact.MARKET, "비어 있던 모루", named("시장 공방 거리", -8, 0)).after("mk1")
+			.say("시장 골목에 공방 하나 있잖아요. 주인 양반이 시골 내려가면서 열쇠를 나한테 맡겼어요.", "모루도 그대로고 화로도 살아 있어요. 놀리면 녹만 슬지.", "모아 둔 재료 있으면 가서 뭐라도 하나 만들어 봐요.")
+			.accept("하나 만들어 볼게요.", "불 조심하고요. 물통은 문 옆에 있어요.")
+			.ask("재료는 어디서 구해요?", "침식체한테서 나와요. 폐역에서 들고 나온 것도 쓸 만하다던데.")
+			.report("하나 만들었어요.", "망치 소리가 여기까지 들리더라. 오랜만이라 반갑네.")
+			.report("화로 불이 잘 안 붙던데요.", "두 번 차야 붙어요. 그 얘기를 안 했네.")
+			.thanks("열쇠는 그냥 둘 테니 아무 때나 써요.")
+			.pay(34, Grade.FINE).plan(p -> List.of(new Goal(Goal.Type.CRAFT, "공방에서 하나 만들기", List.of(), 1, List.of()), talk("박순자 회장에게 알리기")));
+
+		new Draft("rv2", Contact.RIVER, "주인 없는 낚싯대", bank).after("rv1")
+			.say("둔치에 낚시 도구함 하나가 며칠째 그대로 있습니다.", "주인을 찾아보니 이사 가면서 두고 가셨답니다. 쓰실 분 있으면 쓰라고 하시네요.", "요즘 물고기가 이상하게 늘었습니다. 어떤 게 사는지 몇 마리만 낚아서 알려 주시겠습니까?")
+			.accept("낚시는 오랜만이네요.", "찌가 쑥 들어갈 때 당기시면 됩니다. 급하게 감으면 줄이 끊어집니다.")
+			.ask("먹어도 되는 건가요?", "그걸 알아보려고 부탁드리는 겁니다.")
+			.ask("밤에 가도 되나요?", "밤에 더 잘 뭅니다. 다리 밑에는 사람만 한 메기가 산다는 말도 있고요.")
+			.report("세 마리 낚았습니다.", "사진 잘 받았습니다. 구청에서 검사해 본다고 합니다.")
+			.report("장화도 한 짝 낚았어요.", "왼쪽입니까? 오른쪽은 저희가 갖고 있습니다.")
+			.thanks("도구함은 계속 쓰셔도 됩니다. 자리는 아침보다 저녁이 좋습니다.")
+			.pay(40, Grade.FINE).plan(p -> List.of(new Goal(Goal.Type.FISH, "한강에서 낚시하기", List.of(), 3, List.of()), talk("오경수 반장에게 알리기")));
+
+		new Draft("mj3", Contact.MINJAE, "배달이 밀렸어요", market).after("mj2")
+			.say("큰일이에요. 배달 기사님 세 분이 한꺼번에 쉬신대요.", "앱에 주문이 쌓여서 별점이 떨어지고 있어요. 지금 삼 점 팔이에요.", "메신저 옆에 배달 칸 열어 드렸어요. 하나만 맡아 주시면 안 될까요?")
+			.accept("하나 가져다줄게요.", "짐 싣고 부딪히면 상해요. 케이크는 진짜 조심해 주세요.")
+			.ask("바이크가 없으면요?", "걸어가셔도 되긴 해요. 국은 식겠지만요.")
+			.ask("마력이 샌다는 짐은 뭐예요?", "침식체가 냄새를 맡고 따라와요. 보수가 센 데는 이유가 있어요.")
+			.report("무사히 가져다줬어요.", "오, 별 다섯 개 들어왔어요. 친절하시대요.")
+			.report("가는 길에 좀 흔들렸어요.", "받으신 분은 모르시던데요? 우리끼리만 알아요.")
+			.thanks("주문은 계속 들어오니까 심심하실 때 받아 가세요.")
+			.pay(36, Grade.FINE).plan(p -> List.of(new Goal(Goal.Type.DELIVER, "배달 한 건 마치기", List.of(), 1, List.of()), talk("서민재에게 알리기")));
+
+		new Draft("hq6", Contact.HQ, "떠나지 못한 배", yard).after("un2").stage(4)
+			.say("항만 야적장 바닥에서 진동이 잡혀요. 지진이면 좋겠는데, 박자가 있어요.", "계측기 상자를 싣고 왔던 배가 그날 밤 부두에 걸린 채 가라앉았거든요.", "크레인이랑 컨테이너까지 전부 끌고 내려갔어요. 그게 일어서려는 것 같아요.")
+			.accept("제가 깨워 보겠습니다.", "야적장에 경적기가 있어요. 울리면 대답할 거예요.", "이번엔 혼자 가지 마시라고 하고 싶네요.")
+			.ask("어떻게 싸우면 되죠?", "사슬은 땅을 쓸고 지나가요. 뛰어넘거나 컨테이너 뒤로 가세요.", "숨어만 계시면 크레인이 머리 위로 집게를 떨어뜨려요.")
+			.ask("약한 데는 있어요?", "등에 박힌 결정이요. 불을 뿜을 때는 가슴 화로가 열려요.")
+			.report("배가 멈췄습니다.", "진동 사라졌어요. 부두 직원분들이 박수 치시는 소리 들려요?")
+			.report("컨테이너가 꽤 부서졌는데요.", "보험사에는 태풍이라고 할게요. 대충 비슷하잖아요.")
+			.thanks("다시 떠오를 수도 있대요. 그때도 경적부터 울려 주세요.")
+			.pay(150, Grade.EPIC).plan(p -> List.of(go(p), new Goal(Goal.Type.WRECK, "좌초선 쓰러뜨리기", List.of(spot(p)), 1, List.of()), talk("상황실에 알리기")));
+
 		// ------------------------------------------------------------ 되풀이되는 부탁
+		new Draft("rv_fish", Contact.RIVER, "이번 주 어종 조사", Kind.RIVERSIDE)
+			.say("어종 조사를 한 번 더 해야 합니다.", "지난주에 못 보던 비늘이 둔치에 널려 있었습니다. 다섯 마리만 부탁드립니다.")
+			.accept("낚싯대 챙겨 가겠습니다.", "떡밥은 도구함에 채워 뒀습니다.")
+			.ask("꼭 다섯 마리여야 하나요?", "서류에 칸이 다섯 개입니다.")
+			.report("다섯 마리 채웠어요.", "칸이 딱 맞네요. 고맙습니다.").report("작은 놈들뿐이던데요.", "작은 게 많으면 물이 살아난다는 뜻입니다. 좋은 소식이에요.")
+			.pay(30, Grade.COMMON).plan(p -> List.of(new Goal(Goal.Type.FISH, "한강에서 낚시하기", List.of(), 5, List.of()), talk("오경수 반장에게 알리기")));
+		new Draft("mj_run", Contact.MINJAE, "주문 두 건만요", Kind.CITY)
+			.say("저녁 시간이라 주문이 또 밀렸어요.", "두 건만 도와주시면 오늘은 안 부를게요. 아마도요.")
+			.accept("두 건만이야.", "네! 화면 켜 두고 기다릴게요.")
+			.ask("기사님들은 아직 쉬셔?", "한 분은 돌아오셨는데 길을 잃으셨대요.")
+			.report("두 건 다 끝냈어.", "별점 사 점 이 됐어요. 캡처해 놨어요.").report("다음엔 네가 해.", "저 면허 없어요. 내년에 딸 거예요.")
+			.pay(32, Grade.COMMON).plan(p -> List.of(new Goal(Goal.Type.DELIVER, "배달 두 건 마치기", List.of(), 2, List.of()), talk("서민재에게 알리기")));
 		new Draft("hq_patrol", Contact.HQ, "{곳} 순찰", Kind.CITY)
 			.say("{곳} 근처에서 신고가 세 건 들어왔어요.", "순찰 한 번 부탁드려도 될까요?")
 			.accept("바로 가겠습니다.", "위치 보냈습니다.")

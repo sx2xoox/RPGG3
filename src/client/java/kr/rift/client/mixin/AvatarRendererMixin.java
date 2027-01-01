@@ -22,6 +22,10 @@ abstract class AvatarRendererMixin {
 	private void rift$seat(Avatar who, AvatarRenderState s, float partial, CallbackInfo ci) {
 		Vehicle v = who.getVehicle() instanceof Vehicle x ? x : null;
 		s.setData(Riding.SEAT, v == null ? null : new Riding.Seat(v.ride, Mth.lerp(partial, v.leanO, v.lean), Mth.lerp(partial, v.pitchO, v.pitch), Mth.lerp(partial, v.steerO, v.steer)));
+		if (who == net.minecraft.client.Minecraft.getInstance().player && kr.rift.client.hud.DeliveryScreen.view(partial) != null) {
+			s.isInvisible = true;      // 배달 화면은 탈것만 비춘다
+			s.isInvisibleToPlayer = true;
+		}
 		if (v == null) {
 			return;
 		}

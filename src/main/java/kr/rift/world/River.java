@@ -31,12 +31,22 @@ final class River {
 		return (int) Math.floor(Math.abs(z - middle(x)) - 86);
 	}
 
+	/** 가까운 낚시 자리의 도구함. */
+	static net.minecraft.core.BlockPos spot(int s, boolean north) {
+		int x = s * PX + 35;
+		return Zones.cell(s, Zones.RIVER_J0) != Zones.Zone.RIVER || use(s, north) != 0 || underBridge(x + 1) ? null : new net.minecraft.core.BlockPos(x, 62, line(x + 1, north, 2));
+	}
+
 	private static int seg(int x) {
 		return Math.floorDiv(x, PX);
 	}
 
 	/** 한 구간(72m)의 둔치 쓰임새. 0 계단 광장, 1 편의점, 2 놀이터, 3 숲, 4 잔디 */
 	private static int use(int s, boolean north) {
+		// 사장교가 보이는 낚시 자리와 그 옆 편의점
+		if (north && (s == -2 || s == -1)) {
+			return s + 2;
+		}
 		return hash(s, north ? 1 : 2, 91) % 5;
 	}
 
@@ -54,7 +64,7 @@ final class River {
 		boolean stairs = use == 0 && u >= 16 && u < 56 || use == 1 && u >= 28 && u < 44;
 		if (d <= 5) {
 			c.set(x, 61, z, "granite");
-			if (d == 0) {
+			if (d == 0 && !(use == 0 && u >= 30 && u < 42)) {
 				c.prop(x, 62, z, "guard_fence", north ? Direction.SOUTH : Direction.NORTH);
 			}
 			return;
@@ -157,6 +167,12 @@ final class River {
 			c.prop(x, Y + 5, z, "lamp_head", water);
 			c.prop(x + 6, Y, line(x + 6, north, 12), u % 24 == 4 ? "bench" : u % 36 == 16 ? "trash_bin" : "bollard", land);
 			c.prop(x + 3, 62, line(x + 3, north, 4), u % 24 == 16 ? "bench" : "bollard", land);
+		}
+		if (use == 0 && !underBridge(x0 + 36)) {
+			int z = line(x0 + 36, north, 2);
+			c.prop(x0 + 33, 62, z, "fish_chair", water);
+			c.prop(x0 + 35, 62, z, "fish_box", land);
+			c.prop(x0 + 37, 62, z, "fish_lantern", land);
 		}
 		// 자전거길과 잔디 사이 나무 줄, 안쪽 숲
 		for (int a = 0; a < 9; a++) {

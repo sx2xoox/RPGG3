@@ -107,6 +107,6 @@ public final class RiftMobRenderer<T extends RiftMob> extends EntityRenderer<T, 
 
 	@Override
 	protected AABB getBoundingBoxForCulling(T e, float partial) {
-		return super.getBoundingBoxForCulling(e, partial).inflate(e instanceof Crawler ? 7 : e.getBbHeight() * 0.6);
+		return super.getBoundingBoxForCulling(e, partial).inflate(e instanceof Crawler ? 7 : e.getBbHeight() * 0.8);
 	}
 }

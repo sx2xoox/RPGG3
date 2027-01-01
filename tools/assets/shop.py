@@ -71,7 +71,7 @@ def make():
     for x, c in enumerate(('#2aa3b4', '#3fc0cd', '#63d9e2', '#9beef2', '#c9fafa', '#9beef2', '#63d9e2', '#3fc0cd')): t.r(x * 2, 0, 2, 16, c)
     t.save('item/w_cell')
     M = {'kit': kit(), 'clip': clip(), 'cell': cell(), 'shard_s': shards(4), 'shard_m': shards(8), 'shard_l': shards(15)}
-    for f in rides.ALL: r = f(); r.paint(rides.painter, W=512 if r.name != 'bike' else 256); M[r.name] = r
+    for f in rides.ALL[:3]: r = f(); r.paint(rides.painter, W=512 if r.name != 'bike' else 256); M[r.name] = r
     for n, m in M.items():
         T = Tex(1); T.im = shot(m, 576, 320, *VIEW[n][:2], roll=VIEW[n][2], pad=.06, glow=.12 if n in M and n[:5] in ('shard', 'cell') else .5); T.save(f'gui/shop/{n}', BLUR)
     # 화면 그림: 지폐 다발, 소모품 셋, 보급 상자

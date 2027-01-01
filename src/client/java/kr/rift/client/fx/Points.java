@@ -27,6 +27,15 @@ final class Points {
 	static void draw(LevelSubmitContext ctx) {
 		Vec3 cam = ctx.levelState().cameraRenderState.pos;
 		float beat = 0.75F + 0.25F * (float) Math.sin((Minecraft.getInstance().level.getGameTime() % 40 + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) / 40 * Math.PI * 2);
+		kr.rift.parcel.Order.Stop stop = ClientState.route.goal();
+		if (stop != null && stop.far(cam.x, cam.z) < SEEN) {
+			boolean full = ClientState.route.loaded;
+			if (!full) {
+				look(ctx, "parcel", new Goal.Spot(stop.x(), stop.y(), stop.z()), cam);
+			}
+			Vec3 at = new Vec3(stop.x(), stop.y() + 0.06, stop.z()).subtract(cam);
+			ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), Halo.TYPE, (pose, out) -> Halo.draw(pose, out, at, new Vec3(4.6, 0, 0), new Vec3(0, 0, 4.6), full ? 0x4FE3EC : 0xF0A050, 0.8F * beat));
+		}
 		for (Job job : ClientState.mail.jobs.values()) {
 			Goal g = job.goal();
 			if (g == null || g.type() != Goal.Type.SCAN) {

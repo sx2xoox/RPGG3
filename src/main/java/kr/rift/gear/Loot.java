@@ -34,6 +34,7 @@ public final class Loot {
 			case "dozer" -> 7;
 			case "colossus" -> 25;
 			case "lasttrain" -> 32;
+			case "wreck" -> 40;
 			default -> 0;
 		} * (4 + level) / 5;
 	}
@@ -41,7 +42,7 @@ public final class Loot {
 	/** 한 사람 몫. 장비는 사람마다 따로 굴려 서로 다툴 일이 없다. */
 	public static List<Gear> drop(Loadout to, String mob, int level, RandomGenerator r) {
 		List<Gear> out = new ArrayList<>();
-		if (mob.equals("colossus") || mob.equals("lasttrain")) {
+		if (mob.equals("colossus") || mob.equals("lasttrain") || mob.equals("wreck")) {
 			boolean sure = to.dry >= PITY;
 			for (int i = 0; i < 4; i++) {
 				out.add(roll(to.nextId++, level, sure && i == 0 ? Grade.LEGEND : i == 0 ? grade(BOSS, r) : grade(MOB, r), r));

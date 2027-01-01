@@ -3,12 +3,16 @@ package kr.rift.item;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import kr.rift.Rift;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public final class RiftItems {
 	/** 무기 칸 순서와 같다. */
@@ -23,12 +27,29 @@ public final class RiftItems {
 		for (String n : WEAPONS) {
 			add(n, new Item.Properties().stacksTo(1));
 		}
+		add("mana_rod", Rod::new, new Item.Properties().stacksTo(1));
 		add("training_target", new Item.Properties());
 	}
 
+	/** 휠 때 모양만 바뀐다. 손을 내렸다 올리지 않는다. */
+	private static final class Rod extends Item {
+		Rod(Properties p) {
+			super(p);
+		}
+
+		@Override
+		public boolean allowComponentsUpdateAnimation(Player p, InteractionHand hand, ItemStack before, ItemStack after) {
+			return false;
+		}
+	}
+
 	private static void add(String name, Item.Properties p) {
+		add(name, Item::new, p);
+	}
+
+	private static void add(String name, Function<Item.Properties, Item> f, Item.Properties p) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Rift.id(name));
-		ALL.put(name, Registry.register(BuiltInRegistries.ITEM, key, new Item(p.setId(key))));
+		ALL.put(name, Registry.register(BuiltInRegistries.ITEM, key, f.apply(p.setId(key))));
 	}
 
 	private RiftItems() {

@@ -48,6 +48,7 @@ public final class RiftClient implements ClientModInitializer {
 		mob(RiftMobs.DYNAMO, "dynamo", Motions::dynamo, 1.6F, false);
 		mob(RiftMobs.DOZER, "dozer", Motions::dozer, 2.2F, false);
 		mob(RiftMobs.LASTTRAIN, "lasttrain", Motions::lastTrain, 2.8F, true);
+		mob(RiftMobs.WRECK, "wreck", Motions::wreck, 4.4F, true);
 		for (Ride r : Ride.values()) {
 			EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, Vehicle.type(r), ctx -> new VehicleRenderer(ctx, r));
 		}

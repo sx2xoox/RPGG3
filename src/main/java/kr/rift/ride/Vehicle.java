@@ -42,6 +42,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Vehicle extends Entity {
 	private static final Map<Ride, EntityType<Vehicle>> TYPES = new EnumMap<>(Ride.class);
 	private static final EntityDataAccessor<Boolean> BOOST = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Integer> LOAD = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.INT);
 	private static final Identifier CAMERA = Rift.id("ride");
 	public static final int BOOST_TIME = 34;
 	/** 운전하는 사람이 제동 키를 누르고 있는가(클라이언트). */
@@ -90,6 +91,20 @@ public final class Vehicle extends Entity {
 		return entityData.get(BOOST);
 	}
 
+	/** 실은 짐: 0 없음, 1 짐, 2 무거운 짐. */
+	public int load() {
+		return entityData.get(LOAD);
+	}
+
+	public void load(int kind) {
+		entityData.set(LOAD, kind);
+	}
+
+	/** 지금 태울 수 있는 사람 수. 바이크는 짐칸이 뒷자리를 차지한다. */
+	private int room() {
+		return ride == Ride.BIKE && load() > 0 ? 1 : ride.seats.length;
+	}
+
 	public void boost() {
 		boost = BOOST_TIME;
 		entityData.set(BOOST, true);
@@ -134,6 +149,9 @@ public final class Vehicle extends Entity {
 		boolean ground = onGround();
 		if (ground) {
 			speed = ride.push(speed, gas, stop, boosting());
+			if (load() == 2) {
+				speed = Math.min(speed, ride.top * (boosting() ? 1.1F : 0.82F));
+			}
 		}
 		if (isInWater()) {
 			speed *= 0.86F;
@@ -243,7 +261,7 @@ public final class Vehicle extends Entity {
 
 	@Override
 	public InteractionResult interact(Player player, InteractionHand hand, Vec3 at) {
-		if (player.isSecondaryUseActive() || getPassengers().size() >= ride.seats.length) {
+		if (player.isSecondaryUseActive() || getPassengers().size() >= room()) {
 			return InteractionResult.PASS;
 		}
 		return level().isClientSide() || player.startRiding(this) ? InteractionResult.SUCCESS : InteractionResult.PASS;
@@ -251,7 +269,7 @@ public final class Vehicle extends Entity {
 
 	@Override
 	protected boolean canAddPassenger(Entity e) {
-		return e instanceof Player && getPassengers().size() < ride.seats.length;
+		return e instanceof Player && getPassengers().size() < room();
 	}
 
 	@Override
@@ -340,6 +358,7 @@ public final class Vehicle extends Entity {
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder b) {
 		b.define(BOOST, false);
+		b.define(LOAD, 0);
 	}
 
 	@Override

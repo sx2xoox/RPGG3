@@ -3,6 +3,7 @@ package kr.rift.client.hud;
 import kr.rift.Rift;
 import kr.rift.client.ClientState;
 import kr.rift.client.Keys;
+import kr.rift.client.Prefs;
 import kr.rift.combat.Combat;
 import kr.rift.combat.Fighter;
 import kr.rift.combat.Skill;
@@ -16,6 +17,7 @@ import kr.rift.quest.Goal;
 import kr.rift.ride.Vehicle;
 import kr.rift.shop.Market;
 import kr.rift.world.CityPlan;
+import kr.rift.world.Dock;
 import kr.rift.run.Haul;
 import kr.rift.world.Nest;
 import kr.rift.world.Ruin;
@@ -24,6 +26,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import kr.rift.world.Subway;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
@@ -72,7 +75,9 @@ public final class Hud {
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null && !mc.player.isSpectator() && !(mc.gui.screen() instanceof RiftScreen)) {
 					Alerts.marks(g, mc, mc.player);
-					draw(new Draw(g, mc), mc, mc.player);
+					Draw d = new Draw(g, mc);
+					d.fade = Prefs.get().hud;
+					draw(d, mc, mc.player);
 				}
 			}
 		});
@@ -89,11 +94,13 @@ public final class Hud {
 		vitals(d, p, s);
 		foes(d, mc, p);
 		radar(d, mc, p);
+		mates(d, p);
 		Escape.draw(d, partial);
 		objective(d, p, s);
 		Alerts.draw(d, partial);
 		Finds.draw(d, partial);
 		tip(d);
+		prompt(d, mc);
 		Vehicle v = Vehicle.driven(p);
 		streaks(d, p);
 		if (v != null) {
@@ -101,6 +108,9 @@ public final class Hud {
 			return;
 		}
 		if (Transit.draw(d, p, partial)) {
+			return;
+		}
+		if (FishHud.draw(d, p, partial)) {
 			return;
 		}
 		skills(d, s);
@@ -140,7 +150,7 @@ public final class Hud {
 	/** 보스 체력은 위 가운데, 조준한 몬스터 체력은 그 자리에 짧게. 몸을 가리지 않는다. */
 	private static void foes(Draw d, Minecraft mc, LocalPlayer p) {
 		float down = ClientState.raid.in() ? 62 : 0;
-		Boss boss = mc.level.getEntitiesOfClass(Boss.class, p.getBoundingBox().inflate(48), LivingEntity::isAlive).stream().findFirst().orElse(null);
+		Boss boss = mc.level.getEntitiesOfClass(Boss.class, p.getBoundingBox().inflate(64), LivingEntity::isAlive).stream().findFirst().orElse(null);
 		if (boss != null) {
 			float x = W / 2F - 210, y = 46 + down, f = boss.getHealth() / boss.getMaxHealth();
 			d.text(boss.getDisplayName().getString(), x, y, 16, true, TEXT);
@@ -179,7 +189,7 @@ public final class Hud {
 		float cx = 116, cy = 116, r = 76, range = 48;
 		float yaw = p.getViewYRot(partial) * Mth.DEG_TO_RAD, sin = Mth.sin(yaw), cos = Mth.cos(yaw);
 		double px = p.getX(), pz = p.getZ();
-		boolean below = p.getY() < CityPlan.GROUND - 1;
+		boolean below = p.getY() < CityPlan.GROUND - 4;      // 둔치는 길보다 두 칸 낮다
 		// 도로 중심선: 원과 만나는 현만 그린다. 땅속에서는 길이 없다
 		for (int axis = 0; axis < (below ? 0 : 2); axis++) {
 			double pitch = axis == 0 ? CityPlan.PX : CityPlan.PZ, at = axis == 0 ? px : pz;
@@ -205,11 +215,38 @@ public final class Hud {
 				Transit.mark(d, g.line(), cx + rx(dx, dz, sin, cos) * r / range, cy + ry(dx, dz, sin, cos) * r / range);
 			}
 		}
+		BlockPos shop = below ? null : CityPlan.anvil(px, pz);
+		if (shop != null) {
+			float dx = (float) (shop.getX() + 0.5 - px), dz = (float) (shop.getZ() + 0.5 - pz);
+			if (dx * dx + dz * dz < (range - 4) * (range - 4)) {
+				d.icon(icon("workshop"), cx + rx(dx, dz, sin, cos) * r / range - 7, cy + ry(dx, dz, sin, cos) * r / range - 7, 14, TEXT);
+			}
+		}
+		BlockPos spot = below ? null : CityPlan.fishing(px, pz);
+		if (spot != null) {
+			float dx = (float) (spot.getX() + 0.5 - px), dz = (float) (spot.getZ() + 0.5 - pz);
+			if (dx * dx + dz * dz < (range - 4) * (range - 4)) {
+				d.icon(icon("fish"), cx + rx(dx, dz, sin, cos) * r / range - 9, cy + ry(dx, dz, sin, cos) * r / range - 9, 18, TEXT);
+			}
+		}
+		if (!below) {
+			float dx = (float) (Dock.HORN.getX() + 0.5 - px), dz = (float) (Dock.HORN.getZ() + 0.5 - pz);
+			if (dx * dx + dz * dz < (range - 4) * (range - 4)) {
+				d.icon(icon("warn"), cx + rx(dx, dz, sin, cos) * r / range - 7, cy + ry(dx, dz, sin, cos) * r / range - 7, 14, HEAT);
+			}
+		}
 		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range), e -> e != p && e.isAlive())) {
 			float dx = (float) (e.getX() - px), dz = (float) (e.getZ() - pz);
 			// 땅 위와 땅속은 서로 보이지 않는다
 			if (dx * dx + dz * dz < range * range && Math.abs(e.getY() - p.getY()) < 16) {
 				d.icon(icon("dot"), cx + rx(dx, dz, sin, cos) * r / range - 5, cy + ry(dx, dz, sin, cos) * r / range - 5, 10, e instanceof Player ? MP : e instanceof TrainingTarget ? HEAT : HP);
+			}
+		}
+		for (Packets.Mate m : ClientState.crew) {
+			// 멀리 있는 파티원은 가장자리에 붙인다
+			float dx = (float) (m.x() - px), dz = (float) (m.z() - pz), far = Mth.sqrt(dx * dx + dz * dz);
+			if (m.online() && !m.id().equals(p.getUUID()) && far > range) {
+				d.icon(icon("dot"), cx + rx(dx, dz, sin, cos) / far * r - 5, cy + ry(dx, dz, sin, cos) / far * r - 5, 10, MP);
 			}
 		}
 		boolean in = ClientState.raid.in();
@@ -225,7 +262,7 @@ public final class Hud {
 			d.icon(icon("warn"), cx + rx(dx, dz, sin, cos) * r / range - 7, cy + ry(dx, dz, sin, cos) * r / range - 7, 14, HEAT);
 		}
 		Goal.Spot to = in ? null : Alerts.target(p);
-		if (to == null && !in && ClientState.mail.tracked() == null && ClientState.now.goalMax() > 0 && ClientState.now.goalKind() == Nest.GO) {
+		if (to == null && !in && ClientState.mail.tracked() == null && ClientState.route.now == null && ClientState.now.goalMax() > 0 && ClientState.now.goalKind() == Nest.GO) {
 			to = new Goal.Spot(Nest.CENTER.x, Nest.CENTER.y, Nest.CENTER.z);
 		}
 		if (to != null) {
@@ -234,6 +271,22 @@ public final class Hud {
 			d.icon(icon("objective"), cx + rx(dx, dz, sin, cos) * k * r / range - 7, cy + ry(dx, dz, sin, cos) * k * r / range - 7, 14, HEAT);
 		}
 		d.icon(icon("arrow"), cx - 7, cy - 7, 14, TEXT);
+	}
+
+	/** 레이더 아래에 다른 파티원의 체력과 거리. */
+	private static void mates(Draw d, LocalPlayer p) {
+		float x = 40, y = 250;
+		for (Packets.Mate m : ClientState.crew) {
+			if (m.id().equals(p.getUUID())) {
+				continue;
+			}
+			d.text(Alerts.clip(d, m.name(), 13, 100), x, y, 13, true, m.online() ? TEXT : DIM);
+			double far = Math.hypot(m.x() - p.getX(), m.z() - p.getZ());
+			d.right(!m.online() ? "끊김" : m.hp() <= 0 ? "쓰러짐" : far < 1000 ? Math.round(far) + "m" : String.format("%.1fkm", far / 1000), x + 152, y, 12, false, m.online() && m.hp() <= 0 ? HP : DIM);
+			d.fill(x, y + 6, x + 152, y + 10, TRACK);
+			d.fill(x, y + 6, x + 152 * Math.clamp(m.hp() / (float) m.max(), 0, 1), y + 10, m.hp() < m.max() * 0.3F ? HP : MP);
+			y += 31;
+		}
 	}
 
 	/** 바라보는 쪽이 위로 오게 돌린다. */
@@ -252,7 +305,7 @@ public final class Hud {
 			return;
 		}
 		boolean busy = s.goalMax() > 0 && s.goalKind() != Nest.GO;
-		if (!busy && Alerts.objective(d, p) || s.goalMax() == 0) {
+		if ((!busy || ClientState.route.now != null) && Alerts.objective(d, p) || s.goalMax() == 0) {
 			return;
 		}
 		if (!busy) {
@@ -307,9 +360,35 @@ public final class Hud {
 		}
 	}
 
-	private static String key(net.minecraft.client.KeyMapping k) {
+	static String key(net.minecraft.client.KeyMapping k) {
+		// 마우스 단추는 언어 설정과 상관없이 짧게 적는다
+		String save = k.saveString();
+		if (save.startsWith("key.mouse.")) {
+			return save.endsWith("left") ? "좌클릭" : save.endsWith("right") ? "우클릭" : save.endsWith("middle") ? "휠클릭" : "마우스 " + save.substring(10);
+		}
 		String n = k.getTranslatedKeyMessage().getString();
 		return n.length() == 1 ? n.toUpperCase() : n;
+	}
+
+	/** 손이 닿는 물건 앞에서 무엇을 누르면 되는지 알린다. */
+	private static void prompt(Draw d, Minecraft mc) {
+		if (ClientState.tipLeft > 0 || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult h) || h.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+			return;
+		}
+		if (kr.rift.craft.Workshop.opens(mc.level.getBlockState(h.getBlockPos()))) {
+			hint(d, key(mc.options.keyUse), "공방에서 만들기");
+		} else if (mc.level.getBlockState(h.getBlockPos()).is(kr.rift.block.RiftBlocks.get("fish_box"))) {
+			hint(d, key(mc.options.keyUse), kr.rift.client.fx.Rods.mine() != null ? "낚시 접기" : "낚시하기");
+		} else if (mc.level.getBlockState(h.getBlockPos()).is(kr.rift.block.RiftBlocks.get("dock_horn"))) {
+			hint(d, key(mc.options.keyUse), "경적을 울려 좌초선 깨우기");
+		}
+	}
+
+	static void hint(Draw d, String key, String text) {
+		float kw = d.width(key, 13, true) + 14, w = kw + 9 + d.width(text, 15, true), x = W / 2F - w / 2, y = H - 166;
+		d.panel(x, y, kw, 22, 3, 0xB0182028, 0xB0182028, 0xA0B8C8D4);
+		d.center(key, x + kw / 2, y + 15.5F, 13, true, TEXT);
+		d.text(text, x + kw + 9, y + 16, 15, true, TEXT);
 	}
 
 	private static void tip(Draw d) {
@@ -377,7 +456,7 @@ public final class Hud {
 		}
 	}
 
-	private static void crosshair(Draw d) {
+	static void crosshair(Draw d) {
 		float cx = W / 2F, cy = H / 2F, g = 6 + ClientState.spread, l = 7;
 		int c = 0xE6F4F8F8;
 		d.fill(cx - 1, cy - 1, cx + 1, cy + 1, c);

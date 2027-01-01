@@ -27,8 +27,18 @@ public final class Purse {
 		}),
 		Gear.CODEC.listOf().optionalFieldOf("shelf", List.of()).forGetter(p -> List.copyOf(p.shelf)),
 		Codec.INT.optionalFieldOf("sold", 0).forGetter(p -> p.sold),
-		Codec.LONG.optionalFieldOf("restock", 0L).forGetter(p -> p.restock)).apply(i, Purse::new));
+		Codec.LONG.optionalFieldOf("restock", 0L).forGetter(p -> p.restock),
+		Note.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(p -> List.copyOf(p.notes))).apply(i, Purse::new));
 
+	/** 거래 기록 한 줄. when 은 밀리초. */
+	public record Note(long when, String with, String gave, String got) {
+		static final Codec<Note> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.LONG.fieldOf("when").forGetter(Note::when), Codec.STRING.fieldOf("with").forGetter(Note::with),
+			Codec.STRING.fieldOf("gave").forGetter(Note::gave), Codec.STRING.fieldOf("got").forGetter(Note::got)).apply(i, Note::new));
+	}
+
+	public static final int NOTES = 30;
+	/** 거래 기록. 새것이 앞에 온다. */
+	public final List<Note> notes = new ArrayList<>();
 	public long money;
 	public final Set<Ride> rides = EnumSet.noneOf(Ride.class);
 	/** 부르면 오는 탈것. */
@@ -42,7 +52,8 @@ public final class Purse {
 	public Purse() {
 	}
 
-	private Purse(long money, List<String> rides, String last, Map<String, Integer> goods, List<Gear> shelf, int sold, long restock) {
+	private Purse(long money, List<String> rides, String last, Map<String, Integer> goods, List<Gear> shelf, int sold, long restock, List<Note> notes) {
+		this.notes.addAll(notes);
 		this.money = money;
 		rides.forEach(n -> Arrays.stream(Ride.values()).filter(r -> r.name().equals(n)).forEach(this.rides::add));
 		this.last = Arrays.stream(Ride.values()).filter(r -> r.name().equals(last)).findFirst().orElse(null);
@@ -50,6 +61,13 @@ public final class Purse {
 		this.shelf.addAll(shelf);
 		this.sold = sold;
 		this.restock = restock;
+	}
+
+	public void note(Note n) {
+		notes.addFirst(n);
+		while (notes.size() > NOTES) {
+			notes.removeLast();
+		}
 	}
 
 	public void own(Ride r) {

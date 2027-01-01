@@ -25,6 +25,12 @@ public final class Shots implements FabricClientGameTest {
 
 	private static final List<Shot> ALL = List.of(
 		new Shot("mobs", 0.5, 65, 13, 180, 0, 6000),
+		new Shot("crew", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("fish", -109, 62, 744, 0, 0, 13300),
+		new Shot("dock", kr.rift.world.Dock.HORN.getX() - 3.5, 65, kr.rift.world.Dock.HORN.getZ() + 0.5, 270, 4, 12700),
+		new Shot("parcel", 20.5, 65, 4.5, 270, 0, 13300),
+		new Shot("craft", -541.5, 64.6, 3.5, 0, -2, 12900),
+		new Shot("menu", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("raid_out", 311.5, 65, 185.5, 90, 0, 12900),
 		new Shot("raid_boss", 311.5, 65, 185.5, 90, 0, 12900),
 		new Shot("raid_fail", 311.5, 65, 185.5, 90, 0, 12900),
@@ -171,6 +177,30 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("nest")) {
 					Mobs.nest(ctx, game);
+					continue;
+				}
+				if (s.name.equals("crew")) {
+					Guests.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("fish")) {
+					Anglers.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("dock")) {
+					Docks.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("parcel")) {
+					Parcels.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("craft")) {
+					Crafts.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("menu")) {
+					Menus.run(ctx, game);
 					continue;
 				}
 				if (s.name.startsWith("raid")) {

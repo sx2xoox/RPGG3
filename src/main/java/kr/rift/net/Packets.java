@@ -1,13 +1,16 @@
 package kr.rift.net;
 
 import java.util.List;
+import java.util.UUID;
 import kr.rift.Rift;
+import kr.rift.craft.Bench;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
 import kr.rift.gear.Loadout;
 import kr.rift.quest.Journal;
 import kr.rift.ride.Purse;
 import kr.rift.run.Find;
+import kr.rift.social.Bazaar;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -20,7 +23,7 @@ public final class Packets {
 	public static final int FX_SHOT = 0, FX_BLADE = 1, FX_SHOCK = 2, FX_BURST = 3, FX_WARD = 4, FX_DASH = 5,
 		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14, FX_PARRY = 15, FX_WIRE = 16, FX_WIRE_END = 17, FX_RAM = 18, FX_USE = 19,
 		/** 예고와 폐역 공격. MARK: from 둘레 (to 까지 거리)만큼 hits 틱 동안 차오른다. ROCK: hits 틱 동안 날아간다. LANE: 돌진할 길. */
-		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24;
+		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24, FX_FORGE = 25, FX_CAST = 26, FX_SPLASH = 27, FX_PARCEL = 28, FX_CLAW = 29, FX_CRATE = 30, FX_CHAIN = 31, FX_HORN = 32;
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {
@@ -211,7 +214,209 @@ public final class Packets {
 		}
 	}
 
+	/** 파티원 한 사람. weapon 은 들고 있는 무기 번호(RiftItems.WEAPONS). */
+	public record Mate(UUID id, String name, int stage, int weapon, int hp, int max, boolean online, boolean leader, int x, int y, int z) {
+		static final StreamCodec<RegistryFriendlyByteBuf, Mate> CODEC = StreamCodec.of((b, m) -> {
+			b.writeUUID(m.id).writeUtf(m.name).writeVarInt(m.stage).writeVarInt(m.weapon).writeVarInt(m.hp).writeVarInt(m.max).writeBoolean(m.online).writeBoolean(m.leader);
+			b.writeInt(m.x).writeInt(m.y).writeInt(m.z);
+		}, b -> new Mate(b.readUUID(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readInt(), b.readInt(), b.readInt()));
+	}
+
+	/** 파티 전체. 파티가 없으면 빈 목록. 바뀔 때만 보낸다. */
+	public record Crew(List<Mate> mates) implements CustomPacketPayload {
+		public static final Type<Crew> TYPE = new Type<>(Rift.id("crew"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Crew> CODEC = Mate.CODEC.apply(ByteBufCodecs.list()).map(Crew::new, Crew::mates);
+
+		@Override
+		public Type<Crew> type() {
+			return TYPE;
+		}
+	}
+
+	/** 클라이언트 → 서버: 파티와 거래 청하기, 답하기 (Crews 의 번호). */
+	public record Social(int op, UUID who) implements CustomPacketPayload {
+		public static final Type<Social> TYPE = new Type<>(Rift.id("social"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Social> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.op).writeUUID(p.who), b -> new Social(b.readVarInt(), b.readUUID()));
+
+		@Override
+		public Type<Social> type() {
+			return TYPE;
+		}
+	}
+
+	/** 누가 파티나 거래를 청했다. kind 가 음수면 거둔다. */
+	public record Asked(int kind, String name) implements CustomPacketPayload {
+		public static final Type<Asked> TYPE = new Type<>(Rift.id("asked"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Asked> CODEC = CustomPacketPayload.codec((p, b) -> b.writeByte(p.kind).writeUtf(p.name), b -> new Asked(b.readByte(), b.readUtf()));
+
+		@Override
+		public Type<Asked> type() {
+			return TYPE;
+		}
+	}
+
+	/** 클라이언트 → 서버: 거래 판에서 한 일 (Trades 의 번호). */
+	public record Offer(int op, int id, long amount) implements CustomPacketPayload {
+		public static final Type<Offer> TYPE = new Type<>(Rift.id("offer"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Offer> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.op).writeVarInt(p.id).writeVarLong(p.amount), b -> new Offer(b.readVarInt(), b.readVarInt(), b.readVarLong()));
+
+		@Override
+		public Type<Offer> type() {
+			return TYPE;
+		}
+	}
+
+	/** 거래에서 한 사람이 내놓은 것. goods 는 물건 번호 × 100 + 개수. */
+	public record Half(UUID id, String name, int stage, List<Gear> gear, List<Integer> goods, int shards, long won, boolean locked, boolean sure) {
+		static final Half NONE = new Half(new UUID(0, 0), "", 0, List.of(), List.of(), 0, 0, false, false);
+		private static final StreamCodec<RegistryFriendlyByteBuf, List<Gear>> GEAR = ByteBufCodecs.fromCodecWithRegistries(Gear.CODEC.listOf());
+		static final StreamCodec<RegistryFriendlyByteBuf, Half> CODEC = StreamCodec.of((b, h) -> {
+			b.writeUUID(h.id).writeUtf(h.name).writeVarInt(h.stage);
+			GEAR.encode(b, h.gear);
+			b.writeVarIntArray(h.goods.stream().mapToInt(Integer::intValue).toArray());
+			b.writeVarInt(h.shards).writeVarLong(h.won).writeBoolean(h.locked).writeBoolean(h.sure);
+		}, b -> new Half(b.readUUID(), b.readUtf(), b.readVarInt(), GEAR.decode(b), java.util.Arrays.stream(b.readVarIntArray(6)).boxed().toList(), b.readVarInt(), b.readVarLong(), b.readBoolean(), b.readBoolean()));
+	}
+
+	/** 거래 판. open 이 거짓이면 닫는다. */
+	public record Table(boolean open, Half mine, Half his) implements CustomPacketPayload {
+		public static final Table NONE = new Table(false, Half.NONE, Half.NONE);
+		public static final Type<Table> TYPE = new Type<>(Rift.id("table"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Table> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Table::open, Half.CODEC, Table::mine, Half.CODEC, Table::his, Table::new);
+
+		@Override
+		public Type<Table> type() {
+			return TYPE;
+		}
+	}
+
+	/** 클라이언트 → 서버: 장터 보기, 내걸기, 사기, 거두기 (Bazaar 의 번호). */
+	public record Stand(int op, int id, long price) implements CustomPacketPayload {
+		public static final Type<Stand> TYPE = new Type<>(Rift.id("stand"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Stand> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.op).writeVarInt(p.id).writeVarLong(p.price), b -> new Stand(b.readVarInt(), b.readVarInt(), b.readVarLong()));
+
+		@Override
+		public Type<Stand> type() {
+			return TYPE;
+		}
+	}
+
+	/** 장터에 걸린 것 전부. 화면을 열거나 무언가 했을 때 보낸다. */
+	public record Stalls(List<Bazaar.Stall> list) implements CustomPacketPayload {
+		public static final Type<Stalls> TYPE = new Type<>(Rift.id("stalls"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Stalls> CODEC = ByteBufCodecs.fromCodecWithRegistries(Bazaar.Stall.CODEC.listOf()).map(Stalls::new, Stalls::list);
+
+		@Override
+		public Type<Stalls> type() {
+			return TYPE;
+		}
+	}
+
+	/** 클라이언트 → 서버: 모루에서 만든다. affix 는 꼭 붙일 옵션 번호. */
+	public record Make(int recipe, int affix, int times) implements CustomPacketPayload {
+		public static final Type<Make> TYPE = new Type<>(Rift.id("make"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Make> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Make::recipe, ByteBufCodecs.VAR_INT, Make::affix, ByteBufCodecs.VAR_INT, Make::times, Make::new);
+
+		@Override
+		public Type<Make> type() {
+			return TYPE;
+		}
+	}
+
+	/** 클라이언트 → 서버: 낚시. op 는 Fishing 의 상수. */
+	public record Reel(int op) implements CustomPacketPayload {
+		public static final Type<Reel> TYPE = new Type<>(Rift.id("reel"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Reel> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Reel::op, Reel::new);
+
+		@Override
+		public Type<Reel> type() {
+			return TYPE;
+		}
+	}
+
+	/** 낚싯대 하나의 상황. 줄이 모두에게 보이도록 가까운 사람에게도 보낸다. state 가 음수면 낚시를 접었다. */
+	public record Angle(int owner, int state, Vec3 at, float tension, float far, int timer, boolean runs, int bait, int net, int rig, int baited, boolean heavy) implements CustomPacketPayload {
+		public static final Type<Angle> TYPE = new Type<>(Rift.id("angle"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Angle> CODEC = CustomPacketPayload.codec((a, b) -> {
+			b.writeVarInt(a.owner);
+			b.writeVarInt(a.state);
+			Vec3.STREAM_CODEC.encode(b, a.at);
+			b.writeFloat(a.tension);
+			b.writeFloat(a.far);
+			b.writeVarInt(a.timer);
+			b.writeBoolean(a.runs);
+			b.writeVarInt(a.bait);
+			b.writeVarInt(a.net);
+			b.writeVarInt(a.rig);
+			b.writeVarInt(a.baited);
+			b.writeBoolean(a.heavy);
+		}, b -> new Angle(b.readVarInt(), b.readVarInt(), Vec3.STREAM_CODEC.decode(b), b.readFloat(), b.readFloat(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean()));
+
+		@Override
+		public Type<Angle> type() {
+			return TYPE;
+		}
+	}
+
+	/** 한 마리를 건졌다. */
+	public record Caught(int fish, float cm, int won, boolean best) implements CustomPacketPayload {
+		public static final Type<Caught> TYPE = new Type<>(Rift.id("caught"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Caught> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Caught::fish, ByteBufCodecs.FLOAT, Caught::cm, ByteBufCodecs.VAR_INT, Caught::won, ByteBufCodecs.BOOL, Caught::best, Caught::new);
+
+		@Override
+		public Type<Caught> type() {
+			return TYPE;
+		}
+	}
+
+	/** 클라이언트 → 서버: 배달. op 는 Delivery 의 상수. */
+	public record Parcel(int op, int n) implements CustomPacketPayload {
+		public static final Type<Parcel> TYPE = new Type<>(Rift.id("parcel"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Parcel> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Parcel::op, ByteBufCodecs.VAR_INT, Parcel::n, Parcel::new);
+
+		@Override
+		public Type<Parcel> type() {
+			return TYPE;
+		}
+	}
+
+	/** 주문판과 지금 나르는 짐. */
+	public record Parcels(kr.rift.parcel.Route route) implements CustomPacketPayload {
+		public static final Type<Parcels> TYPE = new Type<>(Rift.id("parcels"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Parcels> CODEC = StreamCodec.composite(kr.rift.parcel.Route.STREAM, Parcels::route, Parcels::new);
+
+		@Override
+		public Type<Parcels> type() {
+			return TYPE;
+		}
+	}
+
+	/** 가진 재료와 설계도. 바뀔 때만 보낸다. */
+	public record Store(Bench bench) implements CustomPacketPayload {
+		public static final Type<Store> TYPE = new Type<>(Rift.id("store"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Store> CODEC = ByteBufCodecs.fromCodecWithRegistries(Bench.CODEC).map(Store::new, Store::bench);
+
+		@Override
+		public Type<Store> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
+		PayloadTypeRegistry.serverboundPlay().register(Make.TYPE, Make.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Store.TYPE, Store.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Reel.TYPE, Reel.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Parcel.TYPE, Parcel.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Parcels.TYPE, Parcels.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Angle.TYPE, Angle.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Caught.TYPE, Caught.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Crew.TYPE, Crew.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Asked.TYPE, Asked.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Table.TYPE, Table.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Stalls.TYPE, Stalls.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Social.TYPE, Social.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Offer.TYPE, Offer.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Stand.TYPE, Stand.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Raid.TYPE, Raid.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Found.TYPE, Found.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Outcome.TYPE, Outcome.CODEC);

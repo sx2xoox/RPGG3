@@ -3,6 +3,8 @@ package kr.rift.client;
 import kr.rift.client.hud.Alerts;
 import kr.rift.client.hud.Finds;
 import kr.rift.combat.Skill;
+import kr.rift.craft.Bench;
+import kr.rift.craft.Mat;
 import kr.rift.gear.Loadout;
 import kr.rift.gear.Stats;
 import kr.rift.net.Packets;
@@ -22,13 +24,30 @@ public final class ClientState {
 	/** 맞은 종류: 음수 처치, 1 명중, 2 약점, 3 막힘, 4 치명타. */
 	public static int hitKind;
 	public static Purse purse = new Purse();
+	/** 제작 재료와 설계도. */
+	public static Bench bench = new Bench();
 	/** 화면 아래 한 줄 알림과 남은 틱. */
+	/** 배달 주문판과 지금 나르는 짐. */
+	public static kr.rift.parcel.Route route = new kr.rift.parcel.Route();
 	public static String tip = "";
 	public static int tipLeft;
 	/** 폐역 안의 상황. */
 	public static Packets.Raid raid = new Packets.Raid(false, 0, 0, false, 0, 0, 0, 0, "");
 	/** 나왔을 때의 결과. 화면에 띄울 수 있을 때까지 들고 있는다. */
 	public static Packets.Outcome outcome;
+	/** 파티원(나 포함), 나에게 온 요청, 거래 판, 장터. */
+	public static java.util.List<Packets.Mate> crew = java.util.List.of();
+	public static Packets.Asked asked = new Packets.Asked(-1, "");
+	public static Packets.Table table = Packets.Table.NONE;
+	public static java.util.List<kr.rift.social.Bazaar.Stall> stalls = java.util.List.of();
+
+	public static void clearSocial() {
+		crew = java.util.List.of();
+		stalls = java.util.List.of();
+		asked = new Packets.Asked(-1, "");
+		table = Packets.Table.NONE;
+	}
+
 	/** 피격 때 화면 가장자리 붉기. */
 	public static float hurt;
 
@@ -39,6 +58,15 @@ public final class ClientState {
 		}
 		kit = l;
 		stats = l.stats();
+	}
+
+	public static void bench(Bench b, boolean first) {
+		for (Mat m : Mat.values()) {
+			if (!first && b.count(m) > bench.count(m)) {
+				Finds.mat(m, b.count(m) - bench.count(m));
+			}
+		}
+		bench = b;
 	}
 
 	public static void tip(String text) {
@@ -59,6 +87,9 @@ public final class ClientState {
 
 	static void tick() {
 		tipLeft = Math.max(0, tipLeft - 1);
+		if (route.now != null && route.loaded) {
+			route.left--;      // 서버가 5초마다 다시 맞춰 준다
+		}
 		Finds.tick();
 		Alerts.tick();
 		spread *= 0.72F;

@@ -41,12 +41,19 @@ public final class Rift implements ModInitializer {
 		Packets.register();
 		Combat.register();
 		Nest.register();
+		kr.rift.world.Dock.register();
 		Armory.register();
 		Contracts.register();
 		Garage.register();
 		Shop.register();
 		Commute.register();
 		kr.rift.run.Raid.register();
+		kr.rift.craft.Workshop.register();
+		kr.rift.fish.Fishing.register();
+		kr.rift.parcel.Delivery.register();
+		kr.rift.social.Crews.register();
+		kr.rift.social.Trades.register();
+		kr.rift.social.Bazaar.register();
 		// 도시에는 바닐라 생물이 저절로 나타나지 않는다
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> {
 			for (GameRule<Boolean> r : List.of(GameRules.SPAWN_MOBS, GameRules.SPAWN_PATROLS, GameRules.SPAWN_PHANTOMS, GameRules.SPAWN_WANDERING_TRADERS)) {

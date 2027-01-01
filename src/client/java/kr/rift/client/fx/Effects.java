@@ -7,10 +7,13 @@ import java.util.List;
 import java.util.Random;
 import kr.rift.Rift;
 import kr.rift.client.ClientState;
+import kr.rift.client.hud.CrewScreen;
 import kr.rift.client.hud.Alerts;
 import kr.rift.client.ride.Riding;
 import kr.rift.client.hud.Finds;
+import kr.rift.client.hud.FishHud;
 import kr.rift.client.mob.Rig;
+import kr.rift.gear.Grade;
 import kr.rift.net.Packets;
 import kr.rift.quest.Journal;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -30,12 +33,14 @@ import net.minecraft.world.phys.Vec3;
 /** 빛줄기·섬광·고리 세 가지 조각만으로 전투 효과를 만든다. 모두 짧게 터지고 빨리 사라진다. */
 public final class Effects {
 	private static final Identifier BEAM = Rift.id("textures/fx/beam.png"), RING = Rift.id("textures/fx/ring.png");
+	private static final Identifier WHITE_TEX = Rift.id("textures/fx/white.png");
 	private static final int CYAN = 0x6FF0F2, WHITE = 0xF2FFFF, ORANGE = 0xFF9A4A, VIOLET = 0xB9A6FF;
 	private static final List<Piece> LIVE = new ArrayList<>();
 	private static final Random RNG = new Random();
 
-	private enum Shape { BEAM, GLOW, RING, FLOOR, WAVE, SPIKE, MARK, ROCK }
-	private static Rig debris;
+	private enum Shape { BEAM, GLOW, RING, FLOOR, WAVE, SPIKE, MARK, ROCK, DROP }
+	/** 떨어지는 것: 콘크리트, 크레인 집게, 컨테이너. */
+	private static final java.util.Map<String, Rig> HEAVY = new java.util.HashMap<>();
 
 	/** a→b 띠이거나 a 에 놓인 판. size 는 굵기/반지름, 시간에 따라 size0→size1. */
 	private static final class Piece {
@@ -62,6 +67,7 @@ public final class Effects {
 		ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> {
 			first[0] = true;
 			Finds.clear();
+			ClientState.clearSocial();
 			Alerts.clear();
 			ClientState.mail = new Journal();
 			ClientState.outcome = null;
@@ -80,10 +86,38 @@ public final class Effects {
 			fresh[0] = true;
 			Riding.clear(mc);
 			Line.clear();
+			Rods.clear();
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Angle.TYPE, (p, ctx) -> Rods.accept(p));
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Parcels.TYPE, (p, ctx) -> ClientState.route = p.route());
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Caught.TYPE, (p, ctx) -> {
+			FishHud.caught(p);
+			Sounds.own(p.best() ? "escaped" : "pickup");
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Wallet.TYPE, (p, ctx) -> {
 			ClientState.purse(p.purse(), fresh[0]);
 			fresh[0] = false;
+		});
+		boolean[] empty = {true};
+		ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> empty[0] = true);
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Store.TYPE, (p, ctx) -> {
+			ClientState.bench(p.bench(), empty[0]);
+			empty[0] = false;
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Crew.TYPE, (p, ctx) -> ClientState.crew = p.mates());
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Stalls.TYPE, (p, ctx) -> ClientState.stalls = p.list());
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Asked.TYPE, (p, ctx) -> {
+			ClientState.asked = p;
+			if (p.kind() >= 0) {
+				Sounds.own("message");
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Table.TYPE, (p, ctx) -> {
+			boolean start = p.open() && !ClientState.table.open();
+			ClientState.table = p;
+			if (start) {
+				ctx.client().gui.setScreen(new CrewScreen(CrewScreen.Tab.TRADE));
+			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Tip.TYPE, (p, ctx) -> ClientState.tip(p.text()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Raid.TYPE, (p, ctx) -> {
@@ -118,15 +152,18 @@ public final class Effects {
 			if (mc.level == null) {
 				LIVE.clear();
 				Line.clear();
+				Rods.clear();
 				Sounds.clear();
 			} else if (!mc.isPaused()) {
 				LIVE.removeIf(p -> ++p.age >= p.life);
+				Rods.tick(mc);
 				Sounds.tick(mc);
 			}
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(Effects::draw);
 		LevelRenderEvents.COLLECT_SUBMITS.register(Points::draw);
 		LevelRenderEvents.COLLECT_SUBMITS.register(Line::draw);
+		LevelRenderEvents.COLLECT_SUBMITS.register(Rods::draw);
 	}
 
 	private static void add(Shape s, Vec3 a, Vec3 b, double s0, double s1, int color, int life) {
@@ -293,6 +330,14 @@ public final class Effects {
 				LIVE.add(new Piece(Shape.MARK, g, g, 0.2F, (float) r, WHITE, fx.hits()));
 			}
 			case Packets.FX_ROCK -> LIVE.add(new Piece(Shape.ROCK, from, to, 1, 1, WHITE, fx.hits()));
+			case Packets.FX_CLAW -> LIVE.add(new Piece(Shape.ROCK, from, to, 2, 1, WHITE, fx.hits()));
+			case Packets.FX_CRATE -> LIVE.add(new Piece(Shape.ROCK, from, to, 3, 1, WHITE, fx.hits()));
+			case Packets.FX_CHAIN -> {
+				add(Shape.BEAM, from, to, 0.3, 0.04, CYAN, 7);
+				add(Shape.BEAM, from, to, 0.1, 0.03, WHITE, 5);
+				add(Shape.FLOOR, to.add(0, -0.3, 0), to, 0.3, 1.8, CYAN, 7);
+				sparks(to, new Vec3(0, -1, 0), 5, 1.4, CYAN);
+			}
 			case Packets.FX_LANE -> {
 				Vec3 side = right.scale(2.2), g = new Vec3(0, 0.15, 0);
 				for (int k = -1; k <= 1; k += 2) {
@@ -324,6 +369,22 @@ public final class Effects {
 				}
 				shake(mc, from, r * 2, 1.1F);
 			}
+			case Packets.FX_FORGE -> {
+				int c = Grade.values()[fx.hits()].color;
+				add(Shape.GLOW, from, from, 0.9, 0.2, WHITE, 5);
+				add(Shape.FLOOR, from, from, 0.1, 1.1 + fx.hits() * 0.2, c, 9);
+				sparks(from, new Vec3(0, 1, 0), 14 + fx.hits() * 6, 1.3, CYAN);
+				sparks(from, new Vec3(0, 1, 0), 10, 1, ORANGE);
+				if (fx.hits() >= 3) {
+					add(Shape.BEAM, from, from.add(0, 2.4, 0), 0.16, 0.02, c, 14);
+				}
+				shake(mc, from, 5, 0.35F);
+			}
+			case Packets.FX_PARCEL -> {
+				add(Shape.FLOOR, from.add(0, 0.08, 0), from, 0.4, 3, fx.hits() == 0 ? ORANGE : CYAN, 12);
+				sparks(from.add(0, 0.6, 0), new Vec3(0, -1, 0), 12, 1.2, CYAN);
+			}
+			case Packets.FX_SPLASH -> splash(from, fx.hits());
 			case Packets.FX_WIRE -> {
 				Line.start(fx.owner(), to, fx.hits() != 0);
 				if (fx.hits() != 0) {
@@ -363,9 +424,35 @@ public final class Effects {
 	/** 가까운 충격은 총구가 튀듯 화면을 한 번 흔든다. 손을 떼면 제자리로 돌아온다. */
 	private static void shake(Minecraft mc, Vec3 at, double range, float power) {
 		if (mc.player != null) {
-			float k = (float) Math.max(0, 1 - mc.player.position().distanceTo(at) / range) * power;
+			float k = (float) Math.max(0, 1 - mc.player.position().distanceTo(at) / range) * power * kr.rift.client.Prefs.get().shake;
 			ClientState.recoil += k;
 			mc.player.setXRot(mc.player.getXRot() - k);
+		}
+	}
+
+	/** 물 위에 번지는 동그라미. */
+	static void ripple(Vec3 at, boolean big) {
+		add(Shape.FLOOR, at.add(0, 0.03, 0), at, 0.1, big ? 1.5 : 0.8, 0x7FB8C4, big ? 14 : 18);
+		if (big) {
+			drops(at, 4, 0.5);
+		}
+	}
+
+	/** 네모난 물방울이 왕관처럼 튀었다가 떨어진다. */
+	private static void drops(Vec3 at, int n, double power) {
+		for (int i = 0; i < n; i++) {
+			double a = Math.PI * 2 * i / n + RNG.nextDouble() * 0.5, out = (0.25 + RNG.nextDouble() * 0.9) * power, up = (0.7 + RNG.nextDouble() * 1.1) * power;
+			double s = 0.035 + RNG.nextDouble() * 0.05 * Math.min(1.4, power);
+			add(Shape.DROP, at.add(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12), new Vec3(Math.cos(a) * out, up, Math.sin(a) * out), s, s * 0.6, i % 3 == 0 ? WHITE : i % 3 == 1 ? 0xA9E4EE : 0x6CC6DA, 10 + RNG.nextInt(6));
+		}
+	}
+
+	/** kind: 0 찌가 떨어짐, 1 입질, 2 챔질과 건짐, 3 줄이 끊어짐. */
+	private static void splash(Vec3 at, int kind) {
+		double p = new double[] {0.7, 0.55, 1.5, 1.1}[Math.clamp(kind, 0, 3)];
+		drops(at, (int) (14 + 30 * p), p);
+		for (int i = 0; i < (kind == 2 ? 3 : 2); i++) {
+			add(Shape.FLOOR, at.add(0, 0.03, 0), at, 0.1, (0.9 + i * 0.7) * p + 0.3, i == 0 ? 0xCFF2F7 : 0x7FB8C4, 10 + i * 5);
 		}
 	}
 
@@ -402,12 +489,19 @@ public final class Effects {
 			RenderType type = RenderTypes.eyes(tex);
 			ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), type, (pose, out) -> {
 				for (Piece p : pieces) {
-					if (p.shape != Shape.GLOW && p.shape != Shape.ROCK && tex == (p.shape == Shape.BEAM || p.shape == Shape.SPIKE ? BEAM : RING)) {
+					if (p.shape != Shape.DROP && p.shape != Shape.GLOW && p.shape != Shape.ROCK && tex == (p.shape == Shape.BEAM || p.shape == Shape.SPIKE ? BEAM : RING)) {
 						piece(pose, out, p, cam, partial);
 					}
 				}
 			});
 		}
+		ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.entityCutout(WHITE_TEX), (pose, out) -> {
+			for (Piece p : pieces) {
+				if (p.shape == Shape.DROP) {
+					drop(pose, out, p, cam, partial);
+				}
+			}
+		});
 		for (Piece p : pieces) {
 			if (p.shape == Shape.ROCK) {
 				rock(ctx, mc, p, cam, partial);
@@ -427,18 +521,33 @@ public final class Effects {
 
 	/** 포물선을 그리며 구르는 콘크리트 덩어리. */
 	private static void rock(LevelSubmitContext ctx, Minecraft mc, Piece p, Vec3 cam, float partial) {
-		if (debris == null) {
-			debris = new Rig("debris");
-		}
+		String name = p.size0 == 2 ? "claw" : p.size0 == 3 ? "box_blue" : "debris";
+		Rig rig = HEAVY.computeIfAbsent(name, Rig::new);
 		float t = Math.min(1, (p.age + partial) / p.life);
-		Vec3 at = p.a.lerp(p.b, t).add(0, Math.sin(t * Math.PI) * 3.5, 0);
+		boolean claw = name.equals("claw");      // 집게는 곧장, 점점 빠르게 떨어진다
+		Vec3 at = claw ? p.a.lerp(p.b, t * t) : p.a.lerp(p.b, t).add(0, Math.sin(t * Math.PI) * 3.5, 0);
 		PoseStack stack = ctx.poseStack();
 		stack.pushPose();
 		stack.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
 		int light = LightCoordsUtil.getLightCoords(mc.level, BlockPos.containing(at));
-		debris.draw(stack, debris.pose().turn("root", t * 420, t * 160, 0), light, OverlayTexture.NO_OVERLAY, -1, (pose, body, shine) ->
-			ctx.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(Rift.id("textures/mob/debris.png")), body::accept));
+		Rig.Pose turn = claw ? rig.pose().turn("root", 0, t * 90, 0) : rig.pose().turn("root", t * (name.equals("debris") ? 420 : 190), t * 160, 0);
+		rig.draw(stack, turn, light, OverlayTexture.NO_OVERLAY, -1, (pose, body, shine) ->
+			ctx.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(Rift.id("textures/mob/" + name + ".png")), body::accept));
 		stack.popPose();
+	}
+
+	private static void drop(PoseStack.Pose pose, VertexConsumer out, Piece p, Vec3 cam, float partial) {
+		float t = Math.min(1, (p.age + partial) / p.life);
+		double s = p.size0 + (p.size1 - p.size0) * t, y = p.b.y * 4 * t * (1 - t) - 0.1 * t;
+		Vec3 c = p.a.add(p.b.x * t, y, p.b.z * t).subtract(cam);
+		for (int f = 0; f < 3; f++) {
+			// 눈에 보이는 세 면만. 윗면이 가장 밝다
+			Vec3 n = f == 0 ? new Vec3(0, c.y < 0 ? s : -s, 0) : f == 1 ? new Vec3(c.x < 0 ? s : -s, 0, 0) : new Vec3(0, 0, c.z < 0 ? s : -s);
+			Vec3 u = f == 1 ? new Vec3(0, s, 0) : new Vec3(s, 0, 0), v = f == 2 ? new Vec3(0, s, 0) : new Vec3(0, 0, s), m = c.add(n);
+			float k = f == 0 ? 1 : f == 1 ? 0.86F : 0.74F;
+			int col = 0xFF000000 | (int) ((p.color >> 16 & 255) * k) << 16 | (int) ((p.color >> 8 & 255) * k) << 8 | (int) ((p.color & 255) * k);
+			quad(pose, out, col, m.subtract(u).subtract(v), m.subtract(u).add(v), m.add(u).add(v), m.add(u).subtract(v));
+		}
 	}
 
 	private static void piece(PoseStack.Pose pose, VertexConsumer out, Piece p, Vec3 cam, float partial) {

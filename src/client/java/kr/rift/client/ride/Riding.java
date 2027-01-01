@@ -46,6 +46,9 @@ public final class Riding {
 			if (e instanceof Vehicle v) {
 				if (v.bump > 0) {
 					Sounds.play(v.position(), v.bump > 0.6 ? "crash" : "bump");
+					if (v == on && kr.rift.client.ClientState.route.loaded && Vehicle.driven(mc.player) == v) {
+						net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new kr.rift.net.Packets.Parcel(kr.rift.parcel.Delivery.HIT, Math.round(v.bump * 100)));
+					}
 					if (v == on) {
 						kr.rift.client.ClientState.hurt = Math.max(kr.rift.client.ClientState.hurt, Math.min(0.5F, v.bump * 0.4F));
 					}

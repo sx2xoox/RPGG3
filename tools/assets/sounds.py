@@ -58,6 +58,18 @@ S = {
     'mob.lasttrain.9': [('mob/warden/roar_#5', 1, .5), ('item/goat_horn/call3', .7, .45)],
     'mob.lasttrain.10': [('item/armor/equip_netherite#4', 1, .4), ('random/explode#4', .5, .6)],
     'mob.lasttrain.11': [('random/fizz', .8, .5), ('item/elytra/elytra_loop', .5, 1.5)],
+    'mob.wreck.4': [('tile/piston/in', 1, .35), ('block/chain/break#4', .9, .45)],
+    'mob.wreck.5': [('item/armor/equip_netherite#4', 1, .35), ('mob/warden/agitated_#6', .6, .6)],
+    'mob.wreck.6': [('block/chain/break#4', 1, .4), ('block/respawn_anchor/charge#3', .8, .6)],
+    'mob.wreck.7': [('minecart/base', .8, .45), ('block/chain/step#6', 1, .5)],
+    'mob.wreck.8': [('block/iron_door/open#4', 1, .4), ('tile/piston/in', .9, .5)],
+    'mob.wreck.9': [('mob/warden/roar_#5', 1, .45), ('item/goat_horn/call3', .9, .4)],
+    'mob.wreck.10': [('mob/ravager/roar#4', .9, .4), ('random/fizz', .5, .4)],
+    'mob.wreck.11': [('item/goat_horn/call3', 1, .45), ('minecart/base', 1, .4)],
+    'mob.wreck.12': [('random/explode#4', .6, .5), ('item/armor/equip_netherite#4', 1, .35)],
+    'mob.wreck.13': [('item/goat_horn/call3', 1, .38), ('block/deepslate/break#4', 1, .4)],
+    'horn': [('item/goat_horn/call3', 1, .5)],
+    'chain': [('block/chain/step#6', .9, .6)],
     'mark': [('block/copper_bulb/toggle', .5, 1.4)],
     'flame': [('mob/ghast/fireball4', .35, .6)],
     'nova': [('item/trident/thunder#2', .6, .8), ('block/conduit/attack#3', .9, .8)],
@@ -95,6 +107,16 @@ S = {
     'use_kit': [('item/armor/equip_leather#6', .8, 1.1), ('item/bundle/remove_one#3', .7, 1.2)],
     'use_clip': [('item/crossbow/loading_end', .7, 1.1), ('item/armor/equip_chain#6', .5, 1.2)],
     'use_cell': [('block/respawn_anchor/charge#3', .5, 1.6), ('block/copper_bulb/toggle', .6, 1.3)],
+    'forge': [('random/anvil_use', .5, 1.25), ('block/respawn_anchor/charge#3', .35, 1.7)],
+    # 낚시
+    'cast': [('entity/bobber/castfast', .5, .9), ('item/trident/throw1', .2, 1.5)],
+    'plop': [('random/splash', .22, 1.5)],
+    'nibble': [('entity/bobber/retrieve#3', .5, 1.3), ('random/splash', .2, 1.8), ('note/icechime', .35, 1.5)],
+    'hooked': [('random/splash', .5, 1), ('item/crossbow/loading_end', .5, 1.3)],
+    'snap': [('random/bowhit2', .4, 1.5), ('random/splash', .3, 1.3)],
+    'reel': [('random/wood_click', .18, 2)],
+    'load': [('block/iron_door/close#4', .35, 1.3), ('item/bundle/insert#3', .7, .9)],
+    'deliver': [('item/bundle/drop_contents#3', .8, .9), ('block/amethyst/place#4', .5, 1.3)],
     'shutter': [('block/iron_door/close#4', .8, .5), ('block/chain/step#6', .6, .7)],
     'exit': [('block/iron_door/open#4', .7, .7), ('block/copper_bulb/toggle', .7, .8)],
     'escaped': [('block/amethyst/place#4', .6, 1.2), ('random/levelup', .25, 1.1)],
@@ -117,5 +139,5 @@ def make():
             base, _, n = f.partition('#')
             files = [f'{base}{k}' for k in range(1, int(n) + 1)] if n else [base]
             if have: files = [x for x in files if x in have] or ERR.append(f'없는 소리 {f}') or []
-            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain')) else {})} for x in files]}
+            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain', 'mob.wreck', 'horn')) else {})} for x in files]}
     save_json(f'{ASSETS}/sounds.json', out)

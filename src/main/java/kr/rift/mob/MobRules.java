@@ -38,6 +38,16 @@ public final class MobRules {
 		return angle < 45 && mouth ? 1.8F : angle > 120 ? 1.5F : stagger ? 1.4F : 1;
 	}
 
+	/** 좌초선: 등의 결정은 늘 약하고, 화로가 열린 동안에는 가슴이 가장 약하다. */
+	public static float wreck(float angle, boolean core, boolean stagger) {
+		return angle < 60 && core ? 1.8F : angle > 125 ? 1.45F : stagger ? 1.4F : 1;
+	}
+
+	/** before 에서 now 로 도는 사슬이 이번 틱에 지나간 각인가. 어느 쪽으로 돌아도 된다. */
+	public static boolean swept(float angle, float before, float now) {
+		return now > before ? angle > before && angle <= now : angle < before && angle >= now;
+	}
+
 	/** 퍼지는 고리가 이번 틱에 지나간 거리인가. */
 	public static boolean ringHits(double dist, double before, double now) {
 		return dist > before && dist <= now;

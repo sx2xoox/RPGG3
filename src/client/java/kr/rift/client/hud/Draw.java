@@ -19,6 +19,8 @@ final class Draw {
 	private final float k, ox, oy, px;
 
 	private final boolean middle;
+	/** 모든 색에 곱하는 진하기. */
+	float fade = 1;
 
 	Draw(GuiGraphicsExtractor g, Minecraft mc) {
 		this(g, mc, false);
@@ -35,6 +37,10 @@ final class Draw {
 		ox = w - W * k;
 		oy = h - H * k;
 		px = 1F / mc.getWindow().getGuiScale();
+	}
+
+	private int c(int color) {
+		return fade >= 1 ? color : Math.round((color >>> 24) * fade) << 24 | color & 0xFFFFFF;
 	}
 
 	private float sx(float x) {
@@ -57,9 +63,20 @@ final class Draw {
 		int w = Math.round((x1 - x0) * k), h = Math.max(1, Math.round((y1 - y0) * k));
 		if (w > 0) {
 			enter(l, t);
-			g.fill(0, 0, w, h, color);
+			g.fill(0, 0, w, h, c(color));
 			g.pose().popMatrix();
 		}
+	}
+
+	/** 이 안에만 그린다. unclip 으로 끝낸다. */
+	void clip(float x0, float y0, float x1, float y1) {
+		enter(0, 0);
+		g.enableScissor(Math.round(sx(x0)), Math.round(sy(y0)), Math.round(sx(x1)), Math.round(sy(y1)));
+		g.pose().popMatrix();
+	}
+
+	void unclip() {
+		g.disableScissor();
 	}
 
 	/** 창 픽셀을 기준 좌표로. */
@@ -85,7 +102,7 @@ final class Draw {
 	void image(Identifier tex, float x, float y, float w, float h, int color) {
 		int iw = Math.round(w * k), ih = Math.round(h * k);
 		enter(Math.round(sx(x)), Math.round(sy(y)));
-		g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0F, 0F, iw, ih, iw, ih, iw, ih, color);
+		g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0F, 0F, iw, ih, iw, ih, iw, ih, c(color));
 		g.pose().popMatrix();
 	}
 
@@ -99,6 +116,9 @@ final class Draw {
 
 	/** 귀퉁이를 둥글린 판. from 에서 to 로 위아래 색이 바뀌고, edge 색의 가는 테두리를 두른다(0 이면 없음). */
 	void panel(float x, float y, float w, float h, float radius, int from, int to, int edge) {
+		from = c(from);
+		to = c(to);
+		edge = c(edge);
 		int iw = Math.round(w * k), ih = Math.round(h * k), r = Math.max(1, Math.round(radius * k));
 		enter(Math.round(sx(x)), Math.round(sy(y)));
 		g.fillGradient(0, r, iw, ih - r, from, to);
@@ -137,7 +157,7 @@ final class Draw {
 	void cover(Identifier tex, int color) {
 		int w = Math.round(W * k + ox), h = Math.round(H * k + oy);
 		enter(0, 0);
-		g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0F, 0F, w, h, w, h, w, h, color);
+		g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0F, 0F, w, h, w, h, w, h, c(color));
 		g.pose().popMatrix();
 	}
 
@@ -147,7 +167,7 @@ final class Draw {
 		g.pose().rotate((float) Math.atan2(dy, dx));
 		g.pose().scale((float) Math.hypot(dx, dy), Math.max(1, width * k));
 		g.pose().translate(0, -0.5F);
-		g.fill(0, 0, 1, 1, color);
+		g.fill(0, 0, 1, 1, c(color));
 		g.pose().popMatrix();
 	}
 
@@ -158,7 +178,7 @@ final class Draw {
 		enter(a, b);
 		g.pose().rotate((float) Math.atan2(dy, dx));
 		g.pose().scale((float) Math.hypot(dx, dy), Math.max(1, width * k));
-		g.fill(0, 0, 1, 1, color);
+		g.fill(0, 0, 1, 1, c(color));
 		g.pose().popMatrix();
 	}
 
@@ -171,7 +191,7 @@ final class Draw {
 		int s = Math.round(size * k), cut = Math.round(s * from);
 		if (cut < s) {
 			enter(Math.round(sx(x)), Math.round(sy(y)));
-			g.blit(GuiPipeline.TEXTURED, tex, 0, cut, 0F, (float) cut, s, s - cut, s, s - cut, s, s, color);
+			g.blit(GuiPipeline.TEXTURED, tex, 0, cut, 0F, (float) cut, s, s - cut, s, s - cut, s, s, c(color));
 			g.pose().popMatrix();
 		}
 	}
@@ -193,6 +213,7 @@ final class Draw {
 		MutableComponent c = styled(t, size, bold);
 		int w = font.width(c);
 		enter(Math.round(sx(x)) - w * align / 2, Math.round(sy(y)) - 7);
+		color = c(color);
 		int shadow = (color >>> 24) * 150 / 255 << 24 | 0x0A0F14;
 		g.text(font, c, 0, 1, shadow, false);
 		g.text(font, c, 0, 0, color, false);

@@ -56,4 +56,23 @@ class MobRulesTest {
 		assertTrue(MobRules.lastTrain(180, false, false) > 1);
 		assertTrue(MobRules.lastTrain(90, false, true) > 1);
 	}
+
+	@Test
+	void wreckOpensItsCoreAndSweepsItsChain() {
+		assertEquals(1, MobRules.wreck(0, false, false));
+		assertTrue(MobRules.wreck(0, true, false) > MobRules.wreck(170, true, false));
+		assertTrue(MobRules.wreck(170, false, false) > 1.4F);
+		// 왼쪽에서 오른쪽으로, 다시 되돌아올 때도 각마다 꼭 한 번만 지나간다
+		for (int side = -1; side <= 1; side += 2) {
+			for (float a = -114; a < 115; a += 7) {
+				int hits = 0;
+				for (int k = 0; k < Wreck.WHIP_SWING; k++) {
+					float w = 2 * Wreck.ARC / Wreck.WHIP_SWING;
+					hits += MobRules.swept(a, side * (-Wreck.ARC + w * k), side * (-Wreck.ARC + w * (k + 1))) ? 1 : 0;
+				}
+				assertEquals(1, hits);
+			}
+		}
+		assertTrue(!MobRules.swept(170, -115, 115));
+	}
 }

@@ -27,6 +27,7 @@ public final class RiftMobs {
 	public static final EntityType<Dynamo> DYNAMO = make("dynamo", Dynamo::new, 2.2F, 4.4F, 2.4F);
 	public static final EntityType<Dozer> DOZER = make("dozer", Dozer::new, 2.9F, 2.8F, 2F);
 	public static final EntityType<LastTrain> LASTTRAIN = make("lasttrain", LastTrain::new, 3.6F, 9.4F, 8F);
+	public static final EntityType<Wreck> WRECK = make("wreck", Wreck::new, 5.4F, 16F, 14F);
 	public static final Set<String> NAMES = ALL.keySet();
 
 	private static <T extends RiftMob> EntityType<T> make(String name, EntityType.EntityFactory<T> f, float w, float h, float eye) {
@@ -45,6 +46,7 @@ public final class RiftMobs {
 		stats(DYNAMO, 560, 0.2, 0.6, 0.8);
 		stats(DOZER, 1900, 0.17, 1.1, 1);
 		stats(LASTTRAIN, 13000, 0.2, 2.1, 1);
+		stats(WRECK, 16000, 0.22, 2.1, 1);
 	}
 
 	private static void stats(EntityType<? extends RiftMob> t, double hp, double speed, double step, double steady) {
@@ -62,6 +64,7 @@ public final class RiftMobs {
 			case "dynamo" -> new Dynamo(DYNAMO, level);
 			case "dozer" -> new Dozer(DOZER, level);
 			case "lasttrain" -> new LastTrain(LASTTRAIN, level);
+			case "wreck" -> new Wreck(WRECK, level);
 			default -> throw new IllegalArgumentException(name);
 		};
 	}

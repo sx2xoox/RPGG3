@@ -73,6 +73,11 @@ public record Gear(int id, Slot slot, int level, Grade grade, float roll, List<L
 		return (4 + grade.shards / 2) * (at + 1) * (4 + level) / 5;
 	}
 
+	/** 다른 사람에게 넘어간 장비. 번호는 사람마다 따로 매긴다. */
+	public Gear as(int id) {
+		return new Gear(id, slot, level, grade, roll, lines, unique, plus, false);
+	}
+
 	public Gear with(int plus, boolean locked) {
 		return new Gear(id, slot, level, grade, roll, lines, unique, plus, locked);
 	}

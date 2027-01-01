@@ -15,7 +15,19 @@ final class Oldtown {
 	private static final String[] SHOPS = {"produce", "banchan", "meat", "fish", "rice", "mill", "bowl", "side"};
 	private static final String[] STALLS = {"stall_fruit", "stall_veg", "stall_fruit2", "stall_veg2", "stall_fish", "stall_fruit", "stall_veg"};
 
+	/** 시장 북쪽 줄에서 공방이 들어서는 자리와 너비. */
+	private static final int SHOP_AT = 20, SHOP_W = 12;
+
 	private Oldtown() {
+	}
+
+	/** 이 칸의 시장에 있는 공방 모루 자리. 시장이 아니면 null. */
+	static net.minecraft.core.BlockPos anvil(int i, int j) {
+		if (!isMarket(i, j)) {
+			return null;
+		}
+		Zones.Lot l = Zones.lot(i, j);
+		return new net.minecraft.core.BlockPos(l.x0() + SHOP_AT + SHOP_W - 1 - SHOP_W / 2, Y, l.z0() + 2);
 	}
 
 	/** 0 시장, 1 골목집, 2 빌라 골목 */
@@ -74,7 +86,12 @@ final class Oldtown {
 			int z = row == 0 ? z0 : row == 1 ? z0 + 15 : row == 2 ? z0 + 30 : z0 + 45;
 			int x = x0, n = 0;
 			while (x <= x1) {
-				int h = hash(s + row, n, 152), left = x1 - x + 1, w = 8 + h % 4;
+				if (row == 0 && x == x0 + SHOP_AT) {
+					Buildings.workshop(c.new Frame(x + SHOP_W - 1, z, Direction.NORTH), SHOP_W, s);
+					x += SHOP_W;
+					continue;
+				}
+				int h = hash(s + row, n, 152), left = (row == 0 && x < x0 + SHOP_AT ? x0 + SHOP_AT - 1 : x1) - x + 1, w = 8 + h % 4;
 				w = left - w < 8 ? left : w;
 				if (w > 13) {
 					w /= 2;

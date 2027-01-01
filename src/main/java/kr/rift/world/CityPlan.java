@@ -35,6 +35,34 @@ public final class CityPlan {
 		return off >= 0 ? off : -off - 1;
 	}
 
+	/** 가까운 시장 공방의 모루. 이 자리 둘레 아홉 칸에 없으면 null. */
+	public static net.minecraft.core.BlockPos anvil(double x, double z) {
+		int i = Math.floorDiv((int) Math.floor(x), PX), j = Math.floorDiv((int) Math.floor(z), PZ);
+		net.minecraft.core.BlockPos best = null;
+		for (int k = 0; k < 9; k++) {
+			var at = Oldtown.anvil(i + k % 3 - 1, j + k / 3 - 1);
+			if (at != null && (best == null || at.distToCenterSqr(x, at.getY(), z) < best.distToCenterSqr(x, best.getY(), z))) {
+				best = at;
+			}
+		}
+		return best;
+	}
+
+	/** 둘레 세 구간 안에서 가장 가까운 한강 낚시 자리. 없으면 null. */
+	public static net.minecraft.core.BlockPos fishing(double x, double z) {
+		net.minecraft.core.BlockPos best = null;
+		int s = Math.floorDiv((int) Math.floor(x), PX);
+		for (int k = -3; k <= 3; k++) {
+			for (boolean north : new boolean[] {true, false}) {
+				var at = River.spot(s + k, north);
+				if (at != null && (best == null || at.distToCenterSqr(x, at.getY(), z) < best.distToCenterSqr(x, best.getY(), z))) {
+					best = at;
+				}
+			}
+		}
+		return best;
+	}
+
 	public static void build(Canvas c) {
 		for (int x = c.x0; x < c.x0 + 16; x++) {
 			for (int z = c.z0; z < c.z0 + 16; z++) {

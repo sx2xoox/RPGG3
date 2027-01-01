@@ -1,5 +1,6 @@
 package kr.rift.client.mixin;
 
+import kr.rift.client.hud.CraftScreen;
 import kr.rift.ride.MetroSeat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -14,7 +15,7 @@ abstract class GameRendererMixin {
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
 	private void rift$lower(CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && mc.player.getVehicle() instanceof MetroSeat) {
+		if (mc.player != null && (mc.player.getVehicle() instanceof MetroSeat || CraftScreen.up())) {
 			ci.cancel();
 		}
 	}

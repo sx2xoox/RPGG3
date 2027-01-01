@@ -77,7 +77,13 @@ public final class Sounds {
 			case Packets.FX_MARK -> play(from, "mark");
 			case Packets.FX_FLAME -> play(from, "flame");
 			case Packets.FX_NOVA -> play(from, "nova");
-			case Packets.FX_ROCK -> play(from, "rock");
+			case Packets.FX_CAST -> play(from, "cast");
+			case Packets.FX_SPLASH -> play(from, new String[] {"plop", "nibble", "hooked", "snap"}[Math.clamp(fx.hits(), 0, 3)]);
+			case Packets.FX_PARCEL -> play(from, fx.hits() == 0 ? "load" : "deliver");
+			case Packets.FX_FORGE -> play(from, "forge");
+			case Packets.FX_ROCK, Packets.FX_CRATE -> play(from, "rock");
+			case Packets.FX_CHAIN, Packets.FX_CLAW -> play(from, "chain");
+			case Packets.FX_HORN -> play(from, "horn");
 			default -> { }
 		}
 		if (mine && fx.hits() != 0 && fx.kind() != Packets.FX_DRONE) {
