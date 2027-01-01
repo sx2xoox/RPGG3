@@ -35,10 +35,15 @@ public final class RiftMobRenderer<T extends RiftMob> extends EntityRenderer<T, 
 	private final Rig rig;
 	private final Motion motion;
 	private final RenderType[] solid, glow;
+	/** 모형을 키워 그리는 배율. */
+	private final float scale;
+	private final boolean lit;
 
-	public RiftMobRenderer(EntityRendererProvider.Context ctx, String name, Motion motion, float shadow, boolean phases) {
+	public RiftMobRenderer(EntityRendererProvider.Context ctx, String name, Motion motion, float shadow, boolean phases, float scale) {
 		super(ctx);
+		this.scale = scale;
 		rig = new Rig(name);
+		lit = name.equals("titan") || name.equals("jelly");
 		this.motion = motion;
 		shadowRadius = shadow;
 		String[] skins = phases ? new String[] {name, name + "_2"} : new String[] {name};
@@ -87,6 +92,7 @@ public final class RiftMobRenderer<T extends RiftMob> extends EntityRenderer<T, 
 		motion.apply(pose, s);
 		stack.pushPose();
 		stack.rotate(Axis.YP.rotationDegrees(180 - s.yaw));
+		stack.scale(scale, scale, scale);
 		float dim = 1;
 		if (s.death > 0) {
 			float t = Math.min(1, s.death);
@@ -97,7 +103,9 @@ public final class RiftMobRenderer<T extends RiftMob> extends EntityRenderer<T, 
 		// 붉은 신호 동안에는 몸의 빛이 전부 붉어진다
 		boolean red = s.entityType == RiftMobs.COLOSSUS && s.action == Colossus.SIGNAL && s.at >= Colossus.AMBER && s.at < Colossus.RED_END;
 		int i = Math.min(s.phase, solid.length) - 1, g = Math.round(255 * dim);
-		rig.draw(stack, pose, s.lightCoords, OverlayTexture.pack(OverlayTexture.u(s.flash), OverlayTexture.v(false)), 0xFF000000 | g << 16 | (red ? g / 5 : g) << 8 | (red ? g / 6 : g), (at, body, shine) -> {
+		// 큰 거인은 하늘의 틈이 비추고, 해파리는 제 등불이 비춘다
+		int light = lit ? net.minecraft.util.LightCoordsUtil.pack(Math.max(8, net.minecraft.util.LightCoordsUtil.block(s.lightCoords)), 15) : s.lightCoords;
+		rig.draw(stack, pose, light, OverlayTexture.pack(OverlayTexture.u(s.flash), OverlayTexture.v(false)), 0xFF000000 | g << 16 | (red ? g / 5 : g) << 8 | (red ? g / 6 : g), (at, body, shine) -> {
 			out.submitCustomGeometry(at, solid[i], body::accept);
 			out.submitCustomGeometry(at, glow[i], shine::accept);
 		});

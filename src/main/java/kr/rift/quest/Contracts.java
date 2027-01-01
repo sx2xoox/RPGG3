@@ -160,6 +160,19 @@ public final class Contracts {
 		return any;
 	}
 
+	/** 상황실이 의뢰와 상관없이 보내는 급한 소식. 차례를 기다리지 않고 바로 뜬다. */
+	public static void notice(ServerPlayer p, String text) {
+		Job job = p.getAttachedOrCreate(JOURNAL).jobs.get(Contact.HQ);
+		if (job != null) {
+			write(job, new Job.Msg(false, text, System.currentTimeMillis(), false));
+			job.unread++;
+			sync(p);
+		}
+		if (ServerPlayNetworking.canSend(p, Packets.Ping.TYPE)) {
+			ServerPlayNetworking.send(p, new Packets.Ping(Contact.HQ.ordinal(), text));
+		}
+	}
+
 	private static void write(Job job, Job.Msg m) {
 		job.log.add(m);
 		while (job.log.size() > Job.LOG) {

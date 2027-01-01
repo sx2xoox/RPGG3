@@ -44,7 +44,9 @@ public final class LootDrop extends Entity {
 	/** 쓰러진 자리에서 주인 쪽으로 부채꼴로 튀어나온다. */
 	static void toss(ServerLevel level, Entity from, ServerPlayer owner, Gear gear, int i, int n) {
 		Vec3 to = owner.position().subtract(from.position()).multiply(1, 0, 1).normalize().yRot((float) ((i - (n - 1) / 2.0) * 0.6));
-		toss(level, from.position().add(0, Math.min(1.5, from.getBbHeight() * 0.4), 0), new Vec3(to.x * 0.24, 0.34, to.z * 0.24), owner, gear);
+		// 멀리서 쓰러진 거인의 몫은 받는 사람 가까이에 떨어진다
+		Vec3 at = owner.distanceTo(from) > 24 ? owner.position().subtract(to.scale(5)).add(0, 1.5, 0) : from.position().add(0, Math.min(1.5, from.getBbHeight() * 0.4), 0);
+		toss(level, at, new Vec3(to.x * 0.24, 0.34, to.z * 0.24), owner, gear);
 	}
 
 	public static void toss(ServerLevel level, Vec3 at, Vec3 speed, ServerPlayer owner, Gear gear) {

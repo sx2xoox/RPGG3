@@ -130,6 +130,13 @@ public final class Car extends Puppet {
 		}
 		Model m = model();
 		long now = level().getGameTime();
+		if (Street.alarm || Roads.blocked(i, j, d)) {
+			// 차를 세우고 비상등을 켠 채 기다린다
+			speed = Math.max(0, speed - BRAKING);
+			entityData.set(LAMPS, RIGHT | LEFT);
+			move(len, ni, nj);
+			return;
+		}
 		double top = m.cruise, free = s.gap(this);
 		if (bend < 0) {
 			double left = len - MOUTH - at;

@@ -72,6 +72,15 @@ S = {
     'mob.wreck.12': [('random/explode#4', .6, .5), ('item/armor/equip_netherite#4', 1, .35)],
     'mob.wreck.13': [('item/goat_horn/call3', 1, .38), ('block/deepslate/break#4', 1, .4)],
     'honk': [('note/trumpet', .35, .79), ('note/trumpet', .3, 1)],
+    'mob.jelly.1': [('block/amethyst/resonate#4', 1, .8), ('block/copper_bulb/toggle', .7, .5)],
+    'mob.titan.4': [('block/deepslate/break#4', 1, .4), ('mob/warden/agitated_#6', .8, .5)],
+    'mob.titan.5': [('block/respawn_anchor/charge#3', 1, .5), ('block/amethyst/resonate#4', 1, .5)],
+    'mob.titan.6': [('mob/warden/agitated_#6', 1, .5), ('block/heavy_core/step#4', 1, .4)],
+    'mob.titan.7': [('item/mace/smash_ground_heavy', 1, .4), ('mob/warden/roar_#5', 1, .45)],
+    'mob.titan.9': [('mob/warden/roar_#5', 1, .4), ('random/explode#4', .7, .5)],
+    'siren': [('item/goat_horn/call1', .6, .62)],
+    'tear': [('random/explode#4', 1, .5), ('item/trident/thunder#2', 1, .6), ('block/amethyst_cluster/break#4', 1, .4)],
+    'thunder': [('item/trident/thunder#2', .55, .8)],
     'horn': [('item/goat_horn/call3', 1, .5)],
     'chain': [('block/chain/step#6', .9, .6)],
     'mark': [('block/copper_bulb/toggle', .5, 1.4)],
@@ -131,7 +140,7 @@ S = {
     'tick': [('random/wood_click', .25, 1.7)],
     'equip': [('item/armor/equip_netherite#4', .9, 1), ('item/crossbow/loading_end', .5, .9)],
 }
-FAR = {'train_in', 'train_out', 'train_open', 'train_chime', 'shot', 'shot_hot', 'rail', 'lob', 'blast', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
+FAR = {'siren', 'tear', 'thunder', 'train_in', 'train_out', 'train_open', 'train_chime', 'shot', 'shot_hot', 'rail', 'lob', 'blast', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
 
 
 def make():
@@ -144,5 +153,5 @@ def make():
             base, _, n = f.partition('#')
             files = [f'{base}{k}' for k in range(1, int(n) + 1)] if n else [base]
             if have: files = [x for x in files if x in have] or ERR.append(f'없는 소리 {f}') or []
-            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain', 'mob.wreck', 'horn')) else {})} for x in files]}
+            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain', 'mob.wreck', 'mob.titan', 'horn')) else {})} for x in files]}
     save_json(f'{ASSETS}/sounds.json', out)

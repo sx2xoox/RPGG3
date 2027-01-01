@@ -43,6 +43,7 @@ public final class Rift implements ModInitializer {
 		Nest.register();
 		kr.rift.street.Street.register();
 		kr.rift.world.Dock.register();
+		kr.rift.world.Alarm.register();
 		Armory.register();
 		kr.rift.grow.Training.register();
 		Contracts.register();

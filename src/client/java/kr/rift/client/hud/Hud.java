@@ -97,6 +97,7 @@ public final class Hud {
 		radar(d, mc, p);
 		mates(d, p);
 		Escape.draw(d, partial);
+		Siege.draw(d, p);
 		objective(d, p, s);
 		Alerts.draw(d, partial);
 		Finds.draw(d, partial);
@@ -152,10 +153,14 @@ public final class Hud {
 
 	/** 보스 체력은 위 가운데, 조준한 몬스터 체력은 그 자리에 짧게. 몸을 가리지 않는다. */
 	private static void foes(Draw d, Minecraft mc, LocalPlayer p) {
-		float down = ClientState.raid.in() ? 62 : 0;
-		Boss boss = mc.level.getEntitiesOfClass(Boss.class, p.getBoundingBox().inflate(64), LivingEntity::isAlive).stream().findFirst().orElse(null);
+		float down = ClientState.raid.in() || Siege.on() && ClientState.alarm.state() != kr.rift.world.Alarm.GIANT ? 62 : 0;
+		Boss boss = mc.level.getEntitiesOfClass(Boss.class, p.getBoundingBox().inflate(84), LivingEntity::isAlive).stream().filter(b -> b.distanceTo(p) < (b instanceof kr.rift.mob.Titan ? 84 : 64)).findFirst().orElse(null);
 		if (boss != null) {
 			float x = W / 2F - 210, y = 46 + down, f = boss.getHealth() / boss.getMaxHealth();
+			if (Siege.on()) {
+				// 밝은 하늘 위에서도 읽힌다
+				d.panel(x - 14, y - 20, 448, 44, 2, 0xC8141B22, 0xC8141B22, 0x5098A8B4);
+			}
 			d.text(boss.getDisplayName().getString(), x, y, 16, true, TEXT);
 			d.right(Math.round(f * 100) + "%", x + 420, y, 13, false, DIM);
 			d.fill(x, y + 8, x + 420, y + 14, TRACK);
@@ -231,6 +236,11 @@ public final class Hud {
 			if (dx * dx + dz * dz < (range - 4) * (range - 4)) {
 				d.icon(icon("fish"), cx + rx(dx, dz, sin, cos) * r / range - 9, cy + ry(dx, dz, sin, cos) * r / range - 9, 18, TEXT);
 			}
+		}
+		if (Siege.on()) {
+			// 멀면 원의 가장자리에 걸어 둔다
+			float dx = (float) (Siege.site().x - px), dz = (float) (Siege.site().z - pz), k = (float) Math.min(1, (range - 4) / Math.max(1, Math.hypot(dx, dz)));
+			d.icon(icon("warn"), cx + rx(dx, dz, sin, cos) * k * r / range - 8, cy + ry(dx, dz, sin, cos) * k * r / range - 8, 16, HP);
 		}
 		if (!below) {
 			float dx = (float) (Dock.HORN.getX() + 0.5 - px), dz = (float) (Dock.HORN.getZ() + 0.5 - pz);
@@ -311,6 +321,9 @@ public final class Hud {
 	private static void objective(Draw d, LocalPlayer p, Packets.State s) {
 		if (ClientState.raid.in()) {
 			Escape.objective(d, p);
+			return;
+		}
+		if (Siege.objective(d, p)) {
 			return;
 		}
 		boolean busy = s.goalMax() > 0 && s.goalKind() != Nest.GO;

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/alarm_barrier"},"facing=east":{"model":"rift:block/alarm_barrier","y":90},"facing=south":{"model":"rift:block/alarm_barrier","y":180},"facing=west":{"model":"rift:block/alarm_barrier","y":270}}}

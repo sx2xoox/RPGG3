@@ -43,6 +43,11 @@ public final class MobRules {
 		return angle < 60 && core ? 1.8F : angle > 125 ? 1.45F : stagger ? 1.4F : 1;
 	}
 
+	/** 바위거인: 바위는 덜 들어가고, 가슴의 핵이 열린 동안에는 크게 들어간다. */
+	public static float titan(boolean open) {
+		return open ? 1.7F : 0.75F;
+	}
+
 	/** before 에서 now 로 도는 사슬이 이번 틱에 지나간 각인가. 어느 쪽으로 돌아도 된다. */
 	public static boolean swept(float angle, float before, float now) {
 		return now > before ? angle > before && angle <= now : angle < before && angle >= now;

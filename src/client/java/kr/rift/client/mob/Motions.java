@@ -6,11 +6,14 @@ import kr.rift.mob.Colossus;
 import kr.rift.mob.Crawler;
 import kr.rift.mob.Dozer;
 import kr.rift.mob.Dynamo;
+import kr.rift.mob.Boss;
 import kr.rift.mob.Hound;
+import kr.rift.mob.Jelly;
 import kr.rift.mob.LastTrain;
 import kr.rift.mob.Wreck;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.Sentinel;
+import kr.rift.mob.Titan;
 import net.minecraft.util.Mth;
 
 /**
@@ -374,6 +377,72 @@ public final class Motions {
 			default -> { }
 		}
 		p.turn("jaw", -jaw, 0, 0).turn("spin_r", 0, 0, spin).turn("spin_l", 0, 0, -spin);
+	}
+
+	/** 떠 있는 동안 갓이 기울고 촉수가 물결친다. 떨어뜨리기 직전에 촉수를 오므렸다가 활짝 편다. */
+	public static void jelly(Rig.Pose p, State s) {
+		float beat = sin(s.age * 0.11F), draw = 0, burst = 0, sink = 0;
+		if (s.action == RiftMob.WINDUP) {
+			draw = ease(s.at, 0, Jelly.DROP - 4);
+		} else if (s.action == RiftMob.RECOVER) {
+			burst = 1 - ease(s.at, 2, 16);
+			sink = ease(s.at, 6, 18) * (1 - ease(s.at, Jelly.SINK - 10, Jelly.SINK));
+		}
+		p.move("root", 0, beat * 1.3F + 2 * draw - 3 * burst, 0).turn("root", sin(s.age * 0.05F) * 5 + 8 * sink, s.age * 0.6F + draw * s.at * 1.6F, sin(s.age * 0.043F) * 5);
+		p.turn("core", 0, s.age * (2 + 9 * draw), 0).move("core", 0, sin(s.age * 0.09F) * 0.8F - 1.6F * draw, 0);
+		for (int i = 0; i < 8; i++) {
+			float a = Mth.TWO_PI * i / 8 + 0.2F;
+			for (int k = 0; k < 3; k++) {
+				float w = sin(s.age * 0.11F - k * 0.9F + i * 0.5F) * (5 + 3 * k), open = 13 - 15 * draw + 34 * burst - 6 * sink + w;
+				p.turn("t" + i + k, -sin(a) * open, 0, Mth.cos(a) * open);
+			}
+		}
+	}
+
+	/** 길 끝에 버티고 선 거인. 두 팔을 벌리고 등을 굽힌다. */
+	public static void titan(Rig.Pose p, State s) {
+		float breath = sin(s.age * 0.035F), t = s.at, open = 0;
+		p.turn("torso", -9 + breath * 1.5F, 0, 0).turn("head", 6 - breath, -s.look * 0.4F, 0);
+		p.turn("au_r", 8 + breath, 0, 15 + breath * 1.5F).turn("al_r", 20, 0, -12).turn("au_l", 8 + breath, 0, -15 - breath * 1.5F).turn("al_l", 20, 0, 12);
+		p.turn("lu_r", 10, 0, 5).turn("ll_r", -14, 0, -4).turn("lu_l", 10, 0, -5).turn("ll_l", -14, 0, 4).move("hips", 0, -3, 0);
+		switch (s.action) {
+			case Titan.RISE -> {
+				// 웅크렸다가 팔로 땅을 짚고 일어선다
+				float low = 1 - ease(t, 30, 84), push = ease(t, 10, 34) * (1 - ease(t, 60, 88)), roar = ease(t, 80, 88) * (1 - ease(t, 94, 100));
+				p.move("hips", 0, -44 * low - 70 * (1 - ease(t, 0, 30)), 0).turn("torso", -46 * low + 14 * roar, 0, 0).turn("head", 30 * low + 16 * roar, 0, 0);
+				for (int i = -1; i <= 1; i += 2) {
+					String n = i > 0 ? "r" : "l";
+					p.turn("lu_" + n, 74 * low, 0, 10 * i * low).turn("ll_" + n, -92 * low, 0, 0).turn("lf_" + n, 20 * low, 0, 0).turn("au_" + n, 40 * push - 10 * roar, 0, (14 * low + 26 * roar) * i).turn("al_" + n, -12 * push, 0, 0);
+				}
+			}
+			case Titan.THROW -> {
+				float a = windup(t, Titan.THROW_HIT), b = blow(t, Titan.THROW_HIT, Titan.THROW_END);
+				p.turn("torso", 16 * a - 20 * b, 0, 0).turn("au_r", 128 * a + 46 * b, 0, 18 * a - 8 * b).turn("al_r", 44 * a - 8 * b, 0, 0).turn("au_l", 122 * a + 40 * b, 0, -18 * a + 8 * b).turn("al_l", 44 * a - 8 * b, 0, 0).move("hips", 0, -5 * a, 0);
+			}
+			case Titan.BEAM -> {
+				open = ease(t, Titan.BEAM_ON - 18, Titan.BEAM_ON) * (1 - ease(t, Titan.BEAM_OFF + 14, Titan.BEAM_END));
+				float fire = ease(t, Titan.BEAM_ON - 2, Titan.BEAM_ON + 2) * (1 - ease(t, Titan.BEAM_OFF, Titan.BEAM_OFF + 4)), tremble = sin(s.age * 1.9F) * 0.8F * fire;
+				p.turn("torso", 17 * open + tremble, sin((t - Titan.BEAM_ON) * 0.06F) * 5 * fire, 0).turn("head", 9 * open, 0, 0).turn("au_r", -22 * open, 0, 34 * open).turn("au_l", -22 * open, 0, -34 * open).turn("al_r", 16 * open, 0, 0).turn("al_l", 16 * open, 0, 0).move("hips", 0, -6 * open, 0);
+			}
+			case Titan.STOMP -> {
+				float a = windup(t, Titan.STOMP_HIT), b = blow(t, Titan.STOMP_HIT, Titan.STOMP_END);
+				p.turn("torso", 12 * a - 30 * b, 0, 0).turn("au_r", 150 * a + 62 * b, 0, 4 * a).turn("au_l", 150 * a + 62 * b, 0, -4 * a).turn("al_r", 20 * a - 20 * b, 0, 0).turn("al_l", 20 * a - 20 * b, 0, 0).move("hips", 0, 3 * a - 20 * b, 0);
+				p.turn("lu_r", 34 * b, 0, 0).turn("ll_r", -50 * b, 0, 0).turn("lf_r", 16 * b, 0, 0).turn("lu_l", 34 * b, 0, 0).turn("ll_l", -50 * b, 0, 0).turn("lf_l", 16 * b, 0, 0);
+			}
+			case Boss.BREAK -> {
+				float a = ease(t, 0, 30) * (1 - ease(t, 34, 40)), b = ease(t, 34, 40) * (1 - ease(t, 60, Titan.BREAK_END));
+				p.turn("torso", -26 * a + 22 * b, 0, sin(s.age * 1.6F) * 1.6F * (a + b)).turn("head", -8 * a + 20 * b, 0, 0).turn("au_r", 46 * a - 16 * b, 0, -14 * a + 44 * b).turn("au_l", 46 * a - 16 * b, 0, 14 * a - 44 * b).move("hips", 0, -14 * a, 0);
+				open = b;
+			}
+			default -> {
+			}
+		}
+		if (s.death > 0) {
+			// 무릎을 꿇으며 무너진다
+			float d = ease(s.death, 0, 0.55F);
+			p.move("hips", 0, -30 * d, 0).turn("torso", -34 * d, 0, 8 * d).turn("head", -20 * d, 0, 0).turn("lu_r", 50 * d, 0, 0).turn("ll_r", -84 * d, 0, 0).turn("lu_l", 50 * d, 0, 0).turn("ll_l", -84 * d, 0, 0);
+		}
+		p.move("core", 0, 0, 5 - 9 * open).turn("core", 0, 0, s.age * (0.5F + 5 * open));
 	}
 
 	public static void wreck(Rig.Pose p, State s) {

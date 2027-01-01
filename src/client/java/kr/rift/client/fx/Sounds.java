@@ -91,6 +91,8 @@ public final class Sounds {
 			case Packets.FX_ROCK, Packets.FX_CRATE -> play(from, "rock");
 			case Packets.FX_CHAIN, Packets.FX_CLAW -> play(from, "chain");
 			case Packets.FX_HORN -> play(from, "horn");
+			case Packets.FX_TEAR -> play(from, "tear");
+			case Packets.FX_DROP -> play(to, "bolt");
 			case Packets.FX_HONK -> play(from, "honk");
 			default -> { }
 		}

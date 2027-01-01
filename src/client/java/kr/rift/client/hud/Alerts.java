@@ -197,6 +197,7 @@ public final class Alerts {
 			Escape.marks(d, mc, p);
 			return;
 		}
+		Siege.marks(d, mc, p);
 		if (ClientState.pin != null) {
 			if (ClientState.pin.far(p.getX(), p.getZ()) < 8) {
 				ClientState.pin = null;

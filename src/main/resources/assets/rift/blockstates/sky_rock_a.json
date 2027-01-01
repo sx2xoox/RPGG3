@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/sky_rock_a"},"facing=east":{"model":"rift:block/sky_rock_a","y":90},"facing=south":{"model":"rift:block/sky_rock_a","y":180},"facing=west":{"model":"rift:block/sky_rock_a","y":270}}}

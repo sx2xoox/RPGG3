@@ -69,6 +69,8 @@ public final class Effects {
 			Finds.clear();
 			ClientState.clearSocial();
 			Alerts.clear();
+			ClientState.alarm = Packets.Alarm.NONE;
+			Tear.clear();
 			ClientState.mail = new Journal();
 			ClientState.outcome = null;
 			ClientState.raid = new Packets.Raid(false, 0, 0, 0, 0, false, 0, 0, 0, 0, "");
@@ -132,6 +134,8 @@ public final class Effects {
 			}
 			Sounds.own("tick");
 		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Alarm.TYPE, (p, ctx) -> ClientState.alarm = p);
+		LevelRenderEvents.COLLECT_SUBMITS.register(Tear::draw);
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Raid.TYPE, (p, ctx) -> {
 			Packets.Raid old = ClientState.raid;
 			ClientState.raid = p;
@@ -171,6 +175,7 @@ public final class Effects {
 				LIVE.removeIf(p -> ++p.age >= p.life);
 				Rods.tick(mc);
 				Sounds.tick(mc);
+				Tear.tick(mc);
 			}
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(Effects::draw);
@@ -396,6 +401,34 @@ public final class Effects {
 				bolt(from, to, 0.16, 0xFF5A3C);
 				bolt(from, to, 0.06, WHITE);
 				add(Shape.FLOOR, to.add(0, 0.1, 0), to, 0.3, 2.2, 0xFF5A3C, 7);
+			}
+			case Packets.FX_DROP -> {
+				bolt(from, to, 0.2, CYAN);
+				bolt(from, to, 0.08, WHITE);
+				bolt(from, to.add(0.5, 0, -0.4), 0.05, CYAN);
+				add(Shape.FLOOR, to.add(0, 0.1, 0), to, 0.4, 3, CYAN, 9);
+				add(Shape.FLOOR, to.add(0, 0.12, 0), to, 0.2, 2, WHITE, 6);
+				add(Shape.GLOW, to.add(0, 0.6, 0), to, 2.6, 0.8, CYAN, 7);
+				sparks(to.add(0, 0.2, 0), new Vec3(0, -1, 0), 14, 1.6, CYAN);
+				shake(mc, to, 7, 1.2F);
+			}
+			case Packets.FX_TEAR -> {
+				for (int i = 0; i < 4; i++) {
+					double a = i * 1.57 + 0.5;
+					Vec3 g = from.add(Math.cos(a) * 3, 0, Math.sin(a) * 3);
+					bolt(to.add(Math.cos(a) * 6, 0, Math.sin(a) * 6), g, 0.7, CYAN);
+					bolt(to, g, 0.25, WHITE);
+				}
+				for (int i = 0; i < 26; i++) {
+					double a = i * 2.4, r = 2 + i * 0.5;
+					Vec3 g = from.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+					add(Shape.SPIKE, g, g.add(Math.cos(a) * 0.8, 2.4 - i * 0.05, Math.sin(a) * 0.8), 0.45, 0.1, CYAN, 16 + i);
+				}
+				for (int i = 0; i < 3; i++) {
+					add(Shape.WAVE, from.add(0, 0.15 + i * 0.05, 0), from, 1.5, 20 + i * 5, i == 1 ? WHITE : CYAN, 26 + i * 6);
+				}
+				add(Shape.GLOW, from.add(0, 2, 0), from, 16, 5, CYAN, 22);
+				shake(mc, from, 90, 4);
 			}
 			case Packets.FX_MARK -> {
 				// 떨어질 자리: 바깥 고리는 그대로 있고 안쪽 고리가 차올라 닿는 순간에 맞는다

@@ -77,6 +77,9 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 				pose.move("m" + i, Mth.sin(a * 0.03F + i) * 4, t - 20, 0).turn("m" + i, a * 2, a * 3, 0);
 			}
 		}
+		if (s.mesh.startsWith("sky_rock")) {
+			pose.move("rock", 0, Mth.sin(s.age * 0.017F) * 9, 0).turn("rock", Mth.sin(s.age * 0.011F) * 12, s.age * 0.12F, Mth.sin(s.age * 0.008F) * 8);
+		}
 		int g = Math.round(232 + 23 * Mth.sin(s.age * 0.045F));
 		stack.pushPose();
 		stack.translate(0.5F, 0, 0.5F);

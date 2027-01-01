@@ -16,6 +16,19 @@ public final class RiftShape {
 		}
 	}
 
+	/** 도시 침식 경보의 균열. 사거리 가운데를 원점으로, 북쪽 길 안으로 뻗는다. */
+	private static final double[][][] SCAR = {{{5, 18, 0.5, 1}, {4, 12, 1.2, 3}, {2.2, 6, 1.9, 5}, {-1, 0, 2.2, 6}, {0.8, -6.5, 1.7, 5}, {2.6, -12, 1.2, 3}, {1.4, -18, 0.5, 1}},
+		{{-1, -0.5, 2, 5}, {-6, 1.6, 1.4, 3}, {-11, 0.2, 1, 2}, {-15.5, 1.8, 0.5, 1}}, {{1.6, 3.6, 1.6, 4}, {6.5, 2.2, 1.1, 2}, {11.5, 3.2, 0.5, 1}}};
+
+	public static Ground scar(int x, int z) {
+		Ground best = null;
+		for (double[][] path : SCAR) {
+			Ground g = along(path, x + 0.5, z + 0.5);
+			best = best == null || g.out < best.out ? g : best;
+		}
+		return best;
+	}
+
 	public static Ground ground(int x, int z) {
 		Ground a = along(TRUNK, x + 0.5, z + 0.5), b = along(BRANCH, x + 0.5, z + 0.5);
 		return a.out < b.out ? a : b;

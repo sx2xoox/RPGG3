@@ -304,6 +304,20 @@ public final class Street {
 		return folk;
 	}
 
+	/** 신호와 상관없이 서 있는 차. 거두는 일은 부른 쪽이 한다. */
+	public static Car park(ServerLevel l, Model m, Vec3 at, float yaw) {
+		Car c = new Car(CAR, l);
+		c.model(m);
+		c.snapTo(at.x, at.y, at.z, yaw, 0);
+		l.addFreshEntity(c);
+		return c;
+	}
+
+	/** 이 둘레의 차를 없앤다. */
+	public static void sweep(Vec3 c, double r) {
+		cars.stream().filter(x -> x.position().subtract(c).horizontalDistance() < r).forEach(Entity::discard);
+	}
+
 	/** 시험용: 정한 자리에 차 한 대를 내보낸다. */
 	public static Car put(ServerLevel l, Model m, int i, int j, int d, double at) {
 		level = l;

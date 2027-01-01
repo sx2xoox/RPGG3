@@ -182,6 +182,9 @@ public final class MapScreen extends RiftScreen {
 		out.add(new Mark(Layer.BOSS, Ruin.MOUTH.x, Ruin.MOUTH.z, "폐역", null, -1, 4, "12분 안에 챙길 것을 챙겨 나와야 합니다. 쓰러지면 가방의 대부분을 두고 나옵니다. 깊은 곳에서 막차가 달립니다."));
 		out.add(new Mark(Layer.BOSS, Mall.MOUTH.x, Mall.MOUTH.z, "백화점", null, -1, 4, "문 닫은 새마루백화점입니다. 12분 안에 나와야 합니다. 비상 배전반 세 개를 올리면 4층의 화물 승강기가 움직입니다."));
 		out.add(new Mark(Layer.BOSS, Dock.CENTER.x, Dock.CENTER.z, "좌초선", null, -1, 5, "항만 부두에 얹힌 화물선입니다. 경적을 울리면 깨어납니다. 여럿이 가는 것이 좋습니다."));
+		if (Siege.on()) {
+			out.add(new Mark(Layer.BOSS, Siege.site().x, Siege.site().z, "도시 침식 경보", null, -1, 2, Siege.name() + "에서 균열이 열렸습니다. 침식체가 세 차례 나오고, 마지막에 바위거인이 길 끝에 섭니다."));
+		}
 		if (ClientState.den.flat >= 0) {
 			Flats.Flat f = Flats.all().get(ClientState.den.flat);
 			out.add(new Mark(Layer.GO, f.doorX(), f.doorZ(), "내 집", null, HOME, 1, f.name() + "입니다. " + (ClientState.den.seen ? "지도에서 바로 갈 수 있습니다. 요금은 없습니다." : "공동 현관의 인터폰을 누르고 들어갑니다. 한 번 들어가 보면 지도에서 바로 갈 수 있습니다.")));

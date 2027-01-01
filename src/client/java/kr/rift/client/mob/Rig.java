@@ -98,6 +98,10 @@ public final class Rig {
 		}
 	}
 
+	public boolean has(String bone) {
+		return index.containsKey(bone);
+	}
+
 	public Pose pose() {
 		return new Pose();
 	}

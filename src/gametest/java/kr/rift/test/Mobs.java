@@ -313,7 +313,7 @@ final class Mobs {
 	}
 
 	/** 그 행동을 하는 몬스터(-1 은 아무나)를 바라본다. */
-	private static void look(ClientGameTestContext ctx, int action) {
+	static void look(ClientGameTestContext ctx, int action) {
 		ctx.runOnClient(mc -> mc.level.getEntitiesOfClass(RiftMob.class, AREA, m -> action < 0 || m.action() == action).stream().findFirst()
 			.ifPresent(m -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, m.position().add(0, m.getBbHeight() * 0.55, 0))));
 	}

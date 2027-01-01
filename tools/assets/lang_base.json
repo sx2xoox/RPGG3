@@ -24,6 +24,8 @@
  "key.rift.map": "전체 지도",
  "key.rift.messenger": "메신저",
  "key.rift.equip": "주운 장비 바로 장착",
+ "entity.rift.jelly": "등불해파리",
+ "entity.rift.titan": "바위거인",
  "entity.rift.loot": "떨어진 장비",
  "entity.rift.drone": "전술 드론",
  "entity.rift.training_target": "사격 표적",

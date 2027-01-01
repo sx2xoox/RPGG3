@@ -26,7 +26,7 @@ public final class Packets {
 		/** 예고와 폐역 공격. MARK: from 둘레 (to 까지 거리)만큼 hits 틱 동안 차오른다. ROCK: hits 틱 동안 날아간다. LANE: 돌진할 길. */
 		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24, FX_FORGE = 25, FX_CAST = 26, FX_SPLASH = 27, FX_PARCEL = 28, FX_CLAW = 29, FX_CRATE = 30, FX_CHAIN = 31, FX_HORN = 32, FX_LEVEL = 33, FX_HONK = 34,
 		/** 레일 저격총의 한 줄, 유탄이 한 틱 동안 날아간 길, 유탄이 터짐. */
-		FX_RAIL = 35, FX_SHELL = 36, FX_BLAST = 37;
+		FX_RAIL = 35, FX_SHELL = 36, FX_BLAST = 37, FX_TEAR = 38, FX_DROP = 39;
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {
@@ -283,6 +283,22 @@ public final class Packets {
 		}
 	}
 
+	/** 도시 침식 경보의 지금. (i, j) 는 갈라지는 교차로, arm 은 거인이 선 쪽, left 는 열리기까지 남은 틱. */
+	public record Alarm(int state, int i, int j, int arm, int left, int wave, int waves, int down, int size) implements CustomPacketPayload {
+		public static final Alarm NONE = new Alarm(0, 0, 0, 0, 0, 0, 0, 0, 0);
+		public static final Type<Alarm> TYPE = new Type<>(Rift.id("alarm"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Alarm> CODEC = CustomPacketPayload.codec((p, b) -> {
+			for (int v : new int[] {p.state, p.i, p.j, p.arm, p.left, p.wave, p.waves, p.down, p.size}) {
+				b.writeInt(v);
+			}
+		}, b -> new Alarm(b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt()));
+
+		@Override
+		public Type<Alarm> type() {
+			return TYPE;
+		}
+	}
+
 	/** 탈출하는 곳에서의 지금. site 는 그곳의 번호, lit 는 켠 배전반 수, left 는 남은 초, exits 는 열린 출구 비트, what 은 지금 머물러 하고 있는 일. 바뀔 때만 보낸다. */
 	public record Raid(boolean in, int site, int lit, int left, int exits, boolean boss, int count, long value, int hold, int max, String what) implements CustomPacketPayload {
 		public static final Type<Raid> TYPE = new Type<>(Rift.id("raid"));
@@ -525,6 +541,7 @@ public final class Packets {
 		PayloadTypeRegistry.serverboundPlay().register(Offer.TYPE, Offer.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Stand.TYPE, Stand.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Raid.TYPE, Raid.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Alarm.TYPE, Alarm.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Found.TYPE, Found.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Outcome.TYPE, Outcome.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Call.TYPE, Call.CODEC);

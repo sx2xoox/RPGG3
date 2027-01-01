@@ -46,6 +46,7 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("parcel", 20.5, 65, 4.5, 270, 0, 13300),
 		new Shot("craft", -541.5, 64.6, 3.5, 0, -2, 12900),
 		new Shot("menu", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("alarm", 11, 66, 11, 135, -12, 13600),
 		new Shot("guns", 6.5, 65, 30.5, 180, 0, 6000),
 		new Shot("mall_look", 251.5, 65, 205.5, 0, 0, 5000),
 		new Shot("mall_run", 251.5, 65, 198.5, 0, 0, 5000),
@@ -262,6 +263,10 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("menu")) {
 					Menus.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("alarm")) {
+					Alarms.run(ctx, game);
 					continue;
 				}
 				if (s.name.equals("guns")) {

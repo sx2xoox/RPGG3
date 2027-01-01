@@ -4,7 +4,9 @@ package kr.rift.street;
 public enum Model {
 	BUS("bus", 4.9, 1.25, 3.2F, 0.4F, 0.44F, 9.1F), BUS_GREEN("bus_g", 4.9, 1.25, 3.2F, 0.4F, 0.44F, 9.1F), TAXI("taxi", 2.3, 0.97, 1.5F, 0.48F, 0.34F, 0),
 	DARK("car_0", 2.3, 0.97, 1.5F, 0.44F, 0.34F, 0), WHITE("car_1", 2.3, 0.97, 1.5F, 0.44F, 0.34F, 0), NAVY("car_2", 2.3, 0.97, 1.5F, 0.44F, 0.34F, 0), SILVER("car_3", 2.3, 0.97, 1.5F, 0.44F, 0.34F, 0),
-	TRUCK("truck", 2.7, 0.98, 2.1F, 0.4F, 0.35F, 0), TRUCK_BLUE("truck_b", 2.7, 0.98, 2.1F, 0.4F, 0.35F, 0);
+	TRUCK("truck", 2.7, 0.98, 2.1F, 0.4F, 0.35F, 0), TRUCK_BLUE("truck_b", 2.7, 0.98, 2.1F, 0.4F, 0.35F, 0),
+	/** 세워 두기만 하는 것들. */
+	POLICE("police", 2.3, 0.97, 1.7F, 0, 0.34F, 0), RESCUE("rescue", 2.7, 1.02, 2.8F, 0, 0.35F, 0), SCOOTER("scooter", 1.1, 0.4, 1.5F, 0, 0.25F, 0);
 
 	public final String id;
 	public final double half, wide;

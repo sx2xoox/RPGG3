@@ -64,15 +64,27 @@ public final class CarRenderer extends EntityRenderer<Car, CarRenderer.State> {
 		Look l = LOOKS.computeIfAbsent(s.model, m -> new Look(new Rig(m.id), RenderTypes.entityCutout(Rift.id("textures/mob/" + m.id + ".png")), RenderTypes.eyes(Rift.id("textures/mob/" + m.id + "_glow.png"))));
 		Rig.Pose pose = l.rig.pose();
 		float spin = -s.rolled / s.model.wheel * Mth.RAD_TO_DEG % 360;
-		pose.turn("fl", spin, -s.steer, 0).turn("fr", spin, -s.steer, 0).turn("bl", spin, 0, 0).turn("br", spin, 0, 0);
-		if ((s.lamps & Car.BRAKE) == 0) {
-			pose.hide("stop");
+		if (l.rig.has("fl")) {
+			pose.turn("fl", spin, -s.steer, 0).turn("fr", spin, -s.steer, 0).turn("bl", spin, 0, 0).turn("br", spin, 0, 0);
 		}
-		if ((s.lamps & Car.RIGHT) == 0 || !s.blink) {
-			pose.hide("turn_r");
+		if (l.rig.has("stop")) {
+			if ((s.lamps & Car.BRAKE) == 0) {
+				pose.hide("stop");
+			}
+			if ((s.lamps & Car.RIGHT) == 0 || !s.blink) {
+				pose.hide("turn_r");
+			}
+			if ((s.lamps & Car.LEFT) == 0 || !s.blink) {
+				pose.hide("turn_l");
+			}
 		}
-		if ((s.lamps & Car.LEFT) == 0 || !s.blink) {
-			pose.hide("turn_l");
+		// 경광등은 좌우가 번갈아, 한 번에 두 번씩 깜박인다
+		if (l.rig.has("beacon_r")) {
+			int k = (int) s.ageInTicks % 20;
+			pose.hide(k < 3 || k >= 5 && k < 8 ? "beacon_b" : "beacon_r");
+			if (k >= 3 && k < 5 || k >= 8 && k < 10 || k >= 13 && k < 15 || k >= 18) {
+				pose.hide("beacon_r").hide("beacon_b");
+			}
 		}
 		stack.pushPose();
 		stack.rotate(Axis.YP.rotationDegrees(180 - s.yaw));

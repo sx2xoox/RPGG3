@@ -70,14 +70,14 @@ public final class Market {
 	public static int bounty(String mob, int level) {
 		return switch (mob) {
 			case "hound" -> 4_000;
-			case "sentinel" -> 9_000;
+			case "sentinel", "jelly" -> 9_000;
 			case "bulwark" -> 24_000;
 			case "crawler" -> 14_000;
 			case "dynamo" -> 13_000;
 			case "dozer" -> 34_000;
 			case "colossus" -> 320_000;
 			case "lasttrain" -> 420_000;
-			case "wreck" -> 520_000;
+			case "wreck", "titan" -> 520_000;
 			default -> 0;
 		} * (4 + level) / 5;
 	}

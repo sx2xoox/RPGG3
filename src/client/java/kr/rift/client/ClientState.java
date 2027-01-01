@@ -71,6 +71,9 @@ public final class ClientState {
 		table = Packets.Table.NONE;
 	}
 
+	/** 도시 침식 경보의 지금. */
+	public static Packets.Alarm alarm = Packets.Alarm.NONE;
+
 	/** 피격 때 화면 가장자리 붉기. */
 	public static float hurt;
 

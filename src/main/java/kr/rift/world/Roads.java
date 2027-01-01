@@ -42,9 +42,18 @@ public final class Roads {
 		return DX[d] != 0 ? PX : PZ;
 	}
 
+	/** 침식 경보로 갈라진 교차로. 메울 때까지 그리로 난 길은 막힌다. 없으면 null. */
+	static int[] shut;
+
+	/** 갈라진 교차로에 닿은 구간인가. */
+	public static boolean blocked(int i, int j, int d) {
+		int[] s = shut;
+		return s != null && (i == s[0] && j == s[1] || i + DX[d] == s[0] && j + DZ[d] == s[1]);
+	}
+
 	/** 차와 시민이 다니는 구간인가. 다리와 산길, 침식 거리는 빼 둔다. */
 	public static boolean open(int i, int j, int d) {
-		if (!arm(i, j, d)) {
+		if (!arm(i, j, d) || blocked(i, j, d)) {
 			return false;
 		}
 		int ci = d == 3 ? i - 1 : i, cj = d == 0 ? j - 1 : j;

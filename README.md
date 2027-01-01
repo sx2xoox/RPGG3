@@ -11,6 +11,14 @@
 
 ![교차로의 거인](docs/shots/boss_signal.png)
 
+![도시 침식 경보](docs/shots/alarm.png)
+
+![바위거인](docs/shots/alarm_titan.png)
+
+![새마루백화점](docs/shots/mall.png)
+
+![레일 저격총](docs/shots/guns.png)
+
 ![폐역의 깊은 곳](docs/shots/ruin_deep.png)
 
 ![폐역 탈출](docs/shots/ruin_exit.png)
@@ -47,14 +55,17 @@
 
 - 도시 생성기 `rift:city`: 5,000×5,000 안에 도심, 아파트 단지, 시장 골목, 한강과 다리, 공단, 항만, 외곽 산지
 - 커스텀 블록 600여 종, 전봇대 사이 전선
-- 무기 4종(마탄 소총, 마력 블레이드, 전술 드론, 중력 건틀릿), 스킬 6종, 마나 · 과부하 (판정은 전부 서버)
-- 몬스터 9종: 결정 사냥개, 떠도는 가로등, 방벽 거인, 선로지네, 떠돌이 변전기, 장갑 굴착기, 보스 교차로의 거인과 막차, 좌초선(각각 2페이즈). 모델 · 움직임 · AI 모두 전용
+- 무기 6종(마탄 소총, 레일 저격총, 펄스 유탄발사기, 마력 블레이드, 전술 드론, 중력 건틀릿), 스킬 6종, 마나 · 과부하 (판정은 전부 서버)
+- 몬스터 11종: 결정 사냥개, 떠도는 가로등, 방벽 거인, 선로지네, 떠돌이 변전기, 장갑 굴착기, 등불해파리, 보스 교차로의 거인과 막차, 좌초선, 바위거인(각각 2페이즈). 모델 · 움직임 · AI 모두 전용
 - 침식 거리(시작 지점에서 동남동 약 115m): 갈라진 건물과 도로, 결정. 들어가면 침식체 무리 셋과 보스가 차례로 나오고, 사람 수에 따라 늘어난다. 끝나면 3분 쉰다. 깰 때마다 다음 침식 단계가 열려 적과 장비가 10%씩 강해진다
 - 폐역(시작 지점에서 동남동 약 360m, 레이더에 경고 표시): 셔터 앞에 서 있으면 들어간다. 대합실, 승강장, 무너진 터널, 기계실, 깊은 곳까지 이어진 지하에서 상자 23개를 뒤지고 12분 안에 나와야 한다
   - 출구 셋 가운데 처음에는 하나만 열려 있고, 2분 남으면 2번과 4번이 모두 열린다. 환기구 승강기는 보스 막차를 쓰러뜨려야 움직인다. 열린 출구에 4초 서 있으면 나온다
   - 전리품은 20개까지 들고, 넘치면 가장 싼 것을 두고 간다. 물건 8종은 나오면 바로 돈이 되고 장비는 가방에 들어간다. 쓰러지거나 시간이 다 되면 가장 값진 2개만 남는다. 끼고 있던 장비는 잃지 않는다
   - 여럿이 같은 판에 들어갈 수 있고, 늦게 온 사람도 3분 넘게 남아 있으면 들어온다. 상자는 사람마다 자기 몫이 따로 나온다
 - 항만 야적장의 좌초선(레이더에 경고 표시): 경적기를 오른쪽 단추로 누르면 일어선다. 사슬은 뛰어넘거나 컨테이너 뒤로 피하고, 숨어만 있으면 크레인이 집게를 떨어뜨린다. 등의 결정과 불을 뿜을 때 열리는 가슴이 약점이다. 쓰러뜨리면 5분 쉰다
+- 도시 침식 경보: 30~50분에 한 번, 2단계를 연 사람이 있으면 도심의 사거리 하나가 하늘과 함께 갈라진다. 30초 전에 온 도시에 알린다. 침식체가 세 차례 나오고 마지막에 길 끝에서 바위거인이 일어선다. 가슴의 핵이 열린 동안이 쏠 때다. 끝나면 도로와 건물은 원래대로 돌아온다
+- 새마루백화점: 폐역처럼 12분 안에 나와야 하는 두 번째 던전. 에스컬레이터로 이어진 4개 층을 뒤지고, 비상 배전반 세 개를 올리면 화물 승강기가 움직인다
+- 거리: 시민이 보도와 횡단보도를 걷고, 차가 신호를 지키며 다닌다. 침식체나 싸움을 보면 달아난다
 - 전리품: 장비 칸 6개, 등급 5개, 옵션 12종, 전설 고유 효과 10종. 사람마다 자기 몫이 따로 떨어지고 월드에 저장된다
 - 장비 화면: 낀 장비와 비교, 장착(두 번 누르기), 강화, 분해, 잠금(오른쪽 단추), 일반·고급 한꺼번에 분해
 - 메신저(Tab): 다섯 사람이 연락해 오고, 답장을 골라 의뢰를 받고 보고한다. 이야기 의뢰 18개, 되풀이되는 부탁 14개. 대본은 `quest/Script.java` 에 있다
@@ -103,7 +114,8 @@ cd launcher && npm ci && npm start
 세계 유형에서 도시를 고른다. 서바이벌로 들어가면 무기를 받고, 화면 오른쪽 위 안내를 따라가면 침식 거리가 나온다. 이미 만든 월드에는 거리가 생기지 않으니 새로 만든다.
 `/rift train` 을 치면 무기와 표적 셋이 나온다.
 `/rift ride bike` (`sedan` `suv`) 는 탈것을, `/rift money 1000000` 은 돈을 준다.
-`/rift spawn hound 3` 처럼 치면 몬스터가 나온다 (`hound` `sentinel` `bulwark` `crawler` `dynamo` `dozer` `colossus` `lasttrain` `wreck`). 크리에이티브에서는 공격하지 않는다.
+`/rift spawn hound 3` 처럼 치면 몬스터가 나온다 (`hound` `sentinel` `bulwark` `crawler` `dynamo` `dozer` `jelly` `colossus` `lasttrain` `wreck` `titan`). 크리에이티브에서는 공격하지 않는다.
+`/rift alarm` 은 가까운 사거리에 침식 경보를 울리고 (`/rift alarm 100` 은 5초 뒤), `/rift alarm stop` 은 끝낸다.
 전용 서버는 `server.properties` 에 `level-type=rift\:city` 를 넣는다.
 
 ## 확인
@@ -113,7 +125,7 @@ cd launcher && npm ci && npm start
 ```
 
 ```bash
-./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss,below,below_crawler,below_dynamo,below_dozer,below_lasttrain,raid_out,raid_boss,raid_fail,nest,loot,arms,quest,ride,wire,shop,metro,subway,menu,crew,craft,fish,parcel,dock,title,grow,map,home,outfit
+./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss,below,below_crawler,below_dynamo,below_dozer,below_lasttrain,raid_out,raid_boss,raid_fail,nest,loot,arms,quest,ride,wire,shop,metro,subway,menu,crew,craft,fish,parcel,dock,title,grow,map,home,outfit,street,guns,mall_look,mall_run,alarm
 ```
 
 두 번째는 실제 클라이언트를 띄워 키 입력으로 싸우며 상태를 검사하고 `build/run/clientGameTest/screenshots` 에 화면을 남긴다.

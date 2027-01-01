@@ -98,7 +98,7 @@ public final class Armory {
 	public static void loot(RiftMob m) {
 		ServerLevel level = (ServerLevel) m.level();
 		String name = BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).getPath();
-		for (ServerPlayer p : level.getPlayers(p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && p.distanceTo(m) < SHARE && Raid.carrying(p) == Raid.below(m))) {
+		for (ServerPlayer p : level.getPlayers(p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && p.distanceTo(m) < (m instanceof kr.rift.mob.Titan ? SHARE * 2.4 : SHARE) && Raid.carrying(p) == Raid.below(m))) {
 			Loadout l = of(p);
 			l.shards += Math.round(Loot.shards(name, m.stage) * l.stats(Training.of(p)).perk(Perk.SORTING));
 			List<Gear> got = Loot.drop(l, name, m.stage, new java.util.Random(p.getRandom().nextLong()));
