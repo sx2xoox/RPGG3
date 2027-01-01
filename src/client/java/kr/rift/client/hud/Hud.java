@@ -387,6 +387,14 @@ public final class Hud {
 			hint(d, key(mc.options.keyUse), kr.rift.client.fx.Rods.mine() != null ? "낚시 접기" : "낚시하기");
 		} else if (mc.level.getBlockState(h.getBlockPos()).is(kr.rift.block.RiftBlocks.get("dock_horn"))) {
 			hint(d, key(mc.options.keyUse), "경적을 울려 좌초선 깨우기");
+		} else {
+			var s = mc.level.getBlockState(h.getBlockPos());
+			boolean mine = ClientState.den.flat >= 0 && kr.rift.world.Flats.at(mc.player.position()) == ClientState.den.flat;
+			String t = kr.rift.home.Home.is(s, "home_phone") ? "인터폰 누르기" : kr.rift.home.Home.is(s, "home_door", "home_door_top") ? "밖으로 나가기" : !mine ? null
+				: kr.rift.home.Home.is(s, "home_rack", "home_rack_side") ? "장비 보관하고 진열하기" : kr.rift.home.Home.is(s, "home_bed", "home_bed_side") ? ClientState.den.wake ? "쉬기 · 일어날 곳을 도심으로" : "쉬기 · 일어날 곳을 집으로" : null;
+			if (t != null) {
+				hint(d, key(mc.options.keyUse), t);
+			}
 		}
 	}
 

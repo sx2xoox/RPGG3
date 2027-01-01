@@ -92,6 +92,13 @@ final class Draw {
 		return new double[] {sx(x), sy(y)};
 	}
 
+	/** 사람을 선 자세로 그린다. size 는 1블록의 크기, turn 은 몸을 돌린 각도. */
+	void person(net.minecraft.client.renderer.entity.state.LivingEntityRenderState s, float x0, float y0, float x1, float y1, float size, float turn) {
+		s.bodyRot = 180 + turn;
+		var spin = new org.joml.Quaternionf().rotateZ((float) Math.PI).rotateX(0.07F);
+		g.entity(s, size * k * px, new org.joml.Vector3f(0, s.boundingBoxHeight / 2, 0), spin, null, Math.round(sx(x0) * px), Math.round(sy(y0) * px), Math.round(sx(x1) * px), Math.round(sy(y1) * px));
+	}
+
 	/** 창 전체를 한 색으로 덮는다. */
 	void dim(int color) {
 		enter(0, 0);

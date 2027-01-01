@@ -96,7 +96,7 @@ class Mesh:
             out.append(dict(n=n, p=self.order.index(par) if par else -1, o=[round(float(t), 3) for t in piv], q=q))
         save_json(f'{ASSETS}/mob/{self.name}.json', dict(bones=out))
 
-    def preview(self, path, yaw=35, pitch=8, size=(560, 560), scale=None, pose=None):
+    def preview(self, path, yaw=35, pitch=8, size=(560, 560), scale=None, pose=None, clear=False):
         """확인용 그림. 게임과 같은 방식으로 본을 풀어 z 버퍼로 찍는다. pose: 본 -> (회전, 이동)."""
         S, Hh = size; pose = pose or {}; M = {}
         for n in self.order:
@@ -118,4 +118,5 @@ class Mesh:
                 ok = (a >= -1e-3) & (b >= -1e-3) & (c >= -1e-3) & (Z > zb[y0:y1, x0:x1]) & (T[tv, tu, 3] > 20)
                 g = G[tv, tu]; ga = g[..., 3:] / 255; col = np.minimum(255, T[tv, tu, :3] * sh * (1 - ga * .0) + g[..., :3] * ga)
                 img[y0:y1, x0:x1][ok] = col[ok]; zb[y0:y1, x0:x1][ok] = Z[ok]
+        if clear: Image.fromarray(np.dstack((img, (zb > -1e8) * 255)).astype('uint8')).save(path); return
         Image.fromarray(img.astype('uint8')).save(path)

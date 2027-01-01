@@ -9,6 +9,7 @@ import kr.rift.client.ClientState;
 import kr.rift.client.Keys;
 import kr.rift.client.Prefs;
 import kr.rift.client.fx.Sounds;
+import kr.rift.home.Home;
 import kr.rift.net.Packets;
 import kr.rift.quest.Contact;
 import kr.rift.quest.Contracts;
@@ -17,6 +18,7 @@ import kr.rift.quest.Job;
 import kr.rift.ride.Travel;
 import kr.rift.world.CityPlan;
 import kr.rift.world.Dock;
+import kr.rift.world.Flats;
 import kr.rift.world.Metro;
 import kr.rift.world.Nest;
 import kr.rift.world.Ruin;
@@ -37,6 +39,8 @@ public final class MapScreen extends RiftScreen {
 	private static final int CYAN = 0xFF5FD4EC, AMBER = 0xFFF0A03C, RED = 0xFFE5564C, CHIP = 0xD0161F27;
 	/** 구운 그림 한 장이 덮는 범위의 절반. */
 	private static final int HALF = 2560;
+	/** 내 집 표시의 역 번호 자리. */
+	private static final int HOME = -2;
 	private static final String[] RISK = {"", "안전", "낮음", "보통", "높음", "매우 높음"};
 
 	private enum Layer {
@@ -176,6 +180,10 @@ public final class MapScreen extends RiftScreen {
 		out.add(new Mark(Layer.BOSS, Nest.CENTER.x, Nest.CENTER.z, "침식 거리", null, -1, 3, "균열에서 침식체가 네 차례 몰려나옵니다. 마지막에 교차로의 거인이 일어섭니다. 쓰러뜨리면 침식 단계가 오릅니다."));
 		out.add(new Mark(Layer.BOSS, Ruin.MOUTH.x, Ruin.MOUTH.z, "폐역", null, -1, 4, "12분 안에 챙길 것을 챙겨 나와야 합니다. 쓰러지면 가방의 대부분을 두고 나옵니다. 깊은 곳에서 막차가 달립니다."));
 		out.add(new Mark(Layer.BOSS, Dock.CENTER.x, Dock.CENTER.z, "좌초선", null, -1, 5, "항만 부두에 얹힌 화물선입니다. 경적을 울리면 깨어납니다. 여럿이 가는 것이 좋습니다."));
+		if (ClientState.den.flat >= 0) {
+			Flats.Flat f = Flats.all().get(ClientState.den.flat);
+			out.add(new Mark(Layer.GO, f.doorX(), f.doorZ(), "내 집", null, HOME, 1, f.name() + "입니다. " + (ClientState.den.seen ? "지도에서 바로 갈 수 있습니다. 요금은 없습니다." : "공동 현관의 인터폰을 누르고 들어갑니다. 한 번 들어가 보면 지도에서 바로 갈 수 있습니다.")));
+		}
 		for (Map.Entry<Contact, Job> e : ClientState.mail.jobs.entrySet()) {
 			Goal g = e.getValue().goal();
 			if (g != null && g.at() != null) {
@@ -400,7 +408,10 @@ public final class MapScreen extends RiftScreen {
 		if (on) {
 			d.icon(Hud.icon("dot"), x - 24, y - 24, 48, m.kind == Layer.JOB ? 0x705FD4EC : 0x70F0A03C);
 		}
-		if (m.kind == Layer.JOB) {
+		if (m.station == HOME) {
+			d.icon(Hud.icon("dot"), x - 15, y - 15, 30, 0xC010181F);
+			d.icon(Hud.icon("home"), x - 10, y - 10, 20, hot ? 0xFFFFFFFF : 0xFFE4E9EC);
+		} else if (m.kind == Layer.JOB) {
 			boolean tracked = ClientState.mail.tracked == m.who;
 			d.icon(Hud.icon("diamond"), x - 12, y - 12, 24, 0xFF10181F);
 			d.icon(Hud.icon("diamond"), x - 10, y - 10, 20, tracked ? AMBER : CYAN);
@@ -411,10 +422,10 @@ public final class MapScreen extends RiftScreen {
 			d.icon(Hud.icon("dot"), x - 17, y - 17, 34, c & 0x50FFFFFF);
 			d.icon(Hud.icon("skull"), x - 11, y - 11, 22, c);
 		}
-		if (hot || named(m.kind) && scale < 5.2F) {
+		if (hot || m.station == HOME || named(m.kind) && scale < 5.2F) {
 			float w = d.width(m.name, 12, false), lx = x + 16;
 			d.panel(lx, y - 9, w + 12, 18, 2, CHIP, CHIP, 0);
-			d.text(m.name, lx + 6, y + 4.5F, 12, false, m.kind == Layer.JOB ? TEXT : m.risk > 3 ? 0xFFF3978E : 0xFFF6C07A);
+			d.text(m.name, lx + 6, y + 4.5F, 12, false, m.kind == Layer.JOB || m.station == HOME ? TEXT : m.risk > 3 ? 0xFFF3978E : 0xFFF6C07A);
 		}
 	}
 
@@ -591,10 +602,11 @@ public final class MapScreen extends RiftScreen {
 			}
 			y += 18;
 		}
-		boolean can = stop != null && Math.hypot(stop.x - p.getX(), stop.z - p.getZ()) > 60 && ClientState.purse.money >= Travel.FARE;
-		String go = stop == null ? "빠른 이동" : m != null && m.station >= 0 ? "빠른 이동" : stop.name + " 가기";
+		boolean house = m != null && m.station == HOME;
+		boolean can = house ? ClientState.den.seen && Flats.at(p.position()) != ClientState.den.flat : stop != null && Math.hypot(stop.x - p.getX(), stop.z - p.getZ()) > 60 && ClientState.purse.money >= Travel.FARE;
+		String go = house ? "집으로 가기" : stop == null ? "빠른 이동" : m != null && m.station >= 0 ? "빠른 이동" : stop.name + " 가기";
 		button(IN, 680, 108, 29, "go", go, can ? 1 : 0, can, () -> {
-			ClientPlayNetworking.send(new Packets.Go(stop.station));
+			ClientPlayNetworking.send(house ? new Packets.HomeAct(Home.GO, 0) : new Packets.Go(stop.station));
 			onClose();
 		});
 		boolean here = ClientState.pin != null && ClientState.pin.far(x, z) < 1;
@@ -614,7 +626,7 @@ public final class MapScreen extends RiftScreen {
 		if (picked != null && picked.station >= 0) {
 			return picked.kind == Layer.GO ? picked : null;
 		}
-		return marks.stream().filter(o -> o.kind == Layer.GO).min(java.util.Comparator.comparingDouble(o -> Math.hypot(o.x - x, o.z - z))).orElse(null);
+		return marks.stream().filter(o -> o.kind == Layer.GO && o.station >= 0).min(java.util.Comparator.comparingDouble(o -> Math.hypot(o.x - x, o.z - z))).orElse(null);
 	}
 
 	// ── 다루기 ────────────────────────────────────────────────

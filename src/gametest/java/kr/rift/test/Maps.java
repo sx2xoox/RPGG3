@@ -54,7 +54,6 @@ final class Maps {
 		Shots.snapNow(ctx, "map_open");
 		Loots.click(ctx, "far");
 		Loots.click(ctx, "far");
-		Loots.click(ctx, "far");
 		in.setCursorPos(2, 2);
 		Shots.snapNow(ctx, "map_all");
 		Loots.click(ctx, "near");

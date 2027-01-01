@@ -3,6 +3,8 @@ package kr.rift.world;
 import static kr.rift.world.CityPlan.GROUND;
 import static kr.rift.world.CityPlan.hash;
 
+import java.util.ArrayList;
+import java.util.List;
 import kr.rift.world.Canvas.Frame;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
@@ -11,7 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 final class Apartments {
 	private static final int Y = GROUND + 1, DEP = 12, PITCH = 41;
 	/** 세대-계단실-세대 한 묶음의 폭. */
-	private static final int UNIT = 21;
+	static final int UNIT = 21;
 
 	private Apartments() {
 	}
@@ -86,13 +88,13 @@ final class Apartments {
 		return r == row && (right ? x > g + 8 && x < g + 40 : x < g - 9 && x > g - 41);
 	}
 
-	static void build(Canvas c, Zones.Lot l) {
-		if (!c.touches(l.x0() - 6, l.z0() - 6, l.x1() + 6, l.z1() + 6)) {
-			return;
-		}
-		int s = l.seed(), g = gate(l), number = 100 * (1 + s % 3) + 1;
-		Paint p = PAINTS[s / 5 % PAINTS.length];
-		int base = 10 + s / 11 % 5;
+	/** 동 하나. (x, z) 는 남쪽 벽의 서쪽 끝, row 와 half 는 단지 안의 자리. */
+	record Tower(int x, int z, int units, int floors, int number, int seed, int row, int half) {
+	}
+
+	static List<Tower> towers(Zones.Lot l) {
+		List<Tower> out = new ArrayList<>();
+		int s = l.seed(), g = gate(l), number = 100 * (1 + s % 3) + 1, base = 10 + s / 11 % 5;
 		for (int r = 0; r < rows(l); r++) {
 			int z = front(l, r);
 			for (int half = 0; half < 2; half++) {
@@ -111,9 +113,34 @@ final class Apartments {
 					}
 					int w = units * UNIT + 1, x = a + k * (each + gap) + (each - w) * (hash(h, k, 123) % 3) / 2;
 					int floors = base + hash(h, k, 124) % 3 - (r == rows(l) - 1 ? 1 : 0);
-					tower(c.new Frame(x, z, Direction.SOUTH), units, floors, p, number++, hash(h, k, 125));
+					out.add(new Tower(x, z, units, floors, number++, hash(h, k, 125), r, half));
 				}
-				yard(c, l, r, a, b, z, h);
+			}
+		}
+		return out;
+	}
+
+	static void build(Canvas c, Zones.Lot l) {
+		if (!c.touches(l.x0() - 6, l.z0() - 6, l.x1() + 6, l.z1() + 6)) {
+			return;
+		}
+		int s = l.seed(), g = gate(l);
+		Paint p = PAINTS[s / 5 % PAINTS.length];
+		List<Tower> towers = towers(l);
+		boolean lived = Flats.lots().contains(l);
+		for (int r = 0; r < rows(l); r++) {
+			int z = front(l, r);
+			for (int half = 0; half < 2; half++) {
+				for (Tower t : towers) {
+					if (t.row == r && t.half == half) {
+						Frame f = c.new Frame(t.x, t.z, Direction.SOUTH);
+						tower(f, t.units, t.floors, p, t.number, t.seed);
+						if (lived && f.touches(-3, -3, t.units * UNIT + 4, DEP + 4)) {
+							Flats.build(c, f, t);
+						}
+					}
+				}
+				yard(c, l, r, half == 0 ? l.x0() + 6 : g + 9, half == 0 ? g - 10 : l.x1() - 6, z, hash(s, r * 2 + half, 121));
 			}
 		}
 		edge(c, l, g, s);
@@ -188,7 +215,11 @@ final class Apartments {
 				r.set(u, Y + y, 0, Canvas.pane("shop_glass", r.front, true, true, false, y == 2, y == 0));
 				r.set(u + 1, Y + y, 0, Canvas.pane("shop_glass", r.front, true, false, true, y == 2, y == 0));
 			}
-			r.fill(u, Y, 3, u + 1, Y + 2, 3, "plaster_white");
+			// 공동 현관 안쪽: 타일 바닥과 벽
+			r.fill(u - 1, GROUND, 1, u + 2, GROUND, 3, "home_tile");
+			r.fill(u - 1, Y, 1, u - 1, Y + 2, 3, "home_wall");
+			r.fill(u + 2, Y, 1, u + 2, Y + 2, 3, "home_wall");
+			r.fill(u, Y, 3, u + 1, Y + 2, 3, "home_wall");
 			r.set(u, Y + 3, 1, "light_panel");
 			r.fill(u - 1, Y + 3, -2, u + 2, Y + 3, -1, "concrete");
 			r.prop(u - 2, Y, -1, "planter", r.front);

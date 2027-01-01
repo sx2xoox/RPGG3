@@ -46,6 +46,7 @@ public final class ClientState {
 	public static java.util.List<kr.rift.social.Bazaar.Stall> stalls = java.util.List.of();
 
 	/** 가 본 지하철역. */
+	public static kr.rift.home.Den den = new kr.rift.home.Den();
 	public static java.util.Set<Integer> stations = java.util.Set.of();
 	/** 지도에서 정한 목적지. 없으면 null. */
 	public static kr.rift.quest.Goal.Spot pin;

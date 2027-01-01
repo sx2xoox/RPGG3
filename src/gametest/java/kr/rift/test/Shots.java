@@ -39,6 +39,8 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("fish", -109, 62, 744, 0, 0, 13300),
 		new Shot("dock", kr.rift.world.Dock.HORN.getX() - 3.5, 65, kr.rift.world.Dock.HORN.getZ() + 0.5, 270, 4, 12700),
 		new Shot("grow", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("home", 18, 65, 0.5, 90, 0, 13600),
+		new Shot("outfit", 18, 65, 0.5, 90, 0, 6000),
 		new Shot("map", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("parcel", 20.5, 65, 4.5, 270, 0, 13300),
 		new Shot("craft", -541.5, 64.6, 3.5, 0, -2, 12900),
@@ -234,6 +236,14 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("grow")) {
 					Grows.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("home")) {
+					Homes.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("outfit")) {
+					Outfits.run(ctx, game);
 					continue;
 				}
 				if (s.name.equals("map")) {

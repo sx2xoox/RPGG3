@@ -77,6 +77,8 @@ public final class Effects {
 			ClientState.kit(p.loadout(), first[0]);
 			first[0] = false;
 		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Lodge.TYPE, (p, ctx) -> ClientState.den = p.den());
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Doors.TYPE, (p, ctx) -> ctx.client().gui.setScreen(new kr.rift.client.hud.DoorScreen(p.list())));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Known.TYPE, (p, ctx) -> ClientState.stations = java.util.Set.copyOf(p.stations()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Grown.TYPE, (p, ctx) -> ClientState.grown(p.growth()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Got.TYPE, (p, ctx) -> {

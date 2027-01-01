@@ -73,7 +73,7 @@ public final class GearScreen extends RiftScreen {
 		return Rift.id("textures/gui/gear/" + n + ".png");
 	}
 
-	private static Identifier art(Slot s, boolean small) {
+	static Identifier art(Slot s, boolean small) {
 		return tex(s.name().toLowerCase(Locale.ROOT) + (small ? "_s" : ""));
 	}
 
@@ -111,6 +111,7 @@ public final class GearScreen extends RiftScreen {
 	private void worn(Loadout l, Gear pick) {
 		frame(X1, 323, "장착", l.worn.size() + " / 6");
 		d.text("지금 끼고 있는 장비", X1 + 17, 157, 13, false, DIM);
+		button(239, 132, 68, 28, "outfit", "복장", 0, true, () -> minecraft.gui.setScreen(new OutfitScreen()));
 		float x = 58, y = 185, w = 249, h = 80;
 		for (Slot s : Slot.values()) {
 			Gear g = l.worn.get(s);

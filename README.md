@@ -3,6 +3,8 @@
 현대 한국 도시에 이세계의 마력이 겹친 오픈월드 RPG. 마인크래프트 26.4 · Fabric · Java 25.
 서버와 클라이언트가 같은 모드를 쓴다. 상자 GUI 는 쓰지 않는다.
 
+![타이틀](docs/shots/title.png)
+
 ![침식 거리](docs/shots/rift.png)
 
 ![전투](docs/shots/fight_rifle.png)
@@ -27,6 +29,14 @@
 
 ![메신저](docs/shots/messenger.png)
 
+![성장](docs/shots/grow.png)
+
+![전체 지도](docs/shots/map.png)
+
+![내 집](docs/shots/home.png)
+
+![복장](docs/shots/outfit.png)
+
 ![마력 바이크](docs/shots/ride.png)
 
 ![상점](docs/shots/shop.png)
@@ -36,7 +46,7 @@
 ## 지금 되는 것
 
 - 도시 생성기 `rift:city`: 5,000×5,000 안에 도심, 아파트 단지, 시장 골목, 한강과 다리, 공단, 항만, 외곽 산지
-- 커스텀 블록 560여 종, 전봇대 사이 전선
+- 커스텀 블록 600여 종, 전봇대 사이 전선
 - 무기 4종(마탄 소총, 마력 블레이드, 전술 드론, 중력 건틀릿), 스킬 6종, 마나 · 과부하 (판정은 전부 서버)
 - 몬스터 9종: 결정 사냥개, 떠도는 가로등, 방벽 거인, 선로지네, 떠돌이 변전기, 장갑 굴착기, 보스 교차로의 거인과 막차, 좌초선(각각 2페이즈). 모델 · 움직임 · AI 모두 전용
 - 침식 거리(시작 지점에서 동남동 약 115m): 갈라진 건물과 도로, 결정. 들어가면 침식체 무리 셋과 보스가 차례로 나오고, 사람 수에 따라 늘어난다. 끝나면 3분 쉰다. 깰 때마다 다음 침식 단계가 열려 적과 장비가 10%씩 강해진다
@@ -56,12 +66,17 @@
 - 낚시: 한강 둔치의 도구함에서 시작한다. 찌가 들어갈 때 채고, 줄이 끊어지지 않게 감는다. 열두 가지가 낚이고 낮과 밤이 다르다
 - 제작 공방: 시장 골목의 모루에서 재료로 장비와 소모품을 만든다
 - 파티와 거래(P): 파티를 맺으면 머리 위와 레이더에 서로 보인다. 둘 다 확인해야 물건이 오가는 거래와, 접속하지 않아도 팔리는 장터가 있다
+- 성장(K): 싸우고 일하면 레벨이 오르고, 얻은 점수로 전투 · 이동 · 지원 세 갈래의 스킬을 익힌다. 갈래마다 돈을 내고 되돌릴 수 있다
+- 전체 지도(M): 도시 전체를 끌고 확대해 본다. 걸어서 한 번 가까이 간 역으로는 요금을 내고 바로 이동하고, 원하는 곳을 목적지로 정한다
+- 내 집: 처음 들어오면 아파트 한 채를 받는다. 공동 현관의 인터폰이나 지도에서 들어간다. 보관함(30칸, 180칸까지 늘림), 장비를 실제로 거는 진열대, 쉬면 체력이 차고 일어날 곳이 바뀌는 침대가 있다. 들어올 사람을 아무도 · 파티 · 모두로 정한다
+- 복장 4벌(장비 화면의 복장 단추): 바람막이, 항공 점퍼, 후드 배낭, 블루종. 바닐라 스킨 대신 전용 모델로 그리고, 능력치에는 영향이 없다. 고르지 않으면 사람마다 정해진 한 벌을 입는다
+- 전용 타이틀과 접속 화면
 - 일시정지와 설정(Esc): 전용 화면. 키, 소리, 그래픽, 화면 표시를 바꾼다
 - 새 메시지 알림, 의뢰 목표와 방향 표시, 실제 건물 윤곽이 나오는 약도
 - 결계 E 를 켜면 왼손에 방패가 펴진다. 켠 직후(0.4초)에 맞으면 피해 없이 받아치고 마나 절반을 돌려받는다
 - 전투 소리: 마인크래프트 원본 소리를 겹쳐 쓴다. `tools/assets/sounds.py` 에서 바꾼다
 - 쓰러졌을 때와 폐역에서 나왔을 때도 원래 화면 대신 직접 그린 화면이 나온다
-- 전용 HUD 와 전용 키: 질주 Q · 결계 E · 장전 R · 전격탄 F · 과부하 방출 X · 근접 V · 주운 장비 바로 장착 G · 장비 화면 I · 메신저 Tab · 와이어 C · 탈것 H · 상점 B · 응급 키트 5 · 예비 탄창 6 · 마력 전지 7
+- 전용 HUD 와 전용 키: 질주 Q · 결계 E · 장전 R · 전격탄 F · 과부하 방출 X · 근접 V · 주운 장비 바로 장착 G · 장비 화면 I · 메신저 Tab · 와이어 C · 탈것 H · 상점 B · 성장 K · 전체 지도 M · 응급 키트 5 · 예비 탄창 6 · 마력 전지 7
 
 ## 런처
 
@@ -98,7 +113,7 @@ cd launcher && npm ci && npm start
 ```
 
 ```bash
-./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss,below,below_crawler,below_dynamo,below_dozer,below_lasttrain,raid_out,raid_boss,raid_fail,nest,loot,arms,quest,ride,wire,shop,metro,subway,menu,crew,craft,fish,parcel,dock
+./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss,below,below_crawler,below_dynamo,below_dozer,below_lasttrain,raid_out,raid_boss,raid_fail,nest,loot,arms,quest,ride,wire,shop,metro,subway,menu,crew,craft,fish,parcel,dock,title,grow,map,home,outfit
 ```
 
 두 번째는 실제 클라이언트를 띄워 키 입력으로 싸우며 상태를 검사하고 `build/run/clientGameTest/screenshots` 에 화면을 남긴다.

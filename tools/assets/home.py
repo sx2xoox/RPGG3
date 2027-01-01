@@ -98,6 +98,7 @@ def textures():
     for y in (13, 16, 19):
         for x in (3, 7, 11): t.r(x, y, 2, 2, '#8b949c')
     t.save('block/hm_phone')
+    t = Tex(24, 16, '#1d6472'); t.r(0, 0, 24, 1, '#2f8fa2'); t.r(3, 4, 8, 8, '#a8f2f4'); t.r(5, 8, 4, 4, '#1d6472'); t.r(5, 2, 4, 2, '#a8f2f4'); t.r(14, 5, 7, 1, '#a8f2f4'); t.r(14, 8, 5, 1, '#63d8ea'); t.r(14, 11, 7, 1, '#63d8ea'); t.save('block/hm_dial')
 
 
 def rack():
@@ -186,13 +187,12 @@ def make():
     for x in (2, 12.9): m.box(x, 11.3, 4.5, x + 1.1, 12.1, 10.5, 'm_black', fit=True); m.box(x + .2, 8, 7, x + .9, 11.3, 8, 'm_black', fit=True)
     prop('home_chair', '의자', m, [(3, 0, 3, 13, 10, 13)])
     # 낮은 탁자: 두 칸 너비
-    m = Model('hm_wood'); m.box(-3, 5.6, 1, 19, 7, 15, 'hm_wood', fit=True); m.box(-1.5, 2, 2.4, 17.5, 2.8, 13.6, 'hm_wood_d', fit=True)
+    m = Model('hm_wood')
+    for x in (-12, 8): m.box(x, 0, -13, x + 20, .5, 29, 'hm_mat', fit=True)
+    m.box(-3, 5.6, 1, 19, 7, 15, 'hm_wood', fit=True); m.box(-1.5, 2, 2.4, 17.5, 2.8, 13.6, 'hm_wood_d', fit=True)
     for x in (-2.4, 16.4):
         for z in (1.6, 12.4): m.box(x, 0, z, x + 2, 5.6, z + 2, 'hm_wood', fit=True)
     m.box(3, 7, 9, 5, 9.2, 11, 'hm_pot_w', over={'up': 'm_soil'}, fit=True); m.box(5, 7.5, 9.7, 5.7, 8.6, 10.3, 'hm_pot_w', fit=True); m.box(8.6, 7, 4, 15, 7.7, 9, 'hm_paper', over={'up': 'ws_note'}, fit=True, R=ry(-12)); m.box(-1, 7, 5, 2, 7.6, 6.4, 'm_black', fit=True, R=ry(18)); prop('home_table', '낮은 탁자', m, [(0, 0, 1, 16, 7, 15)])
-    m = Model('hm_mat')
-    for x in (-12, 8): m.box(x, 0, -14, x + 20, .5, 30, 'hm_mat', fit=True)
-    prop('home_mat', '자리', m, [(0, 0, 0, 16, .5, 16)], solid=False)
     m = Model('hm_rug'); m.box(-6, 0, 3, 22, .5, 15, 'hm_rug', fit=True); prop('home_rug', '발깔개', m, [(0, 0, 3, 16, .5, 15)], solid=False)
     # 침대: 가운데 칸에서 x -16~16, z -16~32. 머리맡이 남쪽
     m = Model('hm_wood'); m.box(-15, 1.5, -14, 15, 6, 24, 'hm_wood_d', fit=True)
@@ -220,8 +220,15 @@ def make():
     # 현관문 안쪽과, 길에서 부르는 인터폰
     m = Model('hm_door'); m.box(0, 0, 13, 16, 31, 15.4, 'hm_door', fit=True); m.box(12.6, 13.4, 11.6, 14.4, 17.6, 13, 'm_black', fit=True); m.box(12.9, 15.6, 11.4, 14.1, 16.6, 11.7, 'hm_mon_on', emit=10, fit=True); m.box(9.4, 14.2, 11.8, 13, 15, 12.4, 'm_steel', fit=True)
     for x in (-1, 16): m.box(x, 0, 12.6, x + 1, 32, 16, 'hm_steel', fit=True)
-    m.box(0, 31, 12.6, 16, 32, 16, 'hm_steel', fit=True); prop('home_door', '현관문', m, [(0, 0, 12.6, 16, 16, 16)])
-    m = Model('hm_steel'); m.box(4, 2, 14, 12, 14, 16, 'hm_phone', fit=True); m.box(3.4, 1.4, 14.8, 12.6, 14.6, 16, 'hm_steel', fit=True); m.box(5, 8.5, 13.9, 11, 12.5, 14, 'hm_mon_on', emit=12, fit=True); prop('home_phone', '인터폰', m, [(3, 1, 13, 13, 15, 16)], light=7, solid=False)
+    m.box(0, 31, 12.6, 16, 32, 16, 'hm_steel', fit=True); prop('home_door', '현관문', m, [(0, 0, 12.6, 16, 16, 16)]); prop('home_door_top', '현관문', empty, [(0, 0, 12.6, 16, 16, 16)])
+    m = Model('hm_steel'); m.box(4, 2, 14, 12, 14, 16, 'hm_steel', over={'north': 'hm_phone'}, fit=True); m.box(5, 8.5, 13.96, 11, 12.5, 14, 'hm_dial', emit=12, fit=True); m.box(3.4, 1.4, 14.8, 12.6, 14.6, 16, 'hm_steel', fit=True); prop('home_phone', '인터폰', m, [(3, 1, 13, 13, 15, 16)], light=7, solid=False)
+    # 벽 안쪽에 덧대는 얇은 벽지
+    for n, x in (('home_panel', 'hm_wall'), ('home_panel_top', 'hm_wall_top'), ('home_panel_low', 'hm_wall_low')): m = Model(x); m.box(0, 0, 15.6, 16, 16, 16, x, fit=True); prop(n, '벽지', m, [(0, 0, 15.6, 16, 16, 16)], solid=False)
+    # 밖이 보이는 거실 창
+    base = {}
+    for k in ('off', 'lit'): m = Model('glass_clear'); m.box(0, 0, 7.8, 16, 16, 8.2, 'glass_clear', fit=True, faces=('north', 'south')); base[k] = m
+    edges = {k: Model('m_dark').box(*b, 'm_dark') for k, b in (('left', (14.4, 0, 5.6, 16, 16, 10.4)), ('right', (0, 0, 5.6, 1.6, 16, 10.4)), ('top', (0, 14, 5.4, 16, 16, 10.6)), ('bottom', (0, 0, 5.2, 16, 2, 10.8)))}
+    framed('home_glass', '거실 창', base, edges, True)
     # 진열대에 거는 조끼와 코어
     for n, f in (('vest_show', gear.vest), ('core_show', gear.core)): o = f(); o.display = weapons.view((0, 0, 0)); o.save(n, 'item'); item_def(n, f'rift:item/{n}')
 

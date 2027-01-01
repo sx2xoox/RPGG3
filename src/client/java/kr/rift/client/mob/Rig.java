@@ -107,6 +107,12 @@ public final class Rig {
 		stack.popPose();
 	}
 
+	/** 본 하나만, 지금 좌표를 그 본의 축으로 보고 그린다. */
+	public void bone(String name, PoseStack stack, int light, int overlay, Sink sink) {
+		float[] q = bones[index.get(name)].quads;
+		sink.draw(stack, (p, out) -> emit(q, p, out, light, overlay, -1, false), (p, out) -> emit(q, p, out, 0xF000F0, overlay, -1, true));
+	}
+
 	private void children(int parent, PoseStack stack, Pose pose, int light, int overlay, int glowColor, Sink sink) {
 		float px = parent < 0 ? 0 : bones[parent].x, py = parent < 0 ? 0 : bones[parent].y, pz = parent < 0 ? 0 : bones[parent].z;
 		for (int i = 0; i < bones.length; i++) {

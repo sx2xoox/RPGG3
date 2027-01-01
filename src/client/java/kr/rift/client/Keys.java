@@ -1,5 +1,8 @@
 package kr.rift.client;
 
+import net.minecraft.world.level.block.state.BlockState;
+import kr.rift.world.Flats;
+import kr.rift.home.Home;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import kr.rift.Rift;
@@ -100,6 +103,9 @@ public final class Keys {
 				}
 				return InteractionResult.SUCCESS;
 			}
+			if (level.isClientSide() && home(level.getBlockState(hit.getBlockPos()), player.position(), hand == InteractionHand.MAIN_HAND)) {
+				return InteractionResult.SUCCESS;
+			}
 			if (!level.isClientSide() || !Workshop.opens(level.getBlockState(hit.getBlockPos()))) {
 				return InteractionResult.PASS;
 			}
@@ -109,6 +115,23 @@ public final class Keys {
 			}
 			return InteractionResult.SUCCESS;
 		});
+	}
+
+	/** 집의 진열대, 침대, 현관문과 길가의 인터폰. 집에 있는 물건이면 true. */
+	private static boolean home(BlockState s, net.minecraft.world.phys.Vec3 at, boolean go) {
+		boolean rack = Home.is(s, "home_rack", "home_rack_side"), bed = Home.is(s, "home_bed", "home_bed_side"), door = Home.is(s, "home_door", "home_door_top"), phone = Home.is(s, "home_phone");
+		boolean mine = ClientState.den.flat >= 0 && Flats.at(at) == ClientState.den.flat;
+		if (!phone && !door && !(mine && (rack || bed))) {
+			return false;
+		}
+		if (go && rack) {
+			Minecraft.getInstance().gui.setScreen(new kr.rift.client.hud.HomeScreen());
+			Sounds.own("tick");
+		} else if (go) {
+			ClientPlayNetworking.send(new Packets.HomeAct(phone ? Home.ASK : door ? Home.LEAVE : Home.WAKE, 0));
+			Sounds.own(phone ? "tick" : "equip");
+		}
+		return true;
 	}
 
 	public static boolean armed(LocalPlayer p) {

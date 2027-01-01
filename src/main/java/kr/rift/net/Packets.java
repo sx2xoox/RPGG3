@@ -111,6 +111,55 @@ public final class Packets {
 		}
 	}
 
+	/** 집에서 하는 일. op 는 Home 의 상수. */
+	public record HomeAct(int op, int id) implements CustomPacketPayload {
+		public static final Type<HomeAct> TYPE = new Type<>(Rift.id("home_act"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, HomeAct> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.op).writeVarInt(p.id), b -> new HomeAct(b.readVarInt(), b.readVarInt()));
+
+		@Override
+		public Type<HomeAct> type() {
+			return TYPE;
+		}
+	}
+
+	/** 옷 갈아입기. */
+	public record Wear(int outfit) implements CustomPacketPayload {
+		public static final Type<Wear> TYPE = new Type<>(Rift.id("wear"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Wear> CODEC = ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().map(Wear::new, Wear::outfit);
+
+		@Override
+		public Type<Wear> type() {
+			return TYPE;
+		}
+	}
+
+	/** 내 집 전체. 바뀔 때만 보낸다. */
+	public record Lodge(kr.rift.home.Den den) implements CustomPacketPayload {
+		public static final Type<Lodge> TYPE = new Type<>(Rift.id("lodge"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Lodge> CODEC = ByteBufCodecs.fromCodecWithRegistries(kr.rift.home.Den.CODEC).map(Lodge::new, Lodge::den);
+
+		@Override
+		public Type<Lodge> type() {
+			return TYPE;
+		}
+	}
+
+	/** 인터폰에 뜨는 집 하나. */
+	public record Door(int flat, String owner, boolean mine) {
+		static final StreamCodec<io.netty.buffer.ByteBuf, Door> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Door::flat, ByteBufCodecs.STRING_UTF8, Door::owner, ByteBufCodecs.BOOL, Door::mine, Door::new);
+	}
+
+	/** 지금 들어갈 수 있는 집들. */
+	public record Doors(java.util.List<Door> list) implements CustomPacketPayload {
+		public static final Type<Doors> TYPE = new Type<>(Rift.id("doors"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Doors> CODEC = Door.CODEC.apply(ByteBufCodecs.list(200)).map(Doors::new, Doors::list).cast();
+
+		@Override
+		public Type<Doors> type() {
+			return TYPE;
+		}
+	}
+
 	/** 레벨과 익힌 스킬. */
 	public record Grown(Growth growth) implements CustomPacketPayload {
 		public static final Type<Grown> TYPE = new Type<>(Rift.id("grown"));
@@ -476,6 +525,10 @@ public final class Packets {
 		PayloadTypeRegistry.serverboundPlay().register(Go.TYPE, Go.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Known.TYPE, Known.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Grown.TYPE, Grown.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(HomeAct.TYPE, HomeAct.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Wear.TYPE, Wear.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Lodge.TYPE, Lodge.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Doors.TYPE, Doors.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GearAct.TYPE, GearAct.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Kit.TYPE, Kit.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Got.TYPE, Got.CODEC);
