@@ -249,7 +249,7 @@ public final class Script {
 			.report("문 앞에 뒀어요.", "방금 전화 왔어요. 귤 두 개 내놨는데 왜 안 가져갔냐고 하시네요.").report("창문에서 손 흔들어 주셨어요.", "그 할머니 원래 안 그러시는데. 좋으셨나 봐요.")
 			.pay(26, Grade.FINE).plan(p -> List.of(go(p), kill(p, "골목 비우기", 5, DOGS), scan(p, "약 두고 오기", 1, ""), talk("서민재에게 알리기")));
 
-		new Draft("mj_ruin", Contact.MINJAE, "돈암역 부품 구하기", station).stage(2)
+		new Draft("mj_ruin", Contact.MINJAE, "돈암역 부품 구하기", station).again().after("hq_ruin")
 			.say("돈암역에 한 번 더 가실 일 있으세요?", "계전기 재고가 바닥났는데 새 거는 석 달 걸린대요. 거기 있는 게 더 멀쩡해요.")
 			.accept("나가는 김에 챙겨 볼게요.", "무리하지 마시고요, 문 닫히기 전에만 나오세요!")
 			.ask("돈은 되는 거예요?", "나오시면 고물상 사장님이 바로 사 가세요. 현금으로요.")
@@ -296,7 +296,7 @@ public final class Script {
 			.thanks("송장에 적힌 건 다 맞았소. 자네 몫은 따로 떼어 놨고.")
 			.pay(110, Grade.EPIC).plan(p -> List.of(go(p), escape(p, Mall.SITE), talk("차명길 사장에게 알리기")));
 
-		new Draft("sc_mall", Contact.SCRAP, "백화점 한 바퀴", mall)
+		new Draft("sc_mall", Contact.SCRAP, "백화점 한 바퀴", mall).again().after("sc1")
 			.say("단골이 시계를 찾소. 백화점 것만 고집해.", "가는 김에 챙길 만한 거 있으면 챙겨 오시오.")
 			.accept("한 바퀴 돌고 올게요.", "시간은 십이 분이야. 시계 보러 갔다가 시간을 놓치면 안 되지.")
 			.ask("직접 가시지 그래요?", "무릎이 둘 다 파업 중이야.")
@@ -386,6 +386,7 @@ public final class Script {
 		private String accept;
 		private final List<Chapter.Talk> questions = new ArrayList<>(), reports = new ArrayList<>();
 		private int stage = 1, shards;
+		private boolean errand;
 		private Grade crate;
 
 		Draft(String id, Contact from, String title, Place fixed) {
@@ -402,6 +403,13 @@ public final class Script {
 			this.title = title;
 			this.kind = kind;
 			this.fixed = fixed;
+			errand = kind != null;
+		}
+
+		/** 늘 같은 곳이지만 되풀이해서 온다. */
+		Draft again() {
+			errand = true;
+			return this;
 		}
 
 		Draft after(String... ids) {
@@ -447,7 +455,7 @@ public final class Script {
 		}
 
 		void plan(Function<Place, List<Goal>> plan) {
-			ALL.put(id, new Chapter(id, from, after, stage, kind != null, lines, accept, accepted, List.copyOf(questions), List.copyOf(reports), thanks, title, plan, kind, fixed, shards, crate));
+			ALL.put(id, new Chapter(id, from, after, stage, errand, lines, accept, accepted, List.copyOf(questions), List.copyOf(reports), thanks, title, plan, kind, fixed, shards, crate));
 		}
 	}
 

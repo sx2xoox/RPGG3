@@ -86,6 +86,7 @@ public final class Titan extends Boss {
 		}
 		switch (action()) {
 			case RISE -> {
+				turnTo(t.position(), 1.5F);
 				if (actionTime == 1 || actionTime == 30 || actionTime == 56) {
 					fx(Packets.FX_SLAM, position(), position(), 12);
 				}

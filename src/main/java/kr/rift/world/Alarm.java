@@ -295,6 +295,7 @@ public final class Alarm {
 		float yaw = (float) Math.toDegrees(Math.atan2(near.z - at.z, near.x - at.x)) - 90;
 		m.snapTo(at.x, at.y + (name.equals("jelly") ? 5 : 0), at.z, yaw, 0);
 		m.setYBodyRot(yaw);
+		m.setYHeadRot(yaw);
 		m.stage = stage(in);
 		m.setPersistenceRequired();
 		level.addFreshEntity(m);
@@ -314,6 +315,7 @@ public final class Alarm {
 		float yaw = arm * 90;      // 사거리를 본다
 		titan.snapTo(at.x, at.y, at.z, yaw, 0);
 		titan.setYBodyRot(yaw);
+		titan.setYHeadRot(yaw);
 		var hp = titan.getAttribute(Attributes.MAX_HEALTH);
 		hp.setBaseValue(hp.getBaseValue() * (1 + 0.6 * (in.size() - 1)));
 		titan.setHealth(titan.getMaxHealth());

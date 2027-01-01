@@ -133,7 +133,10 @@ final class Deals {
 		in.pressKey(InputConstants.KEY_7);
 		Mobs.until(ctx, game, "탄약과 마나가 찬다", 5, p -> Combat.fighter(p).reserve == 58 && Combat.fighter(p).mana > 60);
 		Shots.snapNow(ctx, "shop_use");
-		Mobs.until(ctx, game, "3초에 걸쳐 45% 낫는다", 64, p -> p.getHealth() > p.getMaxHealth() * 0.74F && p.getHealth() < p.getMaxHealth() * 0.76F);
+		Mobs.until(ctx, game, "3초에 걸쳐 45% 낫는다", 64, p -> p.getHealth() > p.getMaxHealth() * 0.745F);
+		ctx.waitTicks(20);
+		// 자연 회복이 조금 더해지지만 그 이상은 아니다
+		Mobs.until(ctx, game, "그보다 많이 낫지는 않는다", 1, p -> p.getHealth() < p.getMaxHealth() * 0.88F);
 		in.pressKey(InputConstants.KEY_5);
 		ctx.waitTicks(4);
 		Shots.check(ctx, "바로 또 쓸 수는 없다", () -> ClientState.purse.count(Market.Good.KIT) == 2 && ClientState.tip.contains("초 뒤"));

@@ -215,7 +215,7 @@ public final class Contracts {
 			return story;
 		}
 		// 방금 한 부탁이 바로 또 오지 않게 한다
-		List<Chapter> errands = Script.all().stream().filter(s -> s.from() == c && s.errand() && !s.id().equals(job.chapter)).toList();
+		List<Chapter> errands = Script.all().stream().filter(s -> s.from() == c && s.errand() && !s.id().equals(job.chapter) && j.done.containsAll(s.after())).toList();
 		return errands.isEmpty() ? null : errands.get(p.getRandom().nextInt(errands.size()));
 	}
 

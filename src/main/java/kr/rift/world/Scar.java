@@ -320,6 +320,15 @@ final class Scar {
 			level.setBlock(p.at, p.was, FLAGS);
 		}
 		level.removeAttached(SAVED);
+		// 구덩이에 서 있던 사람을 길 위로 올린다
+		Set<BlockPos> filled = saved.stream().map(Patch::at).collect(java.util.stream.Collectors.toSet());
+		for (net.minecraft.server.level.ServerPlayer p : level.players()) {
+			BlockPos at = p.blockPosition();
+			if (at.getY() < Y && (filled.contains(at) || filled.contains(at.above()))) {
+				p.teleportTo(p.getX(), Y, p.getZ());
+				p.resetFallDistance();
+			}
+		}
 	}
 
 	static boolean any(ServerLevel level) {

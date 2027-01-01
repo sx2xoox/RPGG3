@@ -121,6 +121,7 @@ final class Alarms {
 		ctx.waitTicks(56);
 		Shots.snapNow(ctx, "alarm_rise");
 		wait(ctx, game, "싸울 채비를 한다", 120, p -> Alarm.titan().action() != Titan.RISE);
+		Mobs.until(ctx, game, "사거리를 보고 서 있다", 1, p -> Math.abs(net.minecraft.util.Mth.wrapDegrees(Alarm.titan().yBodyRot)) < 15);
 		Shots.snapNow(ctx, "alarm_titan");
 		act(game, Titan.THROW);
 		ctx.waitTicks(Titan.THROW_HIT + 14);
@@ -162,7 +163,12 @@ final class Alarms {
 		// 정리
 		Mobs.until(ctx, game, "끝나면 지원 차량이 돌아간다", 340, p -> Alarm.state() == Alarm.NONE && p.level().getEntitiesOfClass(Car.class, new AABB(-30, 60, -30, 30, 80, 30)).isEmpty());
 		Mobs.until(ctx, game, "메우기 전까지는 길이 막혀 있다", 1, p -> Roads.blocked(0, 0, 0));
+		stand(ctx, game, -0.5, 60, 0.5, 180, 0);
+		ctx.waitTicks(10);
+		Mobs.until(ctx, game, "구덩이에 서 있다", 1, p -> p.getY() < 64);
 		server.runOnServer(s -> Alarm.mend(s.overworld()));
+		ctx.waitTicks(6);
+		Mobs.until(ctx, game, "메울 때 길 위로 올라온다", 1, p -> p.getY() >= 64.8 && !p.isInWall());
 		Map<BlockPos, BlockState> after = blocks(game);
 		// 신호등은 그사이 바뀌었을 수 있다
 		List<String> left = before.entrySet().stream().filter(e -> after.get(e.getKey()).getBlock() != e.getValue().getBlock() && !e.getValue().toString().contains("signal")).limit(5).map(e -> e.getKey() + " " + e.getValue() + " → " + after.get(e.getKey())).toList();

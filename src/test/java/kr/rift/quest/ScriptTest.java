@@ -34,6 +34,12 @@ class ScriptTest {
 		}
 	}
 
+	/** 처음 시작한 사람에게는 상황실의 첫 순찰만 온다. */
+	@Test
+	void newcomersHearFromHeadquartersOnly() {
+		assertEquals(List.of("hq1"), Script.all().stream().filter(c -> !c.errand() && c.after().isEmpty()).map(Chapter::id).toList());
+	}
+
 	/** 되풀이되는 부탁은 어디서 받아도 갈 곳이 나오고, 살필 자리가 모자라지 않는다. */
 	@Test
 	void errandsFindRealPlaces() {
