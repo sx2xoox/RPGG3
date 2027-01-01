@@ -81,7 +81,7 @@ public final class ShopScreen extends RiftScreen {
 	}
 
 	private static Item gear(String key, int index, Gear g, int price, boolean gone) {
-		return new Item(key, index, "gear/" + g.slot().name().toLowerCase(Locale.ROOT), g.name(), g.grade().color, g.grade().ko, price, gone, g, null, null);
+		return new Item(key, index, "gear/" + g.art(), g.name(), g.grade().color, g.grade().ko, price, gone, g, null, null);
 	}
 
 	private static Identifier art(Item i) {
@@ -237,7 +237,7 @@ public final class ShopScreen extends RiftScreen {
 			return;
 		}
 		int c = 0xFF000000 | i.color;
-		d.text(i.gear != null ? i.gear.level() + "단계 " + i.gear.slot().ko + (i.gear.unique() == null ? "" : " · 고유 효과 " + i.gear.unique().ko) : aisle.ko, x, 157, 13, false, DIM);
+		d.text(i.gear != null ? i.gear.level() + "단계 " + i.gear.ko() + (i.gear.unique() == null ? "" : " · 고유 효과 " + i.gear.unique().ko) : aisle.ko, x, 157, 13, false, DIM);
 		grid(x, 178, right - x, 236, 25, 0x12B8C8D4);
 		d.image(HALO, mid - 178, 176, 356, 240, 0x50000000 | i.color);
 		d.image(art(i), mid - 170, 200, 340, 189, i.gone ? 0x90FFFFFF : 0xFFFFFFFF);

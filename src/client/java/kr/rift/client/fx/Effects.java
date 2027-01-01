@@ -71,7 +71,7 @@ public final class Effects {
 			Alerts.clear();
 			ClientState.mail = new Journal();
 			ClientState.outcome = null;
-			ClientState.raid = new Packets.Raid(false, 0, 0, false, 0, 0, 0, 0, "");
+			ClientState.raid = new Packets.Raid(false, 0, 0, 0, 0, false, 0, 0, 0, 0, "");
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Kit.TYPE, (p, ctx) -> {
 			ClientState.kit(p.loadout(), first[0]);
@@ -124,9 +124,18 @@ public final class Effects {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Tip.TYPE, (p, ctx) -> ClientState.tip(p.text()));
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Say.TYPE, (p, ctx) -> {
+			ClientState.said = p;
+			ClientState.saidLeft = 60 + p.text().length() * 2;
+			if (p.chat() >= 0) {
+				kr.rift.client.hud.MessengerScreen.pick(kr.rift.quest.Contact.values()[p.chat()]);
+			}
+			Sounds.own("tick");
+		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Raid.TYPE, (p, ctx) -> {
 			Packets.Raid old = ClientState.raid;
 			ClientState.raid = p;
+			ClientState.place = p.in() ? p.site() : ClientState.place;
 			if (p.in() && old.in() && p.exits() != old.exits()) {
 				Sounds.own("exit");
 			} else if (p.in() && p.left() != old.left() && p.left() <= 10) {
@@ -184,9 +193,9 @@ public final class Effects {
 			ClientState.hitMark = 6;
 			ClientState.hitKind = -1;
 		}
-		if (mine && fx.hits() != 0) {
+		if (mine && fx.hits() != 0 && fx.kind() != Packets.FX_SHELL) {
 			ClientState.hitMark = 6;
-			ClientState.hitKind = Integer.signum(fx.hits()) < 0 ? -1 : fx.kind() == Packets.FX_SHOT || fx.kind() == Packets.FX_SHOCK ? fx.hits() : 1;
+			ClientState.hitKind = Integer.signum(fx.hits()) < 0 ? -1 : fx.kind() == Packets.FX_SHOT || fx.kind() == Packets.FX_RAIL || fx.kind() == Packets.FX_SHOCK ? fx.hits() : 1;
 		}
 		switch (fx.kind()) {
 			case Packets.FX_SHOT -> {
@@ -207,6 +216,68 @@ public final class Effects {
 					ClientState.recoil += 0.26F;
 					mc.player.setXRot(mc.player.getXRot() - 0.26F);
 				}
+			}
+			case Packets.FX_RAIL -> {
+				// 곧은 한 줄과 그 둘레를 감고 지나간 전류. 조준경을 보고 쏘면 총구가 화면 가운데 아래에 있다
+				boolean aimed = mine && ClientState.scope > 0.5F;
+				Vec3 up = right.cross(dir), muzzle = from.add(dir.scale(1.5)).add(right.scale(aimed ? 0 : 0.3)).add(up.scale(aimed ? -0.22 : -0.3));
+				int c = mine && ClientState.now.overload() >= 80 ? ORANGE : CYAN;
+				add(Shape.BEAM, muzzle, to, 0.15, 0.01, c, 11);
+				add(Shape.BEAM, muzzle, to, 0.05, 0.004, WHITE, 8);
+				double far = Math.min(muzzle.distanceTo(to), 40);
+				Vec3 way = to.subtract(muzzle).normalize(), last = null;
+				for (int i = 0; i < far * 2.2; i++) {
+					double a = i * 1.15, r = 0.16 + 0.07 * (i % 3);
+					Vec3 q = muzzle.add(way.scale(0.6 + i / 2.2)).add(right.scale(Math.cos(a) * r)).add(up.scale(Math.sin(a) * r));
+					if (last != null) {
+						add(Shape.BEAM, last, q, 0.022, 0.004, i % 4 == 0 ? WHITE : c, 7 + i % 5);
+					}
+					last = q;
+				}
+				for (int i = 1; i < 4; i++) {
+					add(Shape.RING, muzzle.add(way.scale(i * 0.8)), to, 0.1, 0.75 - i * 0.14, c, 5 + i);
+				}
+				add(Shape.GLOW, muzzle, muzzle, 0.55, 0.1, c, 4);
+				Vec3 at = to.subtract(dir.scale(0.08));
+				add(Shape.GLOW, at, at, 1.4, 0.2, c, 7);
+				add(Shape.RING, at, at, 0.2, 1.5, WHITE, 6);
+				sparks(at, dir, 16, 1.6, c);
+				if (mine) {
+					ClientState.spread = 14;
+					ClientState.recoil += 2.6F;
+					mc.player.setXRot(mc.player.getXRot() - 2.6F);
+				}
+			}
+			case Packets.FX_SHELL -> {
+				Vec3 up = right.cross(dir);
+				if (fx.hits() == 1) {
+					Vec3 muzzle = from.add(dir.scale(1.15)).add(right.scale(0.3)).add(up.scale(-0.32));
+					add(Shape.GLOW, muzzle, muzzle, 0.6, 0.1, CYAN, 4);
+					add(Shape.RING, muzzle, to, 0.1, 0.7, WHITE, 5);
+					sparks(muzzle, dir.scale(-1), 7, 0.7, CYAN);
+					if (mine) {
+						ClientState.spread = Math.min(14, ClientState.spread + 8);
+						ClientState.recoil += 1.5F;
+						mc.player.setXRot(mc.player.getXRot() - 1.5F);
+					}
+				} else {
+					add(Shape.BEAM, from, to, 0.11, 0.01, CYAN, 7);
+					add(Shape.BEAM, from, to, 0.045, 0.004, WHITE, 5);
+					add(Shape.GLOW, to, to, 0.42, 0.3, CYAN, 2);
+				}
+			}
+			case Packets.FX_BLAST -> {
+				double r = to.y - from.y;
+				add(Shape.GLOW, from, from, r * 1.1, 0.3, WHITE, 4);
+				add(Shape.GLOW, from, from, r * 0.7, r * 0.3, CYAN, 11);
+				add(Shape.FLOOR, from.add(0, 0.06, 0), from, 0.3, r, CYAN, 10);
+				add(Shape.RING, from, from.add(dir), 0.3, r * 0.8, WHITE, 6);
+				sparks(from, new Vec3(0, -1, 0), (int) (r * 8), r * 0.8, CYAN);
+				for (int i = 0; i < r * 2; i++) {
+					Vec3 o = new Vec3(RNG.nextGaussian(), Math.abs(RNG.nextGaussian()) * 0.8, RNG.nextGaussian()).normalize();
+					bolt(from, from.add(o.scale(r * (0.5 + RNG.nextDouble() * 0.5))), 0.03, i % 3 == 0 ? WHITE : CYAN);
+				}
+				shake(mc, from, 12, 1.6F);
 			}
 			case Packets.FX_BLADE -> {
 				// 부채꼴 궤적: 짧은 띠를 이어 호를 만든다

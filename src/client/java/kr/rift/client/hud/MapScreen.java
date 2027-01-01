@@ -21,6 +21,7 @@ import kr.rift.world.Dock;
 import kr.rift.world.Flats;
 import kr.rift.world.Metro;
 import kr.rift.world.Nest;
+import kr.rift.world.Mall;
 import kr.rift.world.Ruin;
 import kr.rift.world.Zones;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -179,6 +180,7 @@ public final class MapScreen extends RiftScreen {
 		}
 		out.add(new Mark(Layer.BOSS, Nest.CENTER.x, Nest.CENTER.z, "침식 거리", null, -1, 3, "균열에서 침식체가 네 차례 몰려나옵니다. 마지막에 교차로의 거인이 일어섭니다. 쓰러뜨리면 침식 단계가 오릅니다."));
 		out.add(new Mark(Layer.BOSS, Ruin.MOUTH.x, Ruin.MOUTH.z, "폐역", null, -1, 4, "12분 안에 챙길 것을 챙겨 나와야 합니다. 쓰러지면 가방의 대부분을 두고 나옵니다. 깊은 곳에서 막차가 달립니다."));
+		out.add(new Mark(Layer.BOSS, Mall.MOUTH.x, Mall.MOUTH.z, "백화점", null, -1, 4, "문 닫은 새마루백화점입니다. 12분 안에 나와야 합니다. 비상 배전반 세 개를 올리면 4층의 화물 승강기가 움직입니다."));
 		out.add(new Mark(Layer.BOSS, Dock.CENTER.x, Dock.CENTER.z, "좌초선", null, -1, 5, "항만 부두에 얹힌 화물선입니다. 경적을 울리면 깨어납니다. 여럿이 가는 것이 좋습니다."));
 		if (ClientState.den.flat >= 0) {
 			Flats.Flat f = Flats.all().get(ClientState.den.flat);

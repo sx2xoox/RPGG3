@@ -2,6 +2,7 @@ package kr.rift.combat;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import kr.rift.gear.Gun;
 import org.junit.jupiter.api.Test;
 
 class FighterTest {
@@ -29,9 +30,9 @@ class FighterTest {
 			if (f.fire()) shots++;
 			f.tick();
 			assertTrue(f.mag >= 0 && f.reserve >= 0);
-			assertEquals(Fighter.MAG + Fighter.RESERVE, shots + f.mag + f.reserve);
+			assertEquals(Gun.RIFLE.mag + Fighter.RESERVE, shots + f.mag + f.reserve);
 		}
-		assertEquals(Fighter.MAG + Fighter.RESERVE, shots);
+		assertEquals(Gun.RIFLE.mag + Fighter.RESERVE, shots);
 		assertFalse(f.startReload());
 	}
 
@@ -41,7 +42,7 @@ class FighterTest {
 		f.fire();
 		assertTrue(f.startReload());
 		assertTrue(f.use(Skill.MELEE));
-		run(f, Fighter.RELOAD);
+		run(f, Gun.RIFLE.reload);
 		assertEquals(23, f.mag);
 	}
 
@@ -124,10 +125,10 @@ class FighterTest {
 	/** 균형: 한 탄창으로 과열 문턱을 못 넘고, 두 탄창을 몰아 쏘면 넘는다. */
 	@Test
 	void overheatTakesCommitment() {
-		assertTrue(Fighter.MAG * Fighter.SHOT_OVERLOAD < Fighter.HOT);
+		assertTrue(Gun.RIFLE.mag * Gun.RIFLE.overload < Fighter.HOT);
 		Fighter f = new Fighter();
 		boolean hot = false;
-		for (int i = 0; i < 2 * Fighter.MAG * Fighter.FIRE_INTERVAL + Fighter.RELOAD + 5; i++) {
+		for (int i = 0; i < 2 * Gun.RIFLE.mag * Gun.RIFLE.interval + Gun.RIFLE.reload + 5; i++) {
 			f.fire();
 			f.tick();
 			hot |= f.hot();
@@ -135,10 +136,42 @@ class FighterTest {
 		assertTrue(hot);
 	}
 
+	private static double sustained(Gun g) {
+		return g.power * Fighter.RIFLE * g.mag / (g.mag * g.interval + g.reload) * 20;
+	}
+
+	/** 균형: 저격총은 한 적에게 소총과 비슷하고, 유탄은 하나일 때 손해지만 둘이면 이득이다. */
+	@Test
+	void gunsTradeOff() {
+		double rifle = sustained(Gun.RIFLE), rail = sustained(Gun.RAIL), pulse = sustained(Gun.PULSE);
+		assertTrue(rail > rifle * 0.95 && rail < rifle * 1.15, rail + " / " + rifle);
+		assertTrue(pulse < rifle * 0.95 && pulse * 2 * 0.8 > rifle, pulse + " / " + rifle);
+		for (Gun g : Gun.values()) {
+			double per = g.power / g.cost;
+			assertTrue(per > 0.95 && per < 1.1, g + " 탄약당 피해 " + per);
+			assertTrue(g.mag * g.overload < Fighter.HOT, g + " 한 탄창으로 과열된다");
+		}
+	}
+
+	@Test
+	void swappingGunsKeepsAmmoAndReloads() {
+		Fighter f = new Fighter();
+		run(f, 1);
+		var worn = java.util.Map.of(kr.rift.gear.Slot.RIFLE, new kr.rift.gear.Gear(1, kr.rift.gear.Slot.RIFLE, Gun.RAIL, 1, kr.rift.gear.Grade.COMMON, 0.5F, java.util.List.of(), null, 0, false));
+		f.equip(new kr.rift.gear.Stats(worn, new kr.rift.grow.Growth()));
+		assertEquals(0, f.mag);
+		assertFalse(f.fire());
+		run(f, Gun.RAIL.reload);
+		assertEquals(4, f.mag);
+		assertEquals(Fighter.RESERVE - 32, f.reserve);
+		assertTrue(f.fire());
+		assertFalse(f.fire());
+	}
+
 	/** 균형: 위험한 근접이 원거리보다 초당 피해가 높지만 2배는 넘지 않는다. (소총은 장전 시간 포함) */
 	@Test
 	void meleeOutdamagesRifleWithinReason() {
-		double rifle = Fighter.MAG * Fighter.RIFLE / (double) (Fighter.MAG * Fighter.FIRE_INTERVAL + Fighter.RELOAD) * 20;
+		double rifle = Gun.RIFLE.mag * Fighter.RIFLE / (double) (Gun.RIFLE.mag * Gun.RIFLE.interval + Gun.RIFLE.reload) * 20;
 		double blade = Fighter.BLADE / (double) Fighter.BLADE_INTERVAL * 20;
 		assertTrue(blade > rifle && blade < rifle * 2, "소총 " + rifle + " 블레이드 " + blade);
 	}

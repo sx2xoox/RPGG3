@@ -1,2 +1,4 @@
-{"required":true,"package":"kr.rift.client.mixin","compatibilityLevel":"JAVA_25","client":["AvatarRendererMixin","CameraMixin","DisconnectAccess","LevelLoadingAccess","LoadingOverlayMixin","ScreenMixin",
+{"required":true,"package":"kr.rift.client.mixin","compatibilityLevel":"JAVA_25","client":["AvatarRendererMixin","CameraMixin",
+    "ScopeMixin",
+    "MouseHandlerMixin","DisconnectAccess","LevelLoadingAccess","LoadingOverlayMixin","ScreenMixin",
     "WorldOpenFlowsMixin","GameRendererMixin","GuiMixin","LivingEntityMixin","LivingEntityRendererMixin","PlayerModelMixin"],"injectors":{"defaultRequire":1}}

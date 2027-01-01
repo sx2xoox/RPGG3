@@ -94,16 +94,16 @@ def poles():
             a = i == on
             m.oct(x + 2.4 + i * 4.07, y + 2.3, 1.55, z - .15, z + .3, f'g_{k}' if a else f'g_{k}_off', axis='z', emit=15 if a else 0)
             m.box(x + .9 + i * 4.07, y + 3.8, z - 1.6, x + 3.9 + i * 4.07, y + 4.2, z, 'm_black')
-    for k, ko in ((0, '적'), (3, '녹')):
-        n = 'red' if k == 0 else 'green'
+    for k, ko, n in ((0, '적', 'red'), (1, '황', 'amber'), (3, '녹', 'green')):
         m = Model(s); m.oct(7, 8, 1, -16, 32, s, axis='x'); head(m, -14, 4.7, 5.6, k)
         prop(f'signal_arm_{n}', f'차량 신호등({ko}색)', m, [(0, 5, 6, 16, 10, 10)], light=5)
     m = Model(s).oct(8, 8, 1.9, 0, 16, s); prop('signal_pole', '신호등 기둥', m, [(6, 0, 6, 10, 16, 10)])
     m = Model(s).oct(8, 8, 1.9, 0, 16, s); m.oct(7, 8, 1, 8, 32, s, axis='x'); prop('signal_top', '신호등 상단', m, [(6, 0, 6, 10, 16, 10)])
-    m = Model(s).oct(8, 8, 1.9, 0, 16, s)
-    m.box(5.2, 1, 2.4, 10.8, 13, 5.2, 'm_black'); m.box(6, 7.6, 2.2, 10, 11.8, 2.5, 'g_red', emit=15, fit=True); m.box(6, 2.2, 2.2, 10, 6.4, 2.5, 'g_green_off', fit=True)
-    m.box(7, 6, 5, 9, 8, 7, s)
-    prop('signal_walk', '보행 신호등', m, [(5, 0, 2, 11, 16, 10)], light=4)
+    for go in (0, 1):
+        m = Model(s).oct(8, 8, 1.9, 0, 16, s)
+        m.box(5.2, 1, 2.4, 10.8, 13, 5.2, 'm_black'); m.box(6, 7.6, 2.2, 10, 11.8, 2.5, 'g_red_off' if go else 'g_red', emit=0 if go else 15, fit=True); m.box(6, 2.2, 2.2, 10, 6.4, 2.5, 'g_green' if go else 'g_green_off', emit=15 if go else 0, fit=True)
+        m.box(7, 6, 5, 9, 8, 7, s)
+        prop('signal_walk_go' if go else 'signal_walk', '보행 신호등(녹색)' if go else '보행 신호등', m, [(5, 0, 2, 11, 16, 10)], light=4)
 
 
 def street():

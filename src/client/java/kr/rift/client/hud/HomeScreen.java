@@ -133,7 +133,7 @@ public final class HomeScreen extends RiftScreen {
 			int c = 0xFF000000 | g.grade().color;
 			d.text(g.name() + (g.plus() > 0 ? " +" + g.plus() : ""), x, 137, 18, true, c);
 			d.fill(x, 151, right, 152, LINE);
-			d.text(g.grade().ko + " " + g.slot().ko + " · " + g.level() + "단계", x, 173, 13, false, DIM);
+			d.text(g.grade().ko + " " + g.ko() + " · " + g.level() + "단계", x, 173, 13, false, DIM);
 			d.image(HALO, mid - 120, 172, 240, 136, 0x48000000 | g.grade().color);
 			d.image(GearScreen.art(g.slot(), false), mid - 97, 184, 194, 108, 0xFFFFFFFF);
 			d.text(g.slot().stat, x, 322, 15, false, DIM);

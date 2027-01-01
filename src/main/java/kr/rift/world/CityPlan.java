@@ -81,7 +81,13 @@ public final class CityPlan {
 					continue;
 				}
 				switch (l.zone()) {
-					case DOWNTOWN -> lots(c, i, j);
+					case DOWNTOWN -> {
+						if (Mall.isLot(i, j)) {
+							Mall.build(c);
+						} else {
+							lots(c, i, j);
+						}
+					}
 					case OLDTOWN -> Oldtown.build(c, l);
 					case APT -> Apartments.build(c, l);
 					case INDUSTRY -> Harbor.plant(c, l);

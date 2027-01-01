@@ -3,12 +3,12 @@ package kr.rift.client.hud;
 import kr.rift.client.ClientState;
 import kr.rift.net.Packets;
 import kr.rift.run.Raid;
-import kr.rift.world.Ruin;
+import kr.rift.world.Site;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** 폐역 안에서만 보이는 것: 남은 시간, 열린 출구, 지금 할 일. */
+/** 탈출하는 곳 안에서만 보이는 것: 남은 시간, 열린 출구, 지금 할 일. */
 final class Escape {
 	/** 위 가운데의 남은 시간. 마지막 2분에는 붉어진다. */
 	static void draw(Draw d, float partial) {
@@ -35,10 +35,11 @@ final class Escape {
 
 	static void objective(Draw d, LocalPlayer p) {
 		Packets.Raid r = ClientState.raid;
+		Site site = ClientState.site();
 		String open = "";
 		double near = 1e9;
-		for (int i = 0; i < Ruin.EXITS.size(); i++) {
-			Ruin.Exit e = Ruin.EXITS.get(i);
+		for (int i = 0; i < site.exits().size(); i++) {
+			Site.Exit e = site.exits().get(i);
 			double far = p.position().distanceTo(e.at());
 			if ((r.exits() & 1 << i) != 0 && far < near) {
 				near = far;
@@ -49,6 +50,8 @@ final class Escape {
 			Alerts.lines(d, "막차 쓰러뜨리기", "쓰러뜨리면 환기구 승강기가 움직입니다", Hud.HEAT);
 		} else if (r.left() * 20 <= Raid.LAST) {
 			Alerts.lines(d, open + "로 탈출", "시간이 다 되면 두 개만 남기고 모두 잃습니다", Hud.HP);
+		} else if (r.lit() > 0 && r.lit() < site.breakers().size()) {
+			Alerts.lines(d, "비상 배전반 올리기  " + r.lit() + "/" + site.breakers().size(), "모두 올리면 " + site.exits().get(2).name() + "가 움직입니다", Hud.HEAT);
 		} else if (r.count() == 0) {
 			Alerts.lines(d, "전리품 챙기기", "상자 옆에 서 있으면 뒤집니다", Hud.HEAT);
 		} else {
@@ -58,17 +61,30 @@ final class Escape {
 
 	/** 열린 출구를 벽 너머로도 보인다. */
 	static void marks(Draw d, Minecraft mc, LocalPlayer p) {
-		for (int i = 0; i < Ruin.EXITS.size(); i++) {
+		Site site = ClientState.site();
+		for (int i = 0; i < site.exits().size(); i++) {
 			if ((ClientState.raid.exits() & 1 << i) == 0) {
 				continue;
 			}
-			Ruin.Exit e = Ruin.EXITS.get(i);
+			Site.Exit e = site.exits().get(i);
 			double far = p.position().distanceTo(e.at());
 			float[] on = far < 3 ? null : Alerts.onScreen(d, mc, e.at().add(new Vec3(0, 2, 0)));
 			if (on != null) {
 				d.icon(Hud.icon("exit"), on[0] - 15, on[1] - 15, 30, Hud.MP);
 				d.text(e.name(), on[0] + 22, on[1] + 5, 15, true, Hud.MP);
 				d.text(Math.round(far) + "m", on[0] + 30 + d.width(e.name(), 15, true), on[1] + 5, 15, false, Hud.TEXT);
+			}
+		}
+		// 가까운 배전반은 같은 층에 있을 때만 알려 준다
+		for (Site.Breaker b : site.breakers()) {
+			Vec3 at = Vec3.atBottomCenterOf(b.pos());
+			if (Math.abs(p.getY() - at.y) > 4 || p.position().distanceTo(at) < 3 || mc.level.getBlockState(b.pos()).is(kr.rift.block.RiftBlocks.get("mall_power_on"))) {
+				continue;
+			}
+			float[] on = Alerts.onScreen(d, mc, at.add(0, 2, 0));
+			if (on != null) {
+				d.icon(Hud.icon("objective"), on[0] - 9, on[1] - 9, 18, Hud.HEAT);
+				d.text("배전반", on[0] + 14, on[1] + 5, 14, true, Hud.HEAT);
 			}
 		}
 	}

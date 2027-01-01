@@ -2,8 +2,10 @@ package kr.rift.gear;
 
 /** 전설 장비의 고유 효과. 수치가 아니라 싸우는 방식을 바꾼다. */
 public enum Unique {
-	WIRE("전깃줄", Slot.RIFLE, "여섯 번째 명중마다 가까운 적에게 전격이 옮겨붙는다"),
+	WIRE("전깃줄", Gun.RIFLE, "여섯 번째 명중마다 가까운 적에게 전격이 옮겨붙는다"),
 	IDLING("공회전", Slot.RIFLE, "과열된 동안 탄약을 쓰지 않는다"),
+	EXPRESS("무정차", Gun.RAIL, "적을 꿰뚫을 때마다 뒤에 선 적이 받는 피해가 30% 는다"),
+	PILEUP("연쇄추돌", Gun.PULSE, "유탄이 터진 자리에서 작은 유탄 셋이 튀어 나가 한 번 더 터진다"),
 	AFTERSHOCK("여진", Slot.BLADE, "베인 적은 잠시 뒤 절반 피해를 한 번 더 받는다"),
 	RESTART("재시동", Slot.BLADE, "블레이드로 처치하면 전격탄을 바로 다시 쓸 수 있다"),
 	MAGPIE("까치집", Slot.DRONE, "드론이 두 적을 동시에 쏜다"),
@@ -15,10 +17,21 @@ public enum Unique {
 
 	public final String ko, text;
 	public final Slot slot;
+	/** 이 총에만 붙는다. null 이면 총을 가리지 않는다. */
+	public final Gun gun;
 
 	Unique(String ko, Slot slot, String text) {
+		this(ko, slot, null, text);
+	}
+
+	Unique(String ko, Gun gun, String text) {
+		this(ko, Slot.RIFLE, gun, text);
+	}
+
+	Unique(String ko, Slot slot, Gun gun, String text) {
 		this.ko = ko;
 		this.slot = slot;
+		this.gun = gun;
 		this.text = text;
 	}
 }

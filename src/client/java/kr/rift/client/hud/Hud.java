@@ -101,6 +101,7 @@ public final class Hud {
 		Alerts.draw(d, partial);
 		Finds.draw(d, partial);
 		tip(d);
+		said(d);
 		level(d);
 		prompt(d, mc);
 		Vehicle v = Vehicle.driven(p);
@@ -252,16 +253,18 @@ public final class Hud {
 			}
 		}
 		boolean in = ClientState.raid.in();
-		for (int i = 0; in && i < Ruin.EXITS.size(); i++) {
+		for (int i = 0; in && i < ClientState.site().exits().size(); i++) {
 			if ((ClientState.raid.exits() & 1 << i) != 0) {
-				Vec3 at = Ruin.EXITS.get(i).at();
+				Vec3 at = ClientState.site().exits().get(i).at();
 				float dx = (float) (at.x - px), dz = (float) (at.z - pz), k = Math.min(1, range / Math.max(1, Mth.sqrt(dx * dx + dz * dz)));
 				d.icon(icon("diamond"), cx + rx(dx, dz, sin, cos) * k * r / range - 6, cy + ry(dx, dz, sin, cos) * k * r / range - 6, 12, MP);
 			}
 		}
-		if (!below && Math.hypot(Ruin.MOUTH.x - px, Ruin.MOUTH.z - pz) < range - 4) {
-			float dx = (float) (Ruin.MOUTH.x - px), dz = (float) (Ruin.MOUTH.z - pz);
-			d.icon(icon("warn"), cx + rx(dx, dz, sin, cos) * r / range - 7, cy + ry(dx, dz, sin, cos) * r / range - 7, 14, HEAT);
+		for (kr.rift.world.Site site : kr.rift.world.Site.all()) {
+			float dx = (float) (site.mouth().x - px), dz = (float) (site.mouth().z - pz);
+			if (!below && !in && dx * dx + dz * dz < (range - 4) * (range - 4)) {
+				d.icon(icon("warn"), cx + rx(dx, dz, sin, cos) * r / range - 7, cy + ry(dx, dz, sin, cos) * r / range - 7, 14, HEAT);
+			}
 		}
 		Goal.Spot to = in ? null : Alerts.target(p);
 		if (to == null && !in && ClientState.mail.tracked() == null && ClientState.route.now == null && ClientState.now.goalMax() > 0 && ClientState.now.goalKind() == Nest.GO) {
@@ -378,6 +381,10 @@ public final class Hud {
 
 	/** 손이 닿는 물건 앞에서 무엇을 누르면 되는지 알린다. */
 	private static void prompt(Draw d, Minecraft mc) {
+		if (ClientState.tipLeft == 0 && ClientState.saidLeft == 0 && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult e && e.getEntity() instanceof kr.rift.street.Person p) {
+			hint(d, key(mc.options.keyUse), p.named() ? kr.rift.street.Cast.of(p.kind()).ko() + "에게 말 걸기" : "말 걸기");
+			return;
+		}
 		if (ClientState.tipLeft > 0 || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult h) || h.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
 			return;
 		}
@@ -403,6 +410,29 @@ public final class Hud {
 		d.panel(x, y, kw, 22, 3, 0xB0182028, 0xB0182028, 0xA0B8C8D4);
 		d.center(key, x + kw / 2, y + 15.5F, 13, true, TEXT);
 		d.text(text, x + kw + 9, y + 16, 15, true, TEXT);
+	}
+
+	/** 거리에서 들은 말. 이름 한 줄, 말 한 줄이다. */
+	private static void said(Draw d) {
+		float left = ClientState.saidLeft - partial;
+		if (left <= 0) {
+			return;
+		}
+		float a = Math.min(1, left / 10);
+		Packets.Say s = ClientState.said;
+		String more = s.chat() < 0 ? "" : key(Keys.MESSENGER) + "  대화 이어서 보기";
+		float w = Math.max(d.width(s.text(), 16, false), d.width(s.who(), 13, true) + 30 + d.width(more, 13, false)) + 36, x = W / 2F - w / 2, y = H - 236;
+		d.panel(x, y, w, 58, 4, fade(0xC8141B22, a), fade(0xC80F151B, a), fade(0x60A8BAC4, a));
+		d.fill(x, y + 10, x + 2, y + 48, fade(MP, a));
+		d.text(s.who(), x + 18, y + 22, 13, true, fade(MP, a));
+		if (!more.isEmpty()) {
+			d.right(more, x + w - 18, y + 22, 13, false, fade(DIM, a));
+		}
+		d.text(s.text(), x + 18, y + 44, 16, false, fade(TEXT, a));
+	}
+
+	private static int fade(int c, float a) {
+		return Math.round((c >>> 24) * a) << 24 | c & 0xFFFFFF;
 	}
 
 	private static void tip(Draw d) {
@@ -449,15 +479,15 @@ public final class Hud {
 
 	private static void weapons(Draw d, LocalPlayer p, Packets.State s) {
 		int sel = p.getInventory().getSelectedSlot();
-		if (p.getMainHandItem().is(RiftItems.get("mana_rifle"))) {
+		if (p.getMainHandItem().is(RiftItems.get(ClientState.stats.gun.item))) {
 			float right = W - 40, y = H - 184;
 			if (s.reload() > 0) {
 				d.right("장전 중", right, y, 16, true, DIM);
 				d.fill(right - 110, y + 8, right, y + 11, TRACK);
 				d.fill(right - 110, y + 8, right - 110 * (s.reload() - partial) / ClientState.stats.reload(), y + 11, TEXT);
 			} else {
-				float w = d.right("/ " + s.reserve(), right, y, 16, false, DIM);
-				d.right(String.valueOf(s.mag()), right - w - 7, y, 32, true, s.mag() <= 6 ? HP : TEXT);
+				float w = d.right("/ " + s.reserve() / ClientState.stats.gun.cost, right, y, 16, false, DIM);
+				d.right(String.valueOf(s.mag()), right - w - 7, y, 32, true, s.mag() * 4 <= ClientState.stats.mag() ? HP : TEXT);
 			}
 		}
 		float size = 38, gap = 24, x = W - 40 - 4 * size - 3 * gap, y = H - 82;
@@ -485,13 +515,36 @@ public final class Hud {
 		}
 	}
 
+	/** 저격 조준경. 아래로 내려간 눈금은 거리 어림용이고, 가운데는 비워 과녁을 가리지 않는다. */
+	private static void scope(Draw d) {
+		float s = 820, x = (W - s) / 2F, y = (H - s) / 2F, cx = W / 2F, cy = H / 2F;
+		d.image(icon("scope"), x, y, s, s, 0xFFFFFFFF);
+		d.fill(-400, -400, x, H + 400, 0xF70A0E12);
+		d.fill(x + s, -400, W + 400, H + 400, 0xF70A0E12);
+		int c = 0xD0D6EEF0;
+		d.fill(cx - 300, cy - 0.7F, cx - 16, cy + 0.7F, c);
+		d.fill(cx + 16, cy - 0.7F, cx + 300, cy + 0.7F, c);
+		d.fill(cx - 0.7F, cy + 16, cx + 0.7F, cy + 300, c);
+		for (int i = 1; i <= 6; i++) {
+			float w = i % 2 == 0 ? 12 : 7;
+			d.fill(cx - w, cy + i * 40 - 0.7F, cx + w, cy + i * 40 + 0.7F, c);
+			d.fill(cx - i * 40 - 0.7F, cy - w / 2, cx - i * 40 + 0.7F, cy + w / 2, c);
+			d.fill(cx + i * 40 - 0.7F, cy - w / 2, cx + i * 40 + 0.7F, cy + w / 2, c);
+		}
+		d.fill(cx - 1.4F, cy - 1.4F, cx + 1.4F, cy + 1.4F, MP);
+	}
+
 	static void crosshair(Draw d) {
 		float cx = W / 2F, cy = H / 2F, g = 6 + ClientState.spread, l = 7;
 		int c = 0xE6F4F8F8;
+		if (ClientState.scope > 0.5F) {
+			scope(d);
+		} else {
 		d.fill(cx - 1, cy - 1, cx + 1, cy + 1, c);
 		d.fill(cx - g - l, cy - 0.8F, cx - g, cy + 0.8F, c);
 		d.fill(cx + g, cy - 0.8F, cx + g + l, cy + 0.8F, c);
 		d.fill(cx - 0.8F, cy + g, cx + 0.8F, cy + g + l, c);
+		}
 		if (ClientState.hitMark > 0) {
 			float a = 9 + (6 - ClientState.hitMark) * 0.8F, b = a + 8;
 			// 처치 주황, 약점 청록, 치명타 노랑, 막힘 흐린 회색

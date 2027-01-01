@@ -353,7 +353,7 @@ public final class Home {
 		for (Gear g : den.shown.values()) {
 			Peg p = PEGS.get(g.slot());
 			ItemStack s = new ItemStack(RiftItems.get("mana_rifle"));
-			s.set(DataComponents.ITEM_MODEL, Rift.id(p.model));
+			s.set(DataComponents.ITEM_MODEL, Rift.id(g.gun() != null ? g.gun().item : p.model));
 			Display.ItemDisplay d = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
 			d.addTag(TAG);
 			d.setItemStack(s);

@@ -127,7 +127,7 @@ public final class Bazaar extends SavedData {
 	public static void act(ServerPlayer p, int op, int id, long price) {
 		Bazaar b = of(p.level().getServer());
 		if (op != LOOK) {
-			String no = !p.isAlive() ? "" : Raid.carrying(p) ? "폐역 안에서는 거래할 수 없습니다" : Trades.busy(p) ? "거래를 마친 뒤에 할 수 있습니다" : null;
+			String no = !p.isAlive() ? "" : Raid.carrying(p) ? "밖으로 나가기 전에는 거래할 수 없습니다" : Trades.busy(p) ? "거래를 마친 뒤에 할 수 있습니다" : null;
 			Stall s = b.stalls.stream().filter(x -> x.id == id).findFirst().orElse(null);
 			if (no == null) {
 				no = op == PUT ? b.put(p.getUUID(), p.getGameProfile().name(), Armory.of(p), id, price) : b.take(p.getUUID(), Armory.of(p), Garage.of(p), id);

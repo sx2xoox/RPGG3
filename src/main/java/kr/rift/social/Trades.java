@@ -42,7 +42,7 @@ public final class Trades {
 
 	static String cannot(ServerPlayer p, ServerPlayer o) {
 		return !p.isAlive() || !o.isAlive() || p.level() != o.level() || p.distanceTo(o) > REACH ? "거래하려면 가까이 있어야 합니다"
-			: Raid.carrying(p) || Raid.carrying(o) ? "폐역 안에서는 거래할 수 없습니다"
+			: Raid.carrying(p) || Raid.carrying(o) ? "밖으로 나가기 전에는 거래할 수 없습니다"
 			: OPEN.containsKey(p.getUUID()) || OPEN.containsKey(o.getUUID()) ? "이미 거래하는 중입니다" : null;
 	}
 

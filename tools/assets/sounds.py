@@ -7,6 +7,9 @@ from kit import *
 S = {
     'shot': [('mob/breeze/wind_burst#3', .35, 1.7), ('item/crossbow/shoot#3', .55, 1.5), ('random/explode#4', .16, 2)],
     'shot_hot': [('mob/breeze/wind_burst#3', .45, 1.35), ('item/crossbow/shoot#3', .55, 1.2), ('random/explode#4', .26, 1.7)],
+    'rail': [('item/trident/thunder#2', .5, 1.9), ('random/explode#4', .5, 1.6), ('block/beacon/deactivate', .5, 2)],
+    'lob': [('tile/piston/out', .7, .7), ('entity/wind_charge/wind_burst#3', .5, .8)],
+    'blast': [('random/explode#4', .8, 1.15), ('block/amethyst_cluster/break#4', .5, .7)],
     'dry': [('random/click', .4, 1.8)],
     'reload': [('item/crossbow/loading_start', .7, 1.3)],
     'reload_end': [('item/crossbow/loading_end', .8, 1.25), ('tile/piston/in', .16, 2)],
@@ -68,6 +71,7 @@ S = {
     'mob.wreck.11': [('item/goat_horn/call3', 1, .45), ('minecart/base', 1, .4)],
     'mob.wreck.12': [('random/explode#4', .6, .5), ('item/armor/equip_netherite#4', 1, .35)],
     'mob.wreck.13': [('item/goat_horn/call3', 1, .38), ('block/deepslate/break#4', 1, .4)],
+    'honk': [('note/trumpet', .35, .79), ('note/trumpet', .3, 1)],
     'horn': [('item/goat_horn/call3', 1, .5)],
     'chain': [('block/chain/step#6', .9, .6)],
     'mark': [('block/copper_bulb/toggle', .5, 1.4)],
@@ -127,7 +131,7 @@ S = {
     'tick': [('random/wood_click', .25, 1.7)],
     'equip': [('item/armor/equip_netherite#4', .9, 1), ('item/crossbow/loading_end', .5, .9)],
 }
-FAR = {'train_in', 'train_out', 'train_open', 'train_chime', 'shot', 'shot_hot', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
+FAR = {'train_in', 'train_out', 'train_open', 'train_chime', 'shot', 'shot_hot', 'rail', 'lob', 'blast', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
 
 
 def make():

@@ -73,6 +73,10 @@ public final class GearScreen extends RiftScreen {
 		return Rift.id("textures/gui/gear/" + n + ".png");
 	}
 
+	static Identifier art(Gear g, boolean small) {
+		return tex(g.art() + (small ? "_s" : ""));
+	}
+
 	static Identifier art(Slot s, boolean small) {
 		return tex(s.name().toLowerCase(Locale.ROOT) + (small ? "_s" : ""));
 	}
@@ -121,9 +125,9 @@ public final class GearScreen extends RiftScreen {
 			d.image(FADE, x + 1, y + 1, w - 2, h - 2, (g == null ? 0x20000000 : hover || on ? 0x70000000 : 0x50000000) | color);
 			d.fill(x, y + 1, x + 3.5F, y + h - 1, 0xFF000000 | color);
 			d.image(HALO, x + 125, y - 6, 124, h + 12, (g == null ? 0x10000000 : 0x38000000) | color);
-			d.image(art(s, false), x + 124, y + 7, 119, 66, g == null ? 0x80FFFFFF : 0xFFFFFFFF);
+			d.image(g == null ? art(s, false) : art(g, false), x + 124, y + 7, 119, 66, g == null ? 0x80FFFFFF : 0xFFFFFFFF);
 			d.text(g == null ? "지급품" : g.name(), x + 14, y + 26, 15, true, g == null ? DIM : TEXT);
-			d.text(s.ko, x + 14, y + 45, 12, false, DIM);
+			d.text(g == null ? s.ko : g.ko(), x + 14, y + 45, 12, false, DIM);
 			String main = s.stat + " " + Math.round(g == null ? s.base : g.main());
 			d.text(main, x + 14, y + 65, 13, true, 0xFF000000 | color);
 			if (g != null && g.plus() > 0) {
@@ -184,7 +188,7 @@ public final class GearScreen extends RiftScreen {
 		int c = g.grade().color;
 		boolean hover = over(x, y, CELL, CELL);
 		d.panel(x, y, CELL, CELL, 4, 0x38000000 | c, (hover ? 0x80000000 : 0x60000000) | c, on ? 0xFF000000 | c : (hover ? 0xD0000000 : 0x70000000) | c);
-		d.image(art(g.slot(), true), x + 3, y + 1, 50, 50, 0xFFFFFFFF);
+		d.image(art(g, true), x + 3, y + 1, 50, 50, 0xFFFFFFFF);
 		d.fill(x + 4, y + CELL - 5, x + CELL - 4, y + CELL - 3, 0xFF000000 | c);
 		if (g.plus() > 0) {
 			d.right("+" + g.plus(), x + CELL - 5, y + CELL - 9, 11, true, TEXT);
@@ -262,7 +266,7 @@ public final class GearScreen extends RiftScreen {
 		if (g.plus() > 0) {
 			badge("+" + g.plus(), x + w + 10, 182, c);
 		}
-		d.text(g.grade().ko + " " + g.slot().ko + " · " + g.level() + "단계", x, 217, 13, false, DIM);
+		d.text(g.grade().ko + " " + g.ko() + " · " + g.level() + "단계", x, 217, 13, false, DIM);
 		if (!wearing) {
 			String name = on == null ? "지급품" : on.name() + (on.plus() > 0 ? " +" + on.plus() : "");
 			d.right(name, right, 217, 13, true, on == null ? DIM : 0xFF000000 | on.grade().color);
@@ -277,13 +281,15 @@ public final class GearScreen extends RiftScreen {
 			d.fill(x + 14, 236 + i * 25, right - 14, 236.7F + i * 25, 0x14B8C8D4);
 		}
 		d.image(HALO, mid - 150, 216, 300, 170, 0x48000000 | g.grade().color);
-		d.image(art(g.slot(), false), mid - 131, 228, 262, 146, 0xFFFFFFFF);
+		d.image(art(g, false), mid - 131, 228, 262, 146, 0xFFFFFFFF);
 
+		// 총의 종류가 다르면 한 발의 피해를 견주는 것은 뜻이 없다
+		boolean same = g.gun() == (on == null ? g.slot() == Slot.RIFLE ? kr.rift.gear.Gun.RIFLE : null : on.gun());
 		int now = Math.round(on == null ? g.slot().base : on.main()), main = Math.round(g.main());
 		d.text(g.slot().stat, x, 402, 16, false, DIM);
 		float mw = d.width(g.slot().stat, 16, false) + 10;
 		d.text(String.valueOf(main), x + mw, 403, 28, true, TEXT);
-		if (!wearing && main != now) {
+		if (!wearing && same && main != now) {
 			boolean up = main > now;
 			String t = (up ? "+" : "−") + Math.abs(main - now);
 			float bx = x + mw + d.width(String.valueOf(main), 28, true) + 12, bw = d.width(t, 14, true) + 16;

@@ -95,7 +95,7 @@ public final class Travel {
 	/** 지금 어디로도 바로 갈 수 없는 까닭. 갈 수 있으면 null. */
 	public static String barred(ServerPlayer p) {
 		if (Raid.carrying(p)) {
-			return "폐역 안에서는 쓸 수 없습니다";
+			return "밖으로 나가기 전에는 쓸 수 없습니다";
 		}
 		boolean hurt = p.getLastHurtByMob() != null && p.tickCount - p.getLastHurtByMobTimestamp() < 100;
 		return hurt || !p.level().getEntitiesOfClass(RiftMob.class, p.getBoundingBox().inflate(24), Entity::isAlive).isEmpty() ? "침식체가 가까이 있어 갈 수 없습니다" : null;

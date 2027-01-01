@@ -214,8 +214,8 @@ def item_def(name, model):
     save_json(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': model}})
 
 
-def cube(name, ko, tex=None, top=None, light=0, h=16):
-    """정육면체 재질 블록. h<16 이면 낮은 도로면."""
+def cube(name, ko, tex=None, top=None, light=0, h=16, spin=False):
+    """정육면체 재질 블록. h<16 이면 낮은 도로면. spin 이면 자리마다 다른 쪽으로 돌려 놓아 금과 얼룩이 줄지어 보이지 않는다."""
     tex = tex or name
     m = Model(tex)
     m.box(0, 0, 0, 16, h, 16, tex, over={'up': top or tex}, emit=light)
@@ -223,7 +223,7 @@ def cube(name, ko, tex=None, top=None, light=0, h=16):
         if f != 'up' or h == 16:
             e['cullface'] = f
     m.save(name)
-    save_json(f'{ASSETS}/blockstates/{name}.json', {'variants': {'': {'model': f'rift:block/{name}'}}})
+    save_json(f'{ASSETS}/blockstates/{name}.json', {'variants': {'': [{'model': f'rift:block/{name}', 'y': a} for a in (0, 90, 180, 270)] if spin else {'model': f'rift:block/{name}'}}})
     item_def(name, f'rift:block/{name}')
     blocks[name] = {'kind': 'cube' if h == 16 else 'low', 'light': light, 'height': h}
     lang[f'block.rift.{name}'] = ko

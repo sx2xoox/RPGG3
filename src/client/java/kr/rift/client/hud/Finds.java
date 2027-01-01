@@ -119,7 +119,7 @@ public final class Finds {
 			boolean wearing = on != null && on.id() == g.id();
 			float now = on == null ? g.slot().base : on.main();
 			String value = g.slot().stat + (wearing ? " " + Math.round(g.main()) : " " + Math.round(now) + " → " + Math.round(g.main()));
-			d.right(g.grade().ko + " · " + (g.unique() != null ? g.slot().ko + " · " : "") + value, x, y + 20, 13, false, dim);
+			d.right(g.grade().ko + " · " + (g.unique() != null ? g.ko() + " · " : "") + value, x, y + 20, 13, false, dim);
 			y += 40;
 			if (wearing) {
 				d.right("장착함", x, y - 1, 13, true, alpha(Hud.MP, a));

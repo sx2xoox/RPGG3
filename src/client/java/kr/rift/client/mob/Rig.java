@@ -59,6 +59,13 @@ public final class Rig {
 	/** 본마다 회전(도)과 이동(1/16 블록)을 더해 쌓는다. 회전 x+ 는 앞(-z)으로 들어 올리는 방향. */
 	public final class Pose {
 		private final float[] v = new float[bones.length * 6];
+		private final boolean[] hidden = new boolean[bones.length];
+
+		/** 이 본과 거기 달린 것을 그리지 않는다. */
+		public Pose hide(String bone) {
+			hidden[index.get(bone)] = true;
+			return this;
+		}
 
 		public Pose turn(String bone, float x, float y, float z) {
 			return add(bone, 0, x, y, z);
@@ -117,7 +124,7 @@ public final class Rig {
 		float px = parent < 0 ? 0 : bones[parent].x, py = parent < 0 ? 0 : bones[parent].y, pz = parent < 0 ? 0 : bones[parent].z;
 		for (int i = 0; i < bones.length; i++) {
 			Bone b = bones[i];
-			if (b.parent != parent) {
+			if (b.parent != parent || pose.hidden[i]) {
 				continue;
 			}
 			int k = i * 6;

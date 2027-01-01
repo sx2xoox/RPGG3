@@ -57,6 +57,6 @@ class HaulTest {
 				assertNotNull(Relic.roll(tier, r));
 			}
 		}
-		assertEquals(List.of(1, 2, 3), Ruin.BOXES.stream().map(Ruin.Box::tier).distinct().sorted().toList());
+		assertEquals(List.of(1, 2, 3), Ruin.BOXES.stream().map(kr.rift.world.Site.Box::tier).distinct().sorted().toList());
 	}
 }

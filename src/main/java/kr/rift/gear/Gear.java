@@ -6,10 +6,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-/** 장비 한 점. roll 은 0~1 로, 같은 단계와 등급 안에서의 품질이다. unique 는 전설에만 있고 아니면 null. */
-public record Gear(int id, Slot slot, int level, Grade grade, float roll, List<Line> lines, Unique unique, int plus, boolean locked) {
+/** 장비 한 점. roll 은 0~1 로, 같은 단계와 등급 안에서의 품질이다. unique 는 전설에만 있고 아니면 null. gun 은 소총 칸의 장비에만 있다. */
+public record Gear(int id, Slot slot, Gun gun, int level, Grade grade, float roll, List<Line> lines, Unique unique, int plus, boolean locked) {
 	public static final float GROWTH = 1.1F;
 	public static final int MAX_PLUS = 10;
+
+	/** 총이면 마탄 소총이다. */
+	public Gear(int id, Slot slot, int level, Grade grade, float roll, List<Line> lines, Unique unique, int plus, boolean locked) {
+		this(id, slot, slot == Slot.RIFLE ? Gun.RIFLE : null, level, grade, roll, lines, unique, plus, locked);
+	}
 
 	public record Line(Affix affix, int value) {
 	}
@@ -20,13 +25,14 @@ public record Gear(int id, Slot slot, int level, Grade grade, float roll, List<L
 	public static final Codec<Gear> CODEC = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("id").forGetter(Gear::id),
 		named(Slot.values()).fieldOf("slot").forGetter(Gear::slot),
+		named(Gun.values()).optionalFieldOf("gun").forGetter(g -> g.gun == Gun.RIFLE ? Optional.empty() : Optional.ofNullable(g.gun())),
 		Codec.INT.fieldOf("level").forGetter(Gear::level),
 		named(Grade.values()).fieldOf("grade").forGetter(Gear::grade),
 		Codec.FLOAT.fieldOf("roll").forGetter(Gear::roll),
 		LINE.listOf().fieldOf("lines").forGetter(Gear::lines),
 		named(Unique.values()).optionalFieldOf("unique").forGetter(g -> Optional.ofNullable(g.unique())),
 		Codec.INT.optionalFieldOf("plus", 0).forGetter(Gear::plus),
-		Codec.BOOL.optionalFieldOf("locked", false).forGetter(Gear::locked)).apply(i, (id, slot, level, grade, roll, lines, unique, plus, locked) -> new Gear(id, slot, level, grade, roll, lines, unique.orElse(null), plus, locked)));
+		Codec.BOOL.optionalFieldOf("locked", false).forGetter(Gear::locked)).apply(i, (id, slot, gun, level, grade, roll, lines, unique, plus, locked) -> new Gear(id, slot, gun.orElse(slot == Slot.RIFLE ? Gun.RIFLE : null), level, grade, roll, lines, unique.orElse(null), plus, locked)));
 
 	/** 이름으로 저장해, 나중에 순서가 바뀌거나 새로 끼워 넣어도 옛 저장이 깨지지 않게 한다. */
 	private static <E extends Enum<E>> Codec<E> named(E[] all) {
@@ -36,7 +42,21 @@ public record Gear(int id, Slot slot, int level, Grade grade, float roll, List<L
 
 	/** 주 수치. 단계마다 10%, 강화마다 3% 오른다. */
 	public float main() {
-		return slot.base * growth(level) * grade.power * (0.94F + 0.12F * roll) * (1 + 0.03F * plus);
+		return base() * growth(level) * grade.power * (0.94F + 0.12F * roll) * (1 + 0.03F * plus);
+	}
+
+	/** 같은 종류의 지급품이 내는 수치. */
+	public float base() {
+		return gun == null ? slot.base : slot.base * gun.power;
+	}
+
+	public String ko() {
+		return gun == null ? slot.ko : gun.ko;
+	}
+
+	/** 그림 파일의 이름. */
+	public String art() {
+		return (gun == null ? slot.name() : gun.name()).toLowerCase(java.util.Locale.ROOT);
 	}
 
 	public static float growth(int level) {
@@ -49,11 +69,11 @@ public record Gear(int id, Slot slot, int level, Grade grade, float roll, List<L
 		for (Line l : lines) {
 			k += 0.04F + 0.04F * (l.value - l.affix.lo) / (l.affix.hi - l.affix.lo);
 		}
-		return main() / slot.base * (unique != null ? k + 0.12F : k);
+		return main() / base() * (unique != null ? k + 0.12F : k);
 	}
 
 	public String name() {
-		return unique != null ? unique.ko : lines.isEmpty() ? slot.ko : lines.getFirst().affix.prefix + " " + slot.ko;
+		return unique != null ? unique.ko : lines.isEmpty() ? ko() : lines.getFirst().affix.prefix + " " + ko();
 	}
 
 	public int salvage() {
@@ -75,10 +95,10 @@ public record Gear(int id, Slot slot, int level, Grade grade, float roll, List<L
 
 	/** 다른 사람에게 넘어간 장비. 번호는 사람마다 따로 매긴다. */
 	public Gear as(int id) {
-		return new Gear(id, slot, level, grade, roll, lines, unique, plus, false);
+		return new Gear(id, slot, gun, level, grade, roll, lines, unique, plus, false);
 	}
 
 	public Gear with(int plus, boolean locked) {
-		return new Gear(id, slot, level, grade, roll, lines, unique, plus, locked);
+		return new Gear(id, slot, gun, level, grade, roll, lines, unique, plus, locked);
 	}
 }

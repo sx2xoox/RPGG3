@@ -51,6 +51,13 @@ public final class Sounds {
 		Vec3 from = fx.from(), to = fx.to();
 		switch (fx.kind()) {
 			case Packets.FX_SHOT -> play(from, mine && ClientState.now.overload() >= 80 ? "shot_hot" : "shot");
+			case Packets.FX_RAIL -> play(from, "rail");
+			case Packets.FX_SHELL -> {
+				if (fx.hits() == 1) {
+					play(from, "lob");
+				}
+			}
+			case Packets.FX_BLAST -> play(from, "blast");
 			case Packets.FX_BLADE -> {
 				play(from, "blade");
 				if (fx.hits() != 0) {
@@ -84,10 +91,11 @@ public final class Sounds {
 			case Packets.FX_ROCK, Packets.FX_CRATE -> play(from, "rock");
 			case Packets.FX_CHAIN, Packets.FX_CLAW -> play(from, "chain");
 			case Packets.FX_HORN -> play(from, "horn");
+			case Packets.FX_HONK -> play(from, "honk");
 			default -> { }
 		}
-		if (mine && fx.hits() != 0 && fx.kind() != Packets.FX_DRONE) {
-			own(fx.hits() < 0 ? "kill" : fx.kind() != Packets.FX_SHOT ? "hit" : switch (fx.hits()) {
+		if (mine && fx.hits() != 0 && fx.kind() != Packets.FX_DRONE && fx.kind() != Packets.FX_SHELL) {
+			own(fx.hits() < 0 ? "kill" : fx.kind() != Packets.FX_SHOT && fx.kind() != Packets.FX_RAIL ? "hit" : switch (fx.hits()) {
 				case 2 -> "weak";
 				case 3 -> "blocked";
 				case 4 -> "crit";

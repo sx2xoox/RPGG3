@@ -22,6 +22,8 @@ public final class ClientState {
 	public static Journal mail = new Journal();
 	/** 조준선 벌어짐, 명중 표시(남은 틱), 처치 여부, 반동(도). */
 	public static float spread, recoil;
+	/** 조준경을 눈에 댄 정도 (0~1). */
+	public static float scope;
 	public static int hitMark;
 	/** 맞은 종류: 음수 처치, 1 명중, 2 약점, 3 막힘, 4 치명타. */
 	public static int hitKind;
@@ -33,10 +35,20 @@ public final class ClientState {
 	public static kr.rift.parcel.Route route = new kr.rift.parcel.Route();
 	public static String tip = "";
 	public static int tipLeft;
+	/** 거리에서 들은 말과 남은 틱. */
+	public static Packets.Say said = new Packets.Say("", "", -1);
+	public static int saidLeft;
 	/** 레벨이 올랐다는 알림이 남은 틱. */
 	public static int levelled;
 	/** 폐역 안의 상황. */
-	public static Packets.Raid raid = new Packets.Raid(false, 0, 0, false, 0, 0, 0, 0, "");
+	public static Packets.Raid raid = new Packets.Raid(false, 0, 0, 0, 0, false, 0, 0, 0, 0, "");
+	/** 마지막으로 들어갔던 곳의 번호. 나온 뒤의 화면에도 이름을 적는다. */
+	public static int place;
+
+	public static kr.rift.world.Site site() {
+		return kr.rift.world.Site.all().get(place);
+	}
+
 	/** 나왔을 때의 결과. 화면에 띄울 수 있을 때까지 들고 있는다. */
 	public static Packets.Outcome outcome;
 	/** 파티원(나 포함), 나에게 온 요청, 거래 판, 장터. */
@@ -104,6 +116,7 @@ public final class ClientState {
 
 	static void tick() {
 		tipLeft = Math.max(0, tipLeft - 1);
+		saidLeft = Math.max(0, saidLeft - 1);
 		levelled = Math.max(0, levelled - 1);
 		if (route.now != null && route.loaded) {
 			route.left--;      // 서버가 5초마다 다시 맞춰 준다

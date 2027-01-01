@@ -1,5 +1,6 @@
 package kr.rift.combat;
 
+import kr.rift.gear.Gun;
 import kr.rift.gear.Stats;
 import kr.rift.gear.Unique;
 import kr.rift.grow.Perk;
@@ -8,8 +9,8 @@ import kr.rift.grow.Perk;
 public final class Fighter {
 	public static final float MAX_MANA = 100, MANA_REGEN = 0.35F;
 	public static final float MAX_OVERLOAD = 100, HOT = 80, BURST_MIN = 60;
-	public static final float SHOT_OVERLOAD = 2.4F, OVERLOAD_DECAY = 0.7F;
-	public static final int DECAY_DELAY = 30, MAG = 24, RESERVE = 96, FIRE_INTERVAL = 3, RELOAD = 34, WARD_TIME = 80, BLADE_INTERVAL = 9, DODGE_TIME = 7, KILL_AMMO = 16, DRONE_INTERVAL = 10, PULL_INTERVAL = 36, BREAKER_WAIT = 1200;
+	public static final float OVERLOAD_DECAY = 0.7F;
+	public static final int DECAY_DELAY = 30, RESERVE = 96, WARD_TIME = 80, BLADE_INTERVAL = 9, DODGE_TIME = 7, KILL_AMMO = 16, DRONE_INTERVAL = 10, PULL_INTERVAL = 36, BREAKER_WAIT = 1200;
 	public static final float RIFLE = 26, BLADE = 74, STRIKE = 40, SHOCK = 120, BURST_PER_POINT = 3.2F;
 	public static final float HOT_BONUS = 1.25F, WARD_TAKEN = 0.4F, BLADE_MANA = 8, DRONE_MANA = 25, PULL_MANA = 18;
 
@@ -17,7 +18,7 @@ public final class Fighter {
 	public static final float PARRY_GAIN = 15;
 
 	public float mana = MAX_MANA, overload;
-	public int mag = MAG, reserve = RESERVE, reload, ward, dodge;
+	public int mag = Gun.RIFLE.mag, reserve = RESERVE, reload, ward, dodge;
 	public final int[] cooldown = new int[Skill.values().length];
 	/** 낀 장비에서 나온 수치. */
 	public Stats stats = Stats.NONE;
@@ -50,9 +51,9 @@ public final class Fighter {
 		dodge = Math.max(0, dodge - 1);
 		guard = Math.max(0, guard - 1);
 		if (reload > 0 && --reload == 0) {
-			int n = Math.clamp(stats.mag() - mag, 0, reserve);
+			int n = Math.clamp(stats.mag() - mag, 0, reserve / stats.gun.cost);
 			mag += n;
-			reserve -= n;
+			reserve -= n * stats.gun.cost;
 		}
 	}
 
@@ -68,9 +69,20 @@ public final class Fighter {
 		if (!(hot() && stats.has(Unique.IDLING))) {
 			mag--;
 		}
-		fireWait = FIRE_INTERVAL;
-		gain(SHOT_OVERLOAD);
+		fireWait = stats.gun.interval;
+		gain(stats.gun.overload);
 		return true;
+	}
+
+	/** 바뀐 장비를 받는다. 총이 달라졌으면 탄창에 남은 것을 돌려받고 새 총을 장전한다. */
+	public void equip(Stats now) {
+		Gun old = stats.gun;
+		stats = now;
+		if (now.gun != old) {
+			reserve = Math.min(now.reserve(), reserve + mag * old.cost);
+			mag = reload = 0;
+			startReload();
+		}
 	}
 
 	public boolean slash() {
@@ -82,7 +94,7 @@ public final class Fighter {
 	}
 
 	public boolean startReload() {
-		if (reload > 0 || mag >= stats.mag() || reserve == 0) {
+		if (reload > 0 || mag >= stats.mag() || reserve < stats.gun.cost) {
 			return false;
 		}
 		reload = stats.reload();

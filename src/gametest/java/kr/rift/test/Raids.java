@@ -38,6 +38,8 @@ final class Raids {
 		switch (name) {
 			case "raid_out" -> r.out();
 			case "raid_boss" -> r.boss();
+			case "mall_look" -> r.look();
+			case "mall_run" -> r.mall();
 			default -> r.fail();
 		}
 	}
@@ -90,6 +92,109 @@ final class Raids {
 		ctx.waitTicks(4);
 	}
 
+	/** 백화점을 둘러보며, 모든 상자와 배전반과 출구까지 걸어서 갈 수 있는지 잰다. */
+	private void look() {
+		game.getServer().runCommand("gamemode spectator @a");
+		double[][] at = {{237, 66.5, 232, 222, -6}, {262, 72, 214, 62, 14}, {240, 84, 233, 228, 28}, {234, 60, 230, 222, -14}, {236, 77.5, 215, 285, 4}, {229.5, 66, 219, 180, 0}, {252, 69, 180, 0, -8}, {300, 78, 180, 48, 4}, {252, 66, 262, 180, -14}};
+		for (int i = 0; i < at.length; i++) {
+			go(new Vec3(at[i][0], at[i][1], at[i][2]), (float) at[i][3], (float) at[i][4]);
+			ctx.waitTicks(10);
+			game.getConnection().waitForChunksRender(true, 1200);
+			Shots.snapNow(ctx, "mall_look_" + i);
+		}
+		String bad = game.getServer().computeOnServer(s -> unreachable(s.overworld()));
+		Shots.check(ctx, "모든 자리에 걸어서 간다: " + bad, bad::isEmpty);
+	}
+
+	/** 반 칸 높이까지 나눈 칸을 넓혀 가며 걸어서 닿지 못하는 곳을 적는다. 한 칸 조금 넘게 뛰어오르고 세 칸까지 내려선다. */
+	private static String unreachable(net.minecraft.server.level.ServerLevel l) {
+		var site = kr.rift.world.Mall.SITE;
+		java.util.Set<Long> seen = new java.util.HashSet<>();
+		java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+		q.add(new int[] {251, 130, 205});
+		while (!q.isEmpty()) {
+			int[] c = q.poll();
+			if (!seen.add(net.minecraft.core.BlockPos.asLong(c[0], c[1], c[2])) || !site.inside().contains(c[0] + 0.5, c[1] / 2.0, c[2] + 0.5)) {
+				continue;
+			}
+			for (int d = 0; d < 4; d++) {
+				int x = c[0] + (d == 0 ? 1 : d == 1 ? -1 : 0), z = c[2] + (d == 2 ? 1 : d == 3 ? -1 : 0);
+				for (int y = c[1] + 2; y >= c[1] - 6; y--) {
+					if (!stands(l, x, y, z)) {
+						continue;
+					}
+					// 오르거나 내리는 동안 머리와 몸이 걸리지 않아야 한다
+					int top = Math.max(y, c[1]);
+					if (free(l, x, top, z) && free(l, c[0], top, c[2])) {
+						q.add(new int[] {x, y, z});
+					}
+					break;
+				}
+			}
+		}
+		StringBuilder out = new StringBuilder();
+		java.util.function.BiConsumer<String, Vec3> want = (what, v) -> {
+			if (seen.stream().map(net.minecraft.core.BlockPos::of).noneMatch(b -> new Vec3(b.getX() + 0.5, b.getY() / 2.0, b.getZ() + 0.5).distanceTo(v) < 2)) {
+				out.append(what).append(v).append(' ');
+			}
+		};
+		site.boxes().forEach(b -> want.accept("상자", Vec3.atBottomCenterOf(b.pos())));
+		site.breakers().forEach(b -> want.accept("배전반", Vec3.atBottomCenterOf(b.pos())));
+		site.breakers().forEach(b -> want.accept("습격", b.from()));
+		site.lairs().forEach(b -> want.accept("무리", b.at()));
+		site.exits().forEach(e -> want.accept(e.name(), Vec3.atCenterOf(e.seal()).add(e.facing().getStepX() * 1.5, -1.5, e.facing().getStepZ() * 1.5)));
+		System.out.println("[백화점] 닿는 칸 " + seen.size() + " 못 닿는 곳 " + out);
+		return out.toString();
+	}
+
+	private static boolean free(net.minecraft.server.level.ServerLevel l, int x, int y2, int z) {
+		return l.noCollision(new net.minecraft.world.phys.AABB(x + 0.2, y2 / 2.0 + 0.02, z + 0.2, x + 0.8, y2 / 2.0 + 1.8, z + 0.8));
+	}
+
+	private static boolean stands(net.minecraft.server.level.ServerLevel l, int x, int y2, int z) {
+		return free(l, x, y2, z) && !l.noCollision(new net.minecraft.world.phys.AABB(x + 0.2, y2 / 2.0 - 0.45, z + 0.2, x + 0.8, y2 / 2.0 - 0.02, z + 0.8));
+	}
+
+	private void mall() {
+		var site = kr.rift.world.Mall.SITE;
+		go(site.door(), 0, 0);
+		ctx.waitTicks(14);
+		Shots.snapNow(ctx, "mall_door");
+		until("정문 앞에 서 있으면 들어간다", 60, Raid::carrying);
+		ctx.waitTicks(20);
+		Shots.snapNow(ctx, "mall_start");
+		for (int i = 0; i < 3; i++) {
+			int n = i;
+			var b = site.breakers().get(i);
+			Vec3 at = Vec3.atBottomCenterOf(b.pos().relative(b.facing()));
+			go(at, b.facing().toYRot() + 180, 10);
+			ctx.waitTicks(25);
+			quiet();
+			if (i == 1) {
+				Shots.snapNow(ctx, "mall_power");
+			}
+			until("배전반을 올린다 " + (i + 1), 60, p -> id(p.level().getBlockState(b.pos())).equals("mall_power_on"));
+			until("소리를 듣고 무리가 온다 " + (i + 1), 3, p -> Raid.mobs().size() >= b.mobs().length && Raid.opened(2) == (n == 2));
+			ctx.waitTicks(4);
+			if (i == 1) {
+				Shots.snapNow(ctx, "mall_wave");
+			}
+			quiet();
+		}
+		until("결정심을 얻는다", 2, p -> Raid.of(p).items.stream().anyMatch(f -> f.relic() == Relic.HEART));
+		go(new Vec3(268.5, 83, 223.5), -90, 0);
+		ctx.waitTicks(15);
+		quiet();
+		Shots.snapNow(ctx, "mall_lift");
+		go(site.exits().get(2).at(), -90, 0);
+		until("승강기로 나온다", 120, p -> !Raid.carrying(p) && p.position().distanceTo(site.exits().get(2).out()) < 2);
+		ctx.waitTicks(30);
+		Shots.snapNow(ctx, "mall_result");
+		Loots.click(ctx, "close");
+		go(new Vec3(251.5, 71, 210), 0, 0);
+		until("들어오지 않은 사람은 밖으로 나온다", 5, p -> p.position().distanceTo(site.mouth()) < 2);
+	}
+
 	private void out() {
 		go(Ruin.DOOR, -90, 0);
 		ctx.waitTicks(14);
@@ -98,8 +203,8 @@ final class Raids {
 		ctx.waitTicks(10);
 		Shots.check(ctx, "남은 시간이 보인다", () -> ClientState.raid.in() && ClientState.raid.left() > 700 && Integer.bitCount(ClientState.raid.exits()) == 1);
 		Shots.snapNow(ctx, "raid_start");
-		Ruin.Box b = Ruin.BOXES.get(4);
-		go(new Vec3(b.x() + 1.9, b.y(), Ruin.Z + b.s() + 0.5), 90, 25);
+		kr.rift.world.Site.Box b = Ruin.BOXES.get(4);
+		go(new Vec3(b.pos().getX() + 1.9, b.pos().getY(), b.pos().getZ() + 0.5), 90, 25);
 		ctx.waitTicks(12);
 		quiet();
 		Shots.snapNow(ctx, "raid_search");
@@ -114,7 +219,7 @@ final class Raids {
 		Shots.snapNow(ctx, "raid_mobs");
 		quiet();
 		int e = game.getServer().computeOnServer(s -> Raid.opened(0) ? 0 : 1);
-		Ruin.Exit x = Ruin.EXITS.get(e), shut = Ruin.EXITS.get(1 - e);
+		kr.rift.world.Site.Exit x = Ruin.EXITS.get(e), shut = Ruin.EXITS.get(1 - e);
 		go(e == 0 ? new Vec3(350.5, 58, Ruin.Z + 6.5) : new Vec3(314.5, 51, Ruin.Z - 0.5), e == 0 ? -90 : 90, 0);
 		ctx.waitTicks(12);
 		quiet();

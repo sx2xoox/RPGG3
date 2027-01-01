@@ -66,7 +66,21 @@ public final class Combat {
 	private record Echo(LivingEntity target, float amount, int at) {
 	}
 
+	/** 날아가는 유탄. 작은 것은 다시 나뉘지 않는다. */
+	private static final class Shell {
+		Vec3 at, go;
+		final boolean small;
+		int left = 70;
+
+		Shell(Vec3 at, Vec3 go, boolean small) {
+			this.at = at;
+			this.go = go;
+			this.small = small;
+		}
+	}
+
 	private static final class Session {
+		final List<Shell> shells = new ArrayList<>();
 		final Fighter fighter = new Fighter();
 		final List<LivingEntity> targets = new ArrayList<>();
 		final List<Echo> echoes = new ArrayList<>();
@@ -161,6 +175,9 @@ public final class Combat {
 				}
 			}
 		}
+		for (Shell b : List.copyOf(s.shells)) {
+			fly(p, s, b);
+		}
 		if (s.goalMax > 0) {
 			s.targets.removeIf(t -> !t.isAlive());
 			s.goal = s.goalMax - s.targets.size();
@@ -248,10 +265,14 @@ public final class Combat {
 			hook(p, f);
 			return;
 		}
-		boolean rifle = p.getMainHandItem().is(RiftItems.get("mana_rifle"));
+		boolean rifle = p.getMainHandItem().is(RiftItems.get(f.stats.gun.item));
 		if (action == Packets.FIRE) {
 			if (rifle && f.fire()) {
-				shoot(p, f);
+				switch (f.stats.gun) {
+					case RIFLE -> shoot(p, f);
+					case RAIL -> rail(p, f);
+					case PULSE -> lob(p);
+				}
 			} else if (p.getMainHandItem().is(RiftItems.get("mana_blade")) && f.slash()) {
 				slash(p, f, f.stats.main(Slot.BLADE), 3.8, true);
 			} else if (p.getMainHandItem().is(RiftItems.get("tactical_drone"))) {
@@ -288,6 +309,78 @@ public final class Combat {
 			}
 		}
 		fx(p, Packets.FX_SHOT, eye, end, hits);
+	}
+
+	/** 한 줄로 선 적을 모두 꿰뚫는다. 꿰뚫을 때마다 힘이 조금씩 빠진다. */
+	private static void rail(ServerPlayer p, Fighter f) {
+		Vec3 eye = p.getEyePosition(), dir = p.getLookAngle();
+		Vec3 end = p.level().clip(new ClipContext(eye, eye.add(dir.scale(RANGE * 1.5)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+		List<LivingEntity> in = new ArrayList<>();
+		Vec3 to = end;
+		for (EntityHitResult h; in.size() < 6 && (h = RiftMob.pick(p, eye, to, e -> valid(p, e) && !in.contains(e))) != null;) {
+			in.add((LivingEntity) h.getEntity());
+		}
+		float amount = f.outgoing(f.stats.main(Slot.RIFLE)), step = f.stats.has(Unique.EXPRESS) ? 1.3F : 0.85F;
+		int best = 0;
+		for (LivingEntity e : in) {
+			int hit = damage(p, e, amount);
+			push(p, e, 0.45);
+			best = best < 0 || hit < 0 ? -1 : hit == 3 ? Math.max(best, best == 0 ? 3 : best) : best == 3 ? hit : Math.max(best, hit);
+			amount *= step;
+		}
+		fx(p, Packets.FX_RAIL, eye, end, best);
+	}
+
+	private static void lob(ServerPlayer p) {
+		Vec3 dir = p.getLookAngle();
+		session(p).shells.add(new Shell(p.getEyePosition().add(0, -0.12, 0), dir.scale(1.75).add(0, 0.13, 0), false));
+		fx(p, Packets.FX_SHELL, p.getEyePosition(), p.getEyePosition().add(dir), 1);
+	}
+
+	private static void fly(ServerPlayer p, Session s, Shell b) {
+		Vec3 to = b.at.add(b.go);
+		HitResult wall = p.level().clip(new ClipContext(b.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+		EntityHitResult hit = aim(p, b.at, wall.getLocation());
+		boolean end = hit != null || wall.getType() != HitResult.Type.MISS || --b.left <= 0;
+		Vec3 stop = hit != null ? hit.getLocation() : wall.getLocation();
+		if (!b.small || b.left < 68) {
+			fx(p, Packets.FX_SHELL, b.at, stop, 0);
+		}
+		b.at = stop;
+		b.go = b.go.scale(0.985).add(0, -0.065, 0);
+		if (end) {
+			s.shells.remove(b);
+			// 벽에 파묻히지 않게 조금 물러난 자리에서 터뜨린다
+			blast(p, s, b, stop.subtract(b.go.normalize().scale(0.25)));
+		}
+	}
+
+	/** 가운데에서 멀수록 약해진다. 쏜 사람과 시민은 다치지 않는다. */
+	private static void blast(ServerPlayer p, Session s, Shell b, Vec3 at) {
+		Fighter f = fighter(p);
+		double r = b.small ? 2.4 : 3.6;
+		float amount = f.outgoing(f.stats.main(Slot.RIFLE)) * (b.small ? 0.3F : 1);
+		int n = 0;
+		boolean kill = false;
+		for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2, r * 2, r * 2).inflate(4), e -> valid(p, e) && RiftMob.nearSqr(e, at) <= r * r)) {
+			Vec3 c = e.getBoundingBox().getCenter();
+			if (p.level().clip(new ClipContext(at, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) {
+				continue;
+			}
+			float far = (float) (Math.sqrt(RiftMob.nearSqr(e, at)) / r);
+			kill |= damage(p, e, amount * (1 - 0.5F * far), at) < 0;
+			Vec3 away = at.subtract(c);
+			e.knockback(b.small ? 0.2 : 0.5, away.x, away.z, source(p), 0);
+			n++;
+		}
+		fx(p, Packets.FX_BLAST, at, at.add(0, r, 0), kill ? -n : n);
+		if (!b.small && f.stats.has(Unique.PILEUP)) {
+			double turn = p.getRandom().nextDouble() * Math.PI * 2;
+			for (int i = 0; i < 3; i++) {
+				double a = turn + i * Math.PI * 2 / 3;
+				s.shells.add(new Shell(at.add(0, 0.2, 0), new Vec3(Math.cos(a) * 0.26, 0.42, Math.sin(a) * 0.26), true));
+			}
+		}
 	}
 
 	private static EntityHitResult aim(ServerPlayer p, Vec3 from, Vec3 to) {
@@ -565,11 +658,26 @@ public final class Combat {
 		}
 	}
 
+	/** 첫 칸의 총을 지금 낀 것으로 바꿔 든다. */
+	public static void hold(ServerPlayer p, kr.rift.gear.Gun gun) {
+		for (int i = 0; i < 4; i++) {
+			ItemStack s = p.getInventory().getItem(i);
+			if (!s.is(RiftItems.get(gun.item)) && gun(s)) {
+				p.getInventory().setItem(i, new ItemStack(RiftItems.get(gun.item)));
+			}
+		}
+	}
+
+	private static boolean gun(ItemStack s) {
+		return java.util.Arrays.stream(kr.rift.gear.Gun.values()).anyMatch(g -> s.is(RiftItems.get(g.item)));
+	}
+
 	/** 무기를 쥐여 준다. */
 	private static void arm(ServerPlayer p) {
 		for (int i = 0; i < 4; i++) {
 			p.getInventory().setItem(i, new ItemStack(RiftItems.get(RiftItems.WEAPONS.get(i))));
 		}
+		hold(p, fighter(p).stats.gun);
 		p.getInventory().setSelectedSlot(0);
 	}
 
@@ -600,7 +708,7 @@ public final class Combat {
 	}
 
 	private static boolean armed(ServerPlayer p) {
-		return p.getInventory().getItem(0).is(RiftItems.get("mana_rifle"));
+		return gun(p.getInventory().getItem(0));
 	}
 
 	/** 근처 사람들에게 효과를 보낸다. 몬스터도 이걸 쓴다. */

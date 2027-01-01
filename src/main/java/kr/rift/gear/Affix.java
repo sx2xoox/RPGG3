@@ -30,6 +30,11 @@ public enum Affix {
 		this.slots = List.of(slots);
 	}
 
+	/** 탄창이 작은 총에는 탄창 옵션이 붙지 않는다. */
+	public boolean fits(Slot s, Gun g) {
+		return fits(s) && (this != MAG || g == Gun.RIFLE);
+	}
+
 	public boolean fits(Slot s) {
 		return slots.contains(s);
 	}

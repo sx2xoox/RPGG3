@@ -90,7 +90,7 @@ def core():
 
 
 # 장비마다 (모델, 방위, 높이, 기울기). 방위 180 은 서쪽에서 보는 옆모습
-VIEW = {'rifle': (180, 14, 4), 'blade': (180, 6, -24), 'drone': (232, 30, 0), 'gauntlet': (214, 26, -6), 'vest': (294, 13, 0), 'core': (288, 14, 0)}
+VIEW = {'rifle': (180, 14, 4), 'rail': (180, 14, 4), 'pulse': (196, 16, 4), 'blade': (180, 6, -24), 'drone': (232, 30, 0), 'gauntlet': (214, 26, -6), 'vest': (294, 13, 0), 'core': (288, 14, 0)}
 
 
 def make():
@@ -105,7 +105,7 @@ def make():
     for i, w in enumerate((44, 30, 14)): v.line((64 - w, 38 + i * 26), (64 + w, 38 + i * 26), w=8)
     v.save('sort')
     t = Tex(16, c='#5d5142'); c = '#5d5142'; t.r(0, 0, 16, 1, lum(c, .25)); t.r(0, 15, 16, 1, lum(c, -.35)); t.r(0, 5, 16, 1, lum(c, -.18)); t.r(0, 10, 16, 1, lum(c, -.18)); t.save(f'item/{B}'); Tex(16, c='#cfd3d2').save('item/w_plate')
-    M = {'rifle': weapons.MODELS['mana_rifle'], 'blade': weapons.MODELS['mana_blade'], 'drone': weapons.MODELS['tactical_drone'], 'gauntlet': weapons.MODELS['gravity_gauntlet'], 'vest': vest(), 'core': core()}
+    M = {'rifle': weapons.MODELS['mana_rifle'], 'rail': weapons.MODELS['rail_sniper'], 'pulse': weapons.MODELS['pulse_launcher'], 'blade': weapons.MODELS['mana_blade'], 'drone': weapons.MODELS['tactical_drone'], 'gauntlet': weapons.MODELS['gravity_gauntlet'], 'vest': vest(), 'core': core()}
     for n, m in M.items():
         for size, w, h in (('', 576, 320), ('_s', 128, 128)):
             T = Tex(1); T.im = shot(m, w, h, *VIEW[n][:2], roll=VIEW[n][2], pad=.07 if size else .05); T.save(f'gui/gear/{n}{size}', BLUR)

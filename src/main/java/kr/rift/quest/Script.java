@@ -11,6 +11,8 @@ import kr.rift.world.Dock;
 import kr.rift.world.Nest;
 import kr.rift.world.Places;
 import kr.rift.world.Ruin;
+import kr.rift.world.Mall;
+import kr.rift.world.Site;
 import kr.rift.world.Places.Kind;
 import kr.rift.world.Places.Place;
 
@@ -273,6 +275,46 @@ public final class Script {
 			.report("다시 여섯 개예요.", "세 봤어요. 맞네.").report("하나는 저를 따라오던데요.", "인기가 많네. 좋은 거 아니에요.")
 			.pay(30, Grade.FINE).plan(p -> List.of(go(p), kill(p, "떠도는 가로등 처치", 6, LAMPS), talk("박순자 회장에게 알리기")));
 
+		Place mall = new Place("새마루백화점", (int) Mall.MOUTH.x, Y, (int) Mall.MOUTH.z);
+		new Draft("sc1", Contact.SCRAP, "문 닫은 백화점", mall).after("mj1", "hq2")
+			.say("용두동에서 고물상 하는 차명길이오. 보급소 서 군이 번호를 주더군.", "새마루백화점이라고 아나. 재작년에 영업종료 현수막 걸고 그대로야. 직원들이 금고도 못 비우고 나왔어.", "들고 나오는 건 전부 자네 거요. 나는 값만 쳐 주겠소.")
+			.accept("들어가 보겠습니다.", "정문으로 들어가면 셔터가 내려와. 나오는 문은 따로 찾아야 해.")
+			.ask("안에는 뭐가 있나요?", "마네킹. 그리고 마네킹 아닌 거.", "불 꺼진 매장은 셔터부터 봐. 안쪽에서 민 자국이 있으면 지나가고.")
+			.ask("4층까지 올라가도 됩니까?", "에스컬레이터는 멈췄어도 계단이지. 비싼 건 원래 위층에 있는 법이고.")
+			.report("멀쩡히 나왔습니다.", "그게 제일 비싼 물건이야. 물건부터 봅시다.")
+			.report("정말 그대로 있더군요.", "그날 점심시간이었거든. 식품관에 국밥이 그대로였다지.")
+			.thanks("자주 봅시다. 값은 늘 후하게 치겠소.")
+			.pay(70, Grade.RARE).plan(p -> List.of(go(p), escape(p, Mall.SITE), talk("차명길 사장에게 알리기")));
+
+		new Draft("sc2", Contact.SCRAP, "승강기가 서는 층", mall).after("sc1").stage(2)
+			.say("백화점 얘기 하나 더 합시다.", "화물 승강기가 4층에 서 있어. 비상 배전반 세 개를 올리면 움직인다고, 거기 시설과에 있던 친구가 그러더군.", "지하, 2층, 4층. 순서는 상관없고.")
+			.accept("세 개 다 올려 보죠.", "올릴 때마다 시끄러울 거요. 등 뒤를 비워 두지 마시오.")
+			.ask("승강기에 뭐가 있습니까?", "마지막 날 내리려던 짐. 송장은 내가 갖고 있소.")
+			.ask("그 시설과 분은요?", "잘 있어. 계단은 절대 안 탄다더군.")
+			.report("승강기 타고 내려왔습니다.", "그 소리가 여기까지 들렸소. 이 년 만에.")
+			.report("다른 문으로 나왔습니다.", "살아 나온 사람한테 따질 건 없지. 승강기는 어디 안 가.")
+			.thanks("송장에 적힌 건 다 맞았소. 자네 몫은 따로 떼어 놨고.")
+			.pay(110, Grade.EPIC).plan(p -> List.of(go(p), escape(p, Mall.SITE), talk("차명길 사장에게 알리기")));
+
+		new Draft("sc_mall", Contact.SCRAP, "백화점 한 바퀴", mall)
+			.say("단골이 시계를 찾소. 백화점 것만 고집해.", "가는 김에 챙길 만한 거 있으면 챙겨 오시오.")
+			.accept("한 바퀴 돌고 올게요.", "시간은 십이 분이야. 시계 보러 갔다가 시간을 놓치면 안 되지.")
+			.ask("직접 가시지 그래요?", "무릎이 둘 다 파업 중이야.")
+			.report("다녀왔습니다.", "어디 봅시다. 흠, 나쁘지 않아.").report("시계는 못 찾았어요.", "그럼 단골이 또 오겠군. 나쁘지 않아.")
+			.pay(44, Grade.FINE).plan(p -> List.of(go(p), escape(p, Mall.SITE), talk("차명길 사장에게 알리기")));
+		new Draft("sc_copper", Contact.SCRAP, "{곳} 구리선", Kind.CITY)
+			.say("{곳} 공사장에 구리선 묶음이 세 개 남았소.", "현장 소장하고는 얘기가 끝났고, 남은 건 거기 죽치고 있는 놈들이야.")
+			.accept("묶음만 들고 오면 되죠?", "그래. 무게 속일 생각은 말고. 나는 들어만 봐도 알아.")
+			.ask("구리가 그렇게 비싸요?", "자네 총 안에도 들었어. 반 근쯤.")
+			.report("세 묶음 다 있습니다.", "저울이 그렇다는군. 내 손도 그렇고.").report("무거워서 혼났습니다.", "비싼 건 원래 무거워.")
+			.pay(28, Grade.COMMON).plan(p -> List.of(go(p), kill(p, "공사장 비우기", 6, MIXED), scan(p, "구리선 챙기기", 3, "pallet"), talk("차명길 사장에게 알리기")));
+		new Draft("sc_core", Contact.SCRAP, "{곳} 깨진 핵", Kind.PLANT)
+			.say("방패 든 놈들 등에 박힌 거 있지. 깨진 것도 사는 사람이 있소.", "{곳}에 몇 마리 모여 있다는군.")
+			.accept("깨뜨려서 가져오겠습니다.", "살살 깨뜨려. 조각이 크면 더 쳐 주지.")
+			.ask("누가 그런 걸 사요?", "손님 얘기는 안 하는 게 내 장사 밑천이야.")
+			.report("핵 조각입니다.", "아직 따뜻하군. 장갑 끼고 만지길 잘했어.").report("조각이 좀 작습니다.", "작은 건 작은 대로 임자가 있소.")
+			.pay(42, Grade.FINE).plan(p -> List.of(go(p), kill(p, "침식체 처치", 9, HEAVY), talk("차명길 사장에게 알리기")));
+
 		new Draft("rv_round", Contact.RIVER, "{곳} 강변 순찰", Kind.RIVERSIDE)
 			.say("{곳} 쪽 강변도로에 또 올라왔습니다.", "저희 인원이 다리 쪽에 묶여 있어서요. 부탁 좀 드립니다.")
 			.accept("제가 보겠습니다.", "고맙습니다. 둔치로는 못 내려가게만 해 주세요.")
@@ -303,7 +345,11 @@ public final class Script {
 	}
 
 	private static Goal escape(Place p) {
-		return new Goal(Goal.Type.RUIN, "폐역에서 살아 나오기", List.of(spot(p)), 1, List.of());
+		return escape(p, Ruin.SITE);
+	}
+
+	private static Goal escape(Place p, Site s) {
+		return new Goal(Goal.Type.RUIN, s.ko() + "에서 살아 나오기", List.of(spot(p)), 1, List.of(), s.id());
 	}
 
 	private static Goal go(Place p) {

@@ -187,7 +187,7 @@ public final class Delivery {
 	/** 새는 마력에 끌린 침식체가 앞길을 막는다. */
 	private static void ambush(ServerPlayer p) {
 		ServerLevel level = p.level();
-		if (Ruin.INSIDE.contains(p.position())) {
+		if (kr.rift.world.Site.at(p.position()) != null) {
 			return;
 		}
 		float yaw = p.getRootVehicle().getYRot() * Mth.DEG_TO_RAD;

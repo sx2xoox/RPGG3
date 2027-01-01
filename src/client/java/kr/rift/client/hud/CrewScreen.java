@@ -44,8 +44,8 @@ public final class CrewScreen extends RiftScreen {
 
 	private static final UUID NOBODY = new UUID(0, 0);
 	private static final int SURE = 50;
-	static final String[] WEAPON = {"소총", "검", "드론", "건틀릿", "방패"};
-	static final int[] ROLE = {0xFFE8716A, 0xFFE8716A, 0xFF58C7D8, 0xFFB48CF0, 0xFF6FA8F0};
+	static final String[] WEAPON = {"소총", "검", "드론", "건틀릿", "방패", "저격총", "유탄"};
+	static final int[] ROLE = {0xFFE8716A, 0xFFE8716A, 0xFF58C7D8, 0xFFB48CF0, 0xFF6FA8F0, 0xFFE8716A, 0xFFE8716A};
 	private static final Identifier HALO = Rift.id("textures/gui/gear/halo.png");
 	private Tab tab;
 	/** 물건을 고르는 중인가, 돈을 적는 중인가(-1 이면 아니고, 아니면 지금까지 적은 값). */
@@ -259,7 +259,7 @@ public final class CrewScreen extends RiftScreen {
 		scroll = Math.clamp(scroll, 0, Math.max(0, all.size() - room));
 		for (Gear g : all.subList(scroll, Math.min(all.size(), scroll + room))) {
 			boolean on = goods ? ClientState.table.mine().gear().stream().anyMatch(o -> o.id() == g.id()) : selling && stall == g.id();
-			plate(58, y, 249, 42, 0xFF000000 | g.grade().color, on, "gear/" + g.slot().name().toLowerCase(Locale.ROOT));
+			plate(58, y, 249, 42, 0xFF000000 | g.grade().color, on, "gear/" + g.art());
 			d.text(Alerts.clip(d, g.name(), 13, 150), 126, y + 18, 13, true, TEXT);
 			d.text(g.level() + "단계 " + g.grade().ko + (g.plus() > 0 ? " +" + g.plus() : ""), 126, y + 34, 12, false, 0xFF000000 | g.grade().color);
 			d.right(String.valueOf(Math.round(g.main())), 298, y + 34, 12, true, DIM);
@@ -351,7 +351,7 @@ public final class CrewScreen extends RiftScreen {
 		d.text(mine ? "누르면 빠집니다" : h.name() + " · 침식 " + h.stage() + "단계", x, 236, 13, false, DIM);
 		List<Thing> all = new ArrayList<>();
 		for (Gear g : h.gear()) {
-			all.add(new Thing("gear/" + g.slot().name().toLowerCase(Locale.ROOT), g.name(), g.plus() > 0 ? "+" + g.plus() : g.level() + "단계", g.grade().color, () -> offer(Trades.GEAR, g.id(), 0)));
+			all.add(new Thing("gear/" + g.art(), g.name(), g.plus() > 0 ? "+" + g.plus() : g.level() + "단계", g.grade().color, () -> offer(Trades.GEAR, g.id(), 0)));
 		}
 		for (int n : h.goods()) {
 			Market.Good g = Market.Good.values()[n / 100];
@@ -486,7 +486,7 @@ public final class CrewScreen extends RiftScreen {
 		for (Bazaar.Stall s : all.subList(Math.min(scroll, Math.max(0, all.size() - 9)), Math.min(all.size(), Math.min(scroll, Math.max(0, all.size() - 9)) + 9))) {
 			Gear g = s.gear();
 			boolean on = !selling && stall == s.id(), mine = s.seller().equals(me);
-			plate(363, y, 508, 52, 0xFF000000 | g.grade().color, on, "gear/" + g.slot().name().toLowerCase(Locale.ROOT));
+			plate(363, y, 508, 52, 0xFF000000 | g.grade().color, on, "gear/" + g.art());
 			d.text(g.name() + (g.plus() > 0 ? " +" + g.plus() : ""), 436, y + 23, 15, true, TEXT);
 			d.text(g.level() + "단계 " + g.grade().ko + " · " + g.slot().stat + " " + Math.round(g.main()), 436, y + 42, 12, false, 0xFF000000 | g.grade().color);
 			d.right(Market.won(s.price()), 859, y + 23, 15, true, !mine && ClientState.purse.money < s.price() ? BAD : TEXT);
@@ -508,9 +508,9 @@ public final class CrewScreen extends RiftScreen {
 			return;
 		}
 		int c = g.grade().color;
-		d.text(g.level() + "단계 " + g.grade().ko + " " + g.slot().ko, x, 157, 13, false, DIM);
+		d.text(g.level() + "단계 " + g.grade().ko + " " + g.ko(), x, 157, 13, false, DIM);
 		d.image(HALO, mid - 150, 180, 300, 170, 0x48000000 | c);
-		d.image(Rift.id("textures/gui/gear/" + g.slot().name().toLowerCase(Locale.ROOT) + ".png"), mid - 140, 186, 280, 156, 0xFFFFFFFF);
+		d.image(Rift.id("textures/gui/gear/" + g.art() + ".png"), mid - 140, 186, 280, 156, 0xFFFFFFFF);
 		d.text(g.name() + (g.plus() > 0 ? " +" + g.plus() : ""), x, 376, 18, true, 0xFF000000 | c);
 		float w = d.right(String.valueOf(Math.round(g.main())), right, 376, 18, true, TEXT);
 		d.right(g.slot().stat, right - w - 8, 376, 13, false, DIM);

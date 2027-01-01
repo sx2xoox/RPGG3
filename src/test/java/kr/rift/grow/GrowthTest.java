@@ -119,7 +119,7 @@ class GrowthTest {
 	@Test
 	void fightTreeHelpsButGearStillMatters() {
 		Stats none = new Stats(Map.of(), new Growth()), all = new Stats(Map.of(), full(Perk.Tree.FIGHT));
-		double rifle = dps(all, Slot.RIFLE, Fighter.FIRE_INTERVAL) / dps(none, Slot.RIFLE, Fighter.FIRE_INTERVAL);
+		double rifle = dps(all, Slot.RIFLE, kr.rift.gear.Gun.RIFLE.interval) / dps(none, Slot.RIFLE, kr.rift.gear.Gun.RIFLE.interval);
 		double blade = dps(all, Slot.BLADE, all.swing()) / dps(none, Slot.BLADE, none.swing());
 		System.out.printf("[균형] 전투 갈래: 소총 %.2f배, 블레이드 %.2f배%n", rifle, blade);
 		assertTrue(rifle > 1.15 && rifle < 1.6 && blade > 1.3 && blade < 1.9, rifle + " " + blade);

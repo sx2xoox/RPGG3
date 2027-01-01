@@ -19,9 +19,12 @@ public final class Stats {
 	private final Set<Unique> uniques = EnumSet.noneOf(Unique.class);
 
 	private final Growth grown;
+	/** 들고 있는 총. */
+	public final Gun gun;
 
 	public Stats(Map<Slot, Gear> worn, Growth grown) {
 		this.grown = grown;
+		gun = worn.containsKey(Slot.RIFLE) ? worn.get(Slot.RIFLE).gun() : Gun.RIFLE;
 		for (Slot s : Slot.values()) {
 			main.put(s, worn.containsKey(s) ? worn.get(s).main() : s.base);
 		}
@@ -124,11 +127,11 @@ public final class Stats {
 	}
 
 	public int mag() {
-		return Fighter.MAG + sum(Affix.MAG);
+		return gun.mag + sum(Affix.MAG);
 	}
 
 	public int reload() {
-		return Math.round(Fighter.RELOAD * (1 - Math.min(60, sum(Affix.RELOAD) + value(Perk.HANDS)) / 100F));
+		return Math.round(gun.reload * (1 - Math.min(60, sum(Affix.RELOAD) + value(Perk.HANDS)) / 100F));
 	}
 
 	public int ward() {

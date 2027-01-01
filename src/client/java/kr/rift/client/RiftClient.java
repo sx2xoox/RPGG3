@@ -54,6 +54,8 @@ public final class RiftClient implements ClientModInitializer {
 		for (Ride r : Ride.values()) {
 			EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, Vehicle.type(r), ctx -> new VehicleRenderer(ctx, r));
 		}
+		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, kr.rift.street.Street.CAR, kr.rift.client.street.CarRenderer::new);
+		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, kr.rift.street.Street.PERSON, kr.rift.client.street.PersonRenderer::new);
 		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, MetroSeat.TYPE, NoopRenderer::new);
 		Trains.register();
 		Keys.register();

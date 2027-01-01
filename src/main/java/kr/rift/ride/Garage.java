@@ -83,7 +83,7 @@ public final class Garage {
 		if (!p.isAlive() || p.isSpectator() || p.isPassenger()) {
 			return false;
 		}
-		if (kr.rift.world.Ruin.INSIDE.contains(p.position())) {
+		if (kr.rift.world.Site.at(p.position()) != null) {
 			tip(p, "여기서는 탈것을 부를 수 없습니다");
 			return false;
 		}

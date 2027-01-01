@@ -61,7 +61,7 @@ public final class FallenScreen extends RiftScreen {
 		d.fill(LEFT, y, RIGHT, y + 1, LINE);
 		row(y, "원인", cause);
 		row(y + 45, "장비와 돈", "그대로 있습니다");
-		row(y + 90, "일어날 곳", raid ? "폐역 앞" : "시작 지점");
+		row(y + 90, "일어날 곳", raid ? ClientState.site().ko() + " 앞" : "시작 지점");
 		button(LEFT, BOTTOM - 66, 376, 39, "rise", "다시 일어나기", 1, can, () -> {
 			sent = true;
 			minecraft.player.respawn();

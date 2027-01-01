@@ -82,7 +82,7 @@ public final class Shop {
 			return;
 		}
 		if (op != USE && Raid.carrying(p)) {
-			Garage.tip(p, "폐역 안에서는 거래할 수 없습니다");
+			Garage.tip(p, "밖으로 나가기 전에는 거래할 수 없습니다");
 			return;
 		}
 		Purse purse = Garage.of(p);

@@ -40,11 +40,15 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("dock", kr.rift.world.Dock.HORN.getX() - 3.5, 65, kr.rift.world.Dock.HORN.getZ() + 0.5, 270, 4, 12700),
 		new Shot("grow", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("home", 18, 65, 0.5, 90, 0, 13600),
+		new Shot("street", 7.8, 65, 22.5, 180, 0, 2000),
 		new Shot("outfit", 18, 65, 0.5, 90, 0, 6000),
 		new Shot("map", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("parcel", 20.5, 65, 4.5, 270, 0, 13300),
 		new Shot("craft", -541.5, 64.6, 3.5, 0, -2, 12900),
 		new Shot("menu", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("guns", 6.5, 65, 30.5, 180, 0, 6000),
+		new Shot("mall_look", 251.5, 65, 205.5, 0, 0, 5000),
+		new Shot("mall_run", 251.5, 65, 198.5, 0, 0, 5000),
 		new Shot("raid_out", 311.5, 65, 185.5, 90, 0, 12900),
 		new Shot("raid_boss", 311.5, 65, 185.5, 90, 0, 12900),
 		new Shot("raid_fail", 311.5, 65, 185.5, 90, 0, 12900),
@@ -144,6 +148,8 @@ public final class Shots implements FabricClientGameTest {
 			server.runCommand("gamerule minecraft:advance_weather false");
 			server.runCommand("gamerule minecraft:send_command_feedback false");
 			save = game.getWorldSave();
+			// 다른 시험이 길 위에서 싸우는 동안에는 차와 시민을 내보내지 않는다
+			kr.rift.street.Street.on = false;
 			for (Shot s : shots) {
 				server.runCommand("time set " + s.time);
 				server.runCommand("gamemode spectator @a");
@@ -242,6 +248,10 @@ public final class Shots implements FabricClientGameTest {
 					Homes.run(ctx, game);
 					continue;
 				}
+				if (s.name.equals("street")) {
+					Streets.run(ctx, game);
+					continue;
+				}
 				if (s.name.equals("outfit")) {
 					Outfits.run(ctx, game);
 					continue;
@@ -254,7 +264,10 @@ public final class Shots implements FabricClientGameTest {
 					Menus.run(ctx, game);
 					continue;
 				}
-				if (s.name.startsWith("raid")) {
+				if (s.name.equals("guns")) {
+					Guns.run(ctx, game);
+				}
+				if (s.name.startsWith("raid") || s.name.startsWith("mall")) {
 					Raids.run(ctx, game, s.name);
 					continue;
 				}

@@ -83,7 +83,8 @@ public final class Armory {
 		Loadout l = of(p);
 		p.setAttached(KIT, l);
 		Stats s = l.stats(Training.of(p));
-		Combat.fighter(p).stats = s;
+		Combat.fighter(p).equip(s);
+		Combat.hold(p, s.gun);
 		p.getAttribute(Attributes.MAX_HEALTH).addOrUpdateTransientModifier(new AttributeModifier(Rift.id("gear"), s.health() / Combat.HP_SCALE, AttributeModifier.Operation.ADD_VALUE));
 		p.getAttribute(Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(new AttributeModifier(Rift.id("legs"), s.value(Perk.LEGS) / 100, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
 		p.setHealth(Math.min(p.getHealth(), p.getMaxHealth()));

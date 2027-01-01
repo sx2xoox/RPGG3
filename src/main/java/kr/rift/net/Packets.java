@@ -24,7 +24,9 @@ public final class Packets {
 	public static final int FX_SHOT = 0, FX_BLADE = 1, FX_SHOCK = 2, FX_BURST = 3, FX_WARD = 4, FX_DASH = 5,
 		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14, FX_PARRY = 15, FX_WIRE = 16, FX_WIRE_END = 17, FX_RAM = 18, FX_USE = 19,
 		/** 예고와 폐역 공격. MARK: from 둘레 (to 까지 거리)만큼 hits 틱 동안 차오른다. ROCK: hits 틱 동안 날아간다. LANE: 돌진할 길. */
-		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24, FX_FORGE = 25, FX_CAST = 26, FX_SPLASH = 27, FX_PARCEL = 28, FX_CLAW = 29, FX_CRATE = 30, FX_CHAIN = 31, FX_HORN = 32, FX_LEVEL = 33;
+		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24, FX_FORGE = 25, FX_CAST = 26, FX_SPLASH = 27, FX_PARCEL = 28, FX_CLAW = 29, FX_CRATE = 30, FX_CHAIN = 31, FX_HORN = 32, FX_LEVEL = 33, FX_HONK = 34,
+		/** 레일 저격총의 한 줄, 유탄이 한 틱 동안 날아간 길, 유탄이 터짐. */
+		FX_RAIL = 35, FX_SHELL = 36, FX_BLAST = 37;
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {
@@ -259,6 +261,17 @@ public final class Packets {
 		}
 	}
 
+	/** 거리에서 만난 사람의 말. chat 은 이어서 열 대화 상대의 번호, 없으면 -1. */
+	public record Say(String who, String text, int chat) implements CustomPacketPayload {
+		public static final Type<Say> TYPE = new Type<>(Rift.id("say"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Say> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Say::who, ByteBufCodecs.STRING_UTF8, Say::text, ByteBufCodecs.VAR_INT, Say::chat, Say::new);
+
+		@Override
+		public Type<Say> type() {
+			return TYPE;
+		}
+	}
+
 	/** 화면 아래에 잠깐 띄우는 한 줄. */
 	public record Tip(String text) implements CustomPacketPayload {
 		public static final Type<Tip> TYPE = new Type<>(Rift.id("tip"));
@@ -270,14 +283,14 @@ public final class Packets {
 		}
 	}
 
-	/** 폐역에서의 지금. left 는 남은 초, exits 는 열린 출구 비트, what 은 지금 머물러 하고 있는 일. 바뀔 때만 보낸다. */
-	public record Raid(boolean in, int left, int exits, boolean boss, int count, long value, int hold, int max, String what) implements CustomPacketPayload {
+	/** 탈출하는 곳에서의 지금. site 는 그곳의 번호, lit 는 켠 배전반 수, left 는 남은 초, exits 는 열린 출구 비트, what 은 지금 머물러 하고 있는 일. 바뀔 때만 보낸다. */
+	public record Raid(boolean in, int site, int lit, int left, int exits, boolean boss, int count, long value, int hold, int max, String what) implements CustomPacketPayload {
 		public static final Type<Raid> TYPE = new Type<>(Rift.id("raid"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Raid> CODEC = CustomPacketPayload.codec((p, b) -> {
-			b.writeBoolean(p.in);
+			b.writeBoolean(p.in).writeVarInt(p.site).writeVarInt(p.lit);
 			b.writeVarInt(p.left).writeVarInt(p.exits).writeBoolean(p.boss);
 			b.writeVarInt(p.count).writeVarLong(p.value).writeVarInt(p.hold).writeVarInt(p.max).writeUtf(p.what);
-		}, b -> new Raid(b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarLong(), b.readVarInt(), b.readVarInt(), b.readUtf()));
+		}, b -> new Raid(b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarLong(), b.readVarInt(), b.readVarInt(), b.readUtf()));
 
 		@Override
 		public Type<Raid> type() {
@@ -518,6 +531,7 @@ public final class Packets {
 		PayloadTypeRegistry.serverboundPlay().register(Deal.TYPE, Deal.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Wallet.TYPE, Wallet.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Tip.TYPE, Tip.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Say.TYPE, Say.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Note.TYPE, Note.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Mail.TYPE, Mail.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Ping.TYPE, Ping.CODEC);

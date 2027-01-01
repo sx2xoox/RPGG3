@@ -15,8 +15,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public final class RiftItems {
-	/** 무기 칸 순서와 같다. */
-	public static final List<String> WEAPONS = List.of("mana_rifle", "mana_blade", "tactical_drone", "gravity_gauntlet", "ward_shield");
+	/** 앞의 넷은 무기 칸 순서와 같다. 뒤의 둘은 첫 칸에 소총 대신 드는 총이다. */
+	public static final List<String> WEAPONS = List.of("mana_rifle", "mana_blade", "tactical_drone", "gravity_gauntlet", "ward_shield", "rail_sniper", "pulse_launcher");
 	private static final Map<String, Item> ALL = new LinkedHashMap<>();
 
 	public static Item get(String name) {

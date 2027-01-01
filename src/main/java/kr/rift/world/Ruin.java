@@ -5,6 +5,9 @@ import static kr.rift.world.CityPlan.hash;
 
 import java.util.List;
 import kr.rift.world.Canvas.Frame;
+import kr.rift.world.Site.Box;
+import kr.rift.world.Site.Exit;
+import kr.rift.world.Site.Lair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
@@ -33,45 +36,37 @@ public final class Ruin {
 	public static final Vec3 MOUTH = new Vec3(311.5, 65, Z - 6.5);
 	public static final Vec3 ARENA = new Vec3(CX, DEEP + 1, Z);
 
-	/** 나가는 곳. at 은 서 있어야 하는 자리, out 은 길 위에서 나타나는 자리와 보는 방향, seal 은 막아 두는 블록 자리. */
-	public record Exit(String name, AABB zone, Vec3 at, Vec3 out, float yaw, BlockPos seal, String shut, String open, Direction facing) {
-	}
-
 	public static final List<Exit> EXITS = List.of(
 		new Exit("2번 출구", new AABB(367.2, 58, Z + 5, 371, 64, Z + 8), new Vec3(368.5, 59, Z + 6.5), new Vec3(377.5, 65, Z + 6.5), -90, new BlockPos(367, 59, Z + 6), "old_shutter", null, Direction.WEST),
 		new Exit("4번 출구", new AABB(292.6, 51, Z - 3, 296, 54, Z + 2), new Vec3(294, 51, Z - 0.5), new Vec3(304.5, 65, Z + 5.5), 180, new BlockPos(295, 52, Z - 1), "old_shutter", null, Direction.EAST),
 		new Exit("환기구 승강기", new AABB(467.5, 51, Z + 19.5, 471, 54, Z + 22.5), new Vec3(468.7, 51, Z + 21), new Vec3(440.5, 65, Z + 5.5), 180, new BlockPos(469, 52, Z + 20), "old_lift", "old_lift_on", Direction.WEST));
 
-	/** 뒤질 수 있는 상자. tier 가 높을수록 좋은 것이 나온다. */
-	public record Box(int x, int y, int s, String kind, Direction facing, int tier) {
-		public BlockPos pos() {
-			return new BlockPos(x, y, Z + s);
-		}
+	private static Box box(int x, int y, int s, String kind, Direction facing, int tier) {
+		return new Box(new BlockPos(x, y, Z + s), kind, facing, tier);
+	}
+
+	private static Lair lair(double x, double y, double s, String... mobs) {
+		return new Lair(new Vec3(x, y, Z + s), mobs);
 	}
 
 	private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
 
 	public static final List<Box> BOXES = List.of(
-		new Box(338, 58, -11, "locker", S, 1), new Box(341, 58, -11, "locker", S, 1), new Box(361, 58, 10, "locker", N, 1), new Box(327, 58, 8, "old_bag", E, 1),
-		new Box(347, 58, 13, "safe", E, 2), new Box(352, 58, 21, "locker", N, 1), new Box(358, 58, -19, "crate", S, 2), new Box(351, 58, -14, "old_bag", N, 1),
-		new Box(316, 51, 2, "old_bag", E, 1), new Box(330, 51, -3, "crate", S, 1), new Box(357, 51, 3, "old_bag", N, 1), new Box(375, 51, -3, "crate", W, 2), new Box(299, 51, 1, "locker", N, 1),
-		new Box(385, 58, 22, "crate", N, 2), new Box(412, 58, 19, "locker", S, 2),
-		new Box(406, 40, -9, "crate", S, 2), new Box(419, 40, 8, "old_bag", N, 2),
-		new Box(436, 39, -22, "crate", S, 3), new Box(464, 39, -18, "crate", S, 3), new Box(473, 39, -3, "old_bag", W, 2), new Box(459, 39, 21, "locker", N, 2),
-		new Box(469, 44, 13, "crate", W, 3), new Box(436, 51, 23, "safe", N, 3));
-
-	/** 몬스터가 숨어 있는 자리. 사람이 다가오면 나온다. */
-	public record Lair(double x, double y, double s, String... mobs) {
-		public Vec3 at() {
-			return new Vec3(x, y, Z + s);
-		}
-	}
+		box(338, 58, -11, "locker", S, 1), box(341, 58, -11, "locker", S, 1), box(361, 58, 10, "locker", N, 1), box(327, 58, 8, "old_bag", E, 1),
+		box(347, 58, 13, "safe", E, 2), box(352, 58, 21, "locker", N, 1), box(358, 58, -19, "crate", S, 2), box(351, 58, -14, "old_bag", N, 1),
+		box(316, 51, 2, "old_bag", E, 1), box(330, 51, -3, "crate", S, 1), box(357, 51, 3, "old_bag", N, 1), box(375, 51, -3, "crate", W, 2), box(299, 51, 1, "locker", N, 1),
+		box(385, 58, 22, "crate", N, 2), box(412, 58, 19, "locker", S, 2),
+		box(406, 40, -9, "crate", S, 2), box(419, 40, 8, "old_bag", N, 2),
+		box(436, 39, -22, "crate", S, 3), box(464, 39, -18, "crate", S, 3), box(473, 39, -3, "old_bag", W, 2), box(459, 39, 21, "locker", N, 2),
+		box(469, 44, 13, "crate", W, 3), box(436, 51, 23, "safe", N, 3));
 
 	public static final List<Lair> LAIRS = List.of(
-		new Lair(352, 58, -4, "hound", "hound"), new Lair(362, 58, 0, "hound"),
-		new Lair(320, 51, 0, "hound", "hound"), new Lair(350, 51, 0, "crawler"), new Lair(370, 51, -1, "dynamo", "hound"), new Lair(304, 51, 0, "hound"),
-		new Lair(396, 58, 20, "crawler"), new Lair(410, 39, 0, "crawler", "hound"),
-		new Lair(434, 39, -14, "dynamo"), new Lair(452, 39, 8, "dozer"), new Lair(462, 39, -10, "crawler"), new Lair(456, 51, 21, "dynamo"));
+		lair(352, 58, -4, "hound", "hound"), lair(362, 58, 0, "hound"),
+		lair(320, 51, 0, "hound", "hound"), lair(350, 51, 0, "crawler"), lair(370, 51, -1, "dynamo", "hound"), lair(304, 51, 0, "hound"),
+		lair(396, 58, 20, "crawler"), lair(410, 39, 0, "crawler", "hound"),
+		lair(434, 39, -14, "dynamo"), lair(452, 39, 8, "dozer"), lair(462, 39, -10, "crawler"), lair(456, 51, 21, "dynamo"));
+
+	public static final Site SITE = new Site("ruin", "폐역", INSIDE, DOOR, START, -90, MOUTH, 90, "lasttrain", ARENA, EXITS, BOXES, LAIRS, List.of());
 
 	private Ruin() {
 	}
@@ -186,17 +181,25 @@ public final class Ruin {
 		passage(p);
 		west(p);
 		ambience(p);
-		for (Box b : BOXES) {
-			p.prop(b.x, b.y, b.s, b.kind, b.facing);
+		furnish(c, SITE);
+	}
+
+	/** 상자와 출구와 배전반을 처음 모습으로 놓는다. */
+	static void furnish(Canvas c, Site site) {
+		for (Box b : site.boxes()) {
+			BlockPos at = b.pos(), lit = at.relative(b.facing()).above();
+			c.prop(at.getX(), at.getY(), at.getZ(), b.kind(), b.facing());
 			// 뒤질 수 있는 것이 어둠에 묻히지 않게 앞쪽 위에 약한 빛을 둔다
-			int lx = b.x + b.facing.getStepX(), lz = Z + b.s + b.facing.getStepZ();
-			BlockState over = c.at(lx, b.y + 1, lz);
+			BlockState over = c.at(lit.getX(), lit.getY(), lit.getZ());
 			if (over != null && over.isAir()) {
-				c.set(lx, b.y + 1, lz, Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 10));
+				c.set(lit.getX(), lit.getY(), lit.getZ(), Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 10));
 			}
 		}
-		for (Exit e : EXITS) {
-			c.prop(e.seal.getX(), e.seal.getY(), e.seal.getZ(), e.shut, e.facing);
+		for (Exit e : site.exits()) {
+			c.prop(e.seal().getX(), e.seal().getY(), e.seal().getZ(), e.shut(), e.facing());
+		}
+		for (Site.Breaker b : site.breakers()) {
+			c.prop(b.pos().getX(), b.pos().getY(), b.pos().getZ(), "mall_power", b.facing());
 		}
 	}
 

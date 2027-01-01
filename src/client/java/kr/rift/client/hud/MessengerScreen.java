@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import kr.rift.Rift;
 import kr.rift.client.ClientState;
 import kr.rift.client.Keys;
 import kr.rift.client.fx.Sounds;
@@ -29,6 +30,8 @@ public final class MessengerScreen extends RiftScreen {
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("M월 d일");
 	private static final int SAID = 15, ROW = 20;
 	private static Contact open;
+	/** 거리에서 방금 만난 사람. 다음에 열 때 이 사람부터 보인다. */
+	private static Contact met;
 	/** 위로 올려 본 만큼. 0 이면 가장 최근 대화. */
 	private int back, age;
 
@@ -47,6 +50,11 @@ public final class MessengerScreen extends RiftScreen {
 	@Override
 	protected void init() {
 		List<Contact> all = order(ClientState.mail);
+		if (met != null && all.contains(met)) {
+			open = met;
+			met = null;
+			return;
+		}
 		// 안 읽은 사람이 있으면 그 사람부터, 없으면 보던 대화
 		open = all.stream().filter(c -> ClientState.mail.jobs.get(c).unread > 0).findFirst().orElse(all.contains(open) ? open : all.isEmpty() ? null : all.getFirst());
 	}
@@ -60,6 +68,10 @@ public final class MessengerScreen extends RiftScreen {
 		} else if (j != null && j.unread > 0 && age % 5 == 0) {
 			send(Contracts.READ, 0);
 		}
+	}
+
+	public static void pick(Contact c) {
+		met = c;
 	}
 
 	private static Job job() {
@@ -98,6 +110,12 @@ public final class MessengerScreen extends RiftScreen {
 
 	private void face(Contact c, float x, float y, float size, boolean on) {
 		d.icon(Hud.icon("hex_full"), x, y, size, 0xC0141C24);
+		if (c.photo() >= 0) {
+			// 사진은 육각형으로 오려져 있다
+			d.image(Rift.id("textures/gui/face/" + c.photo() + ".png"), x, y, size, size, 0xFFFFFFFF);
+			d.icon(Hud.icon("hex"), x, y, size, on ? Hud.MP : 0xC0A8BAC4);
+			return;
+		}
 		d.icon(Hud.icon("hex"), x, y, size, on ? Hud.MP : c == Contact.UNKNOWN ? 0x70A8B4BE : 0xC0A8BAC4);
 		d.center(c.mark, x + size / 2, y + size / 2 + 5, 14, true, c == Contact.UNKNOWN ? DIM : TEXT);
 	}

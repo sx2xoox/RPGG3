@@ -178,29 +178,56 @@ public final class Contracts {
 		if (!fights(p)) {
 			return false;
 		}
-		int stage = Armory.of(p).stage;
 		long open = j.jobs.values().stream().filter(o -> o.phase == Job.OFFER).count();
 		for (Contact c : Contact.values()) {
 			Job job = j.jobs.get(c);
 			if (job != null && (job.phase != Job.NONE || job.wait > 0 || !job.coming.isEmpty())) {
 				continue;
 			}
-			Chapter pick = Script.all().stream().filter(s -> s.from() == c && !s.errand() && !j.done.contains(s.id()) && s.stage() <= stage && j.done.containsAll(s.after())).findFirst().orElse(null);
-			if (pick == null) {
-				if (job == null || job.trust == 0 || open >= OPEN) {
-					continue;
-				}
-				// 방금 한 부탁이 바로 또 오지 않게 한다
-				List<Chapter> errands = Script.all().stream().filter(s -> s.from() == c && s.errand() && !s.id().equals(job.chapter)).toList();
-				if (errands.isEmpty()) {
-					continue;
-				}
-				pick = errands.get(p.getRandom().nextInt(errands.size()));
+			Chapter pick = pick(p, j, c, open < OPEN);
+			if (pick != null) {
+				offer(p, j, pick);
+				return true;
 			}
-			offer(p, j, pick);
-			return true;
 		}
 		return false;
+	}
+
+	/** 이 사람이 지금 꺼낼 부탁. 없으면 null. */
+	private static Chapter pick(ServerPlayer p, Journal j, Contact c, boolean errand) {
+		int stage = Armory.of(p).stage;
+		Job job = j.jobs.get(c);
+		Chapter story = Script.all().stream().filter(s -> s.from() == c && !s.errand() && !j.done.contains(s.id()) && s.stage() <= stage && j.done.containsAll(s.after())).findFirst().orElse(null);
+		if (story != null || job == null || job.trust == 0 || !errand) {
+			return story;
+		}
+		// 방금 한 부탁이 바로 또 오지 않게 한다
+		List<Chapter> errands = Script.all().stream().filter(s -> s.from() == c && s.errand() && !s.id().equals(job.chapter)).toList();
+		return errands.isEmpty() ? null : errands.get(p.getRandom().nextInt(errands.size()));
+	}
+
+	/** 거리에서 직접 만났다. 기다리지 않고 바로 부탁을 꺼낸다. 이어서 볼 대화가 있으면 true. */
+	public static boolean meet(ServerPlayer p, Contact c) {
+		Journal j = of(p);
+		Job job = j.jobs.get(c);
+		if (fights(p) && (job == null || job.phase == Job.NONE && job.coming.isEmpty())) {
+			Chapter pick = pick(p, j, c, true);
+			if (pick != null) {
+				offer(p, j, pick);
+			}
+		}
+		job = j.jobs.get(c);
+		if (job == null) {
+			return false;
+		}
+		// 눈앞에 있으니 첫마디는 바로 온다
+		while (job.log.isEmpty() && !job.coming.isEmpty()) {
+			Job.Msg m = job.coming.removeFirst();
+			write(job, new Job.Msg(false, m.text(), System.currentTimeMillis(), m.map()));
+			job.unread++;
+		}
+		sync(p);
+		return job.phase != Job.NONE || !job.coming.isEmpty();
 	}
 
 	/** 이 대본으로 연락을 보낸다. */
@@ -345,10 +372,10 @@ public final class Contracts {
 		});
 	}
 
-	/** 폐역에서 살아 나왔다. */
-	public static void extracted(ServerPlayer who) {
+	/** 그곳에서 살아 나왔다. */
+	public static void extracted(ServerPlayer who, kr.rift.world.Site site) {
 		each(who.level(), (q, job, g) -> {
-			if (q == who && g.type() == Goal.Type.RUIN) {
+			if (q == who && g.type() == Goal.Type.RUIN && g.look().equals(site.id())) {
 				next(job);
 				return true;
 			}

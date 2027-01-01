@@ -27,7 +27,7 @@ public final class OutcomeScreen extends RiftScreen {
 	}
 
 	static Identifier art(Find f) {
-		return f.gear() != null ? Rift.id("textures/gui/gear/" + f.gear().slot().name().toLowerCase(Locale.ROOT) + "_s.png") : Rift.id("textures/gui/relic/" + f.relic().name().toLowerCase(Locale.ROOT) + ".png");
+		return f.gear() != null ? Rift.id("textures/gui/gear/" + f.gear().art() + "_s.png") : Rift.id("textures/gui/relic/" + f.relic().name().toLowerCase(Locale.ROOT) + ".png");
 	}
 
 	@Override
@@ -44,7 +44,7 @@ public final class OutcomeScreen extends RiftScreen {
 		d.fill(56 + d.width("RIFT", 22, true), 39, 57 + d.width("RIFT", 22, true), 56, LINE);
 		d.text("탈출 결과", 71 + d.width("RIFT", 22, true), 54, 18, true, TEXT);
 		d.fill(42, 70, 1302, 71, LINE);
-		d.right("폐역", 1302, 53, 14, false, DIM);
+		d.right(kr.rift.client.ClientState.site().ko(), 1302, 53, 14, false, DIM);
 		d.panel(X, TOP, W, BOTTOM - TOP, 6, PANEL_TOP, PANEL_LOW, EDGE);
 		corners(X - 11, TOP - 11, W + 22, BOTTOM - TOP + 22, 14, 0xA0C8D4DC);
 		// 띠

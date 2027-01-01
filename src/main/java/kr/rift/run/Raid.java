@@ -3,7 +3,6 @@ package kr.rift.run;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,7 +22,7 @@ import kr.rift.shop.Shop;
 import kr.rift.world.Canvas;
 import kr.rift.world.CityGenerator;
 import kr.rift.world.Nest;
-import kr.rift.world.Ruin;
+import kr.rift.world.Site;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -44,28 +43,32 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 폐역 탈출. 서버에 한 판만 돌고, 도는 중에도 들어올 수 있다.
+ * 탈출. 폐역과 백화점마다 서버에 한 판씩 돌고, 도는 중에도 들어올 수 있다.
  * 시간 안에 열린 출구로 나와야 챙긴 것이 내 것이 된다. 쓰러지거나 시간이 다하면 가장 값진 둘만 남는다.
  */
 public final class Raid {
 	public static final int LIMIT = 12 * 60 * 20, LAST = 2 * 60 * 20;
 	public static final int ENTER = 30, OPEN = 24, LEAVE = 80;
 	private static final int CLOSED = 3 * 60 * 20, REST = 100, EMPTY = 1200;
+	public static final int SWITCH = 50;
 	private static final double WAKE = 20, REACH = 2.1;
-	/** 하늘에서 그대로 빠지지 않게, 셔터 바깥 계단은 안으로 치지 않는다. */
-	private static final double STAIR = 322.5;
 
 	private static final AttachmentType<Haul> HAUL = AttachmentRegistry.create(Rift.id("haul"), b -> b.persistent(Haul.CODEC).copyOnDeath().initializer(Haul::new));
 
 	/** 도는 판 하나. */
 	private static final class Run {
+		final Site site;
 		int left = LIMIT, empty;
 		/** 들어온 사람마다 이미 연 상자. */
 		final Map<UUID, BitSet> in = new HashMap<>();
-		final BitSet lairs = new BitSet(), exits = new BitSet();
+		final BitSet lairs = new BitSet(), exits = new BitSet(), lit = new BitSet();
 		final List<RiftMob> mobs = new ArrayList<>();
 		RiftMob boss;
 		boolean bossDone;
+
+		Run(Site site) {
+			this.site = site;
+		}
 	}
 
 	private static final class Live {
@@ -76,10 +79,11 @@ public final class Raid {
 	}
 
 	private static final Map<UUID, Live> LIVE = new HashMap<>();
-	/** 쓰러진 사람은 다시 일어날 때 폐역 앞에서 일어난다. */
-	private static final Set<UUID> FELL = new HashSet<>();
-	private static Run run;
-	private static int rest;
+	/** 쓰러진 사람은 다시 일어날 때 들어간 문 앞에서 일어난다. */
+	private static final Map<UUID, Site> FELL = new HashMap<>();
+	private static final Map<Site, Run> RUNS = new HashMap<>();
+	/** 막 닫힌 곳이 다시 열릴 때까지 남은 틱. */
+	private static final Map<Site, Integer> REST_LEFT = new HashMap<>();
 
 	private Raid() {
 	}
@@ -87,28 +91,32 @@ public final class Raid {
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(s -> tick(s.overworld()));
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> {
-			run = null;
-			rest = 0;
+			RUNS.clear();
+			REST_LEFT.clear();
 			LIVE.clear();
 			FELL.clear();
 		});
-		ServerLifecycleEvents.SERVER_STOPPING.register(s -> end(s.overworld()));
+		ServerLifecycleEvents.SERVER_STOPPING.register(s -> List.copyOf(RUNS.values()).forEach(r -> end(s.overworld(), r)));
 		ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> {
 			Haul haul = of(h.player);
-			if (haul.inside && (run == null || !run.in.containsKey(h.player.getUUID()))) {
-				fail(h.player, "폐역을 벗어남");
+			if (haul.inside && of(h.player.getUUID()) == null) {
+				fail(h.player, "그곳을 벗어남");
 			}
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> LIVE.remove(h.player.getUUID()));
 		ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
 			if (e instanceof ServerPlayer p && carrying(p)) {
-				FELL.add(p.getUUID());
+				Run r = of(p.getUUID());
+				if (r != null) {
+					FELL.put(p.getUUID(), r.site);
+				}
 				fail(p, "쓰러짐");
 			}
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> {
-			if (FELL.remove(now.getUUID())) {
-				outside(now);
+			Site s = FELL.remove(now.getUUID());
+			if (s != null) {
+				outside(now, s);
 			}
 		});
 	}
@@ -117,14 +125,24 @@ public final class Raid {
 		return p.getAttachedOrCreate(HAUL);
 	}
 
-	/** 지금 폐역 안에서 전리품을 챙기는 중인가. */
+	/** 이 사람이 들어가 있는 판. 없으면 null. */
+	private static Run of(UUID id) {
+		for (Run r : RUNS.values()) {
+			if (r.in.containsKey(id)) {
+				return r;
+			}
+		}
+		return null;
+	}
+
+	/** 지금 그런 곳 안에서 전리품을 챙기는 중인가. */
 	public static boolean carrying(ServerPlayer p) {
 		return of(p).inside;
 	}
 
-	/** 폐역 안에 있는 몬스터인가. 땅 위에 있는 사람이 몫을 받지 않게 한다. */
+	/** 탈출하는 곳 안에 있는 몬스터인가. 밖에 있는 사람이 몫을 받지 않게 한다. */
 	public static boolean below(Entity e) {
-		return e.level().dimension() == net.minecraft.world.level.Level.OVERWORLD && Ruin.INSIDE.contains(e.position());
+		return e.level().dimension() == net.minecraft.world.level.Level.OVERWORLD && Site.at(e.position()) != null;
 	}
 
 	private static boolean fights(ServerPlayer p) {
@@ -135,10 +153,8 @@ public final class Raid {
 		if (!(level.getChunkSource().getGenerator() instanceof CityGenerator)) {
 			return;
 		}
-		rest = Math.max(0, rest - 1);
-		if (run != null) {
-			run(level);
-		}
+		REST_LEFT.replaceAll((k, v) -> Math.max(0, v - 1));
+		List.copyOf(RUNS.values()).forEach(r -> run(level, r));
 		for (ServerPlayer p : List.copyOf(level.players())) {
 			Live live = LIVE.computeIfAbsent(p.getUUID(), k -> new Live());
 			if (fights(p)) {
@@ -150,37 +166,38 @@ public final class Raid {
 		}
 	}
 
-	private static List<ServerPlayer> team(ServerLevel level) {
+	private static List<ServerPlayer> team(ServerLevel level, Run run) {
 		return level.getPlayers(p -> carrying(p) && run.in.containsKey(p.getUUID()));
 	}
 
 	/** 판 전체에서 일어나는 일: 시간, 출구, 몬스터. */
-	private static void run(ServerLevel level) {
-		List<ServerPlayer> team = team(level);
+	private static void run(ServerLevel level, Run run) {
+		Site site = run.site;
+		List<ServerPlayer> team = team(level, run);
 		run.empty = team.isEmpty() ? run.empty + 1 : 0;
 		// 모두 나갔으면 바로 닫고, 접속이 끊긴 사람이 있으면 잠시 기다린다
 		if (run.empty > (run.in.isEmpty() ? 0 : EMPTY)) {
-			end(level);
+			end(level, run);
 			return;
 		}
 		run.left--;
 		if (run.left == LAST) {
-			open(level, 0);
-			open(level, 1);
-			tell(level, "2분 남았습니다. 2번 출구와 4번 출구가 모두 열렸습니다");
+			open(level, run, 0);
+			open(level, run, 1);
+			tell(level, run, "2분 남았습니다. " + site.exits().get(0).name() + and(site.exits().get(0).name()) + " " + site.exits().get(1).name() + subject(site.exits().get(1).name()) + " 모두 열렸습니다");
 		}
 		if (run.left <= 0) {
 			team.forEach(p -> {
 				fail(p, "시간 초과");
-				outside(p);
+				outside(p, site);
 			});
-			end(level);
+			end(level, run);
 			return;
 		}
 		if (run.boss != null && !run.boss.isAlive() && !run.bossDone) {
 			run.bossDone = true;
-			open(level, 2);
-			tell(level, "환기구 승강기가 움직입니다");
+			open(level, run, 2);
+			tell(level, run, site.exits().get(2).name() + subject(site.exits().get(2).name()) + " 움직입니다");
 			for (ServerPlayer p : team) {
 				if (p.distanceTo(run.boss) < 64) {
 					found(p, Find.of(Relic.HEART, run.boss.stage));
@@ -196,33 +213,37 @@ public final class Raid {
 		if (run.left % 5 != 0) {
 			return;
 		}
-		for (int i = 0; i < Ruin.LAIRS.size(); i++) {
-			Ruin.Lair lair = Ruin.LAIRS.get(i);
+		for (int i = 0; i < site.lairs().size(); i++) {
+			Site.Lair lair = site.lairs().get(i);
 			Vec3 at = lair.at();
 			if (!run.lairs.get(i) && team.stream().anyMatch(p -> near(p, at, WAKE))) {
 				run.lairs.set(i);
-				int n = Nest.scaled(lair.mobs().length, (int) team.stream().filter(p -> near(p, at, 40)).count());
-				for (int k = 0; k < n; k++) {
-					double a = k * 2.4;
-					double r = k == 0 ? 0 : 1.1;
-					spawn(level, team, lair.mobs()[k % lair.mobs().length], at.add(Math.cos(a) * r, 0, Math.sin(a) * r));
-				}
+				pack(level, run, team, lair.mobs(), at);
 			}
 		}
-		if (run.boss == null && team.stream().anyMatch(p -> near(p, Ruin.ARENA, 17))) {
-			run.boss = spawn(level, team, "lasttrain", Ruin.ARENA);
+		if (!site.boss().isEmpty() && run.boss == null && team.stream().anyMatch(p -> near(p, site.arena(), 17))) {
+			run.boss = spawn(level, run, team, site.boss(), site.arena());
 			var hp = run.boss.getAttribute(Attributes.MAX_HEALTH);
-			hp.setBaseValue(hp.getBaseValue() * (1 + 0.6 * (team.stream().filter(p -> near(p, Ruin.ARENA, 48)).count() - 1)));
+			hp.setBaseValue(hp.getBaseValue() * (1 + 0.6 * (team.stream().filter(p -> near(p, site.arena(), 48)).count() - 1)));
 			run.boss.setHealth(run.boss.getMaxHealth());
-			Combat.fx(run.boss, Packets.FX_SLAM, Ruin.ARENA, Ruin.ARENA, 9);
+			Combat.fx(run.boss, Packets.FX_SLAM, site.arena(), site.arena(), 9);
+		}
+	}
+
+	/** 한 무리를 내보낸다. 사람이 많으면 수가 는다. */
+	private static void pack(ServerLevel level, Run run, List<ServerPlayer> team, String[] mobs, Vec3 at) {
+		int n = Nest.scaled(mobs.length, (int) team.stream().filter(p -> near(p, at, 40)).count());
+		for (int k = 0; k < n; k++) {
+			double a = k * 2.4, r = k == 0 ? 0 : 1.1;
+			spawn(level, run, team, mobs[k % mobs.length], at.add(Math.cos(a) * r, 0, Math.sin(a) * r));
 		}
 	}
 
 	private static boolean near(ServerPlayer p, Vec3 at, double r) {
-		return Math.abs(p.getY() - at.y) < 7 && p.position().subtract(at).horizontalDistance() < r;
+		return Math.abs(p.getY() - at.y) < 5 && p.position().subtract(at).horizontalDistance() < r;
 	}
 
-	private static RiftMob spawn(ServerLevel level, List<ServerPlayer> team, String name, Vec3 at) {
+	private static RiftMob spawn(ServerLevel level, Run run, List<ServerPlayer> team, String name, Vec3 at) {
 		RiftMob m = RiftMobs.create(name, level);
 		ServerPlayer to = team.stream().min(java.util.Comparator.comparingDouble(p -> p.distanceToSqr(at))).orElseThrow();
 		float yaw = (float) Math.toDegrees(Math.atan2(to.getZ() - at.z, to.getX() - at.x)) - 90;
@@ -239,29 +260,49 @@ public final class Raid {
 	/** 한 사람이 서 있는 자리에서 할 수 있는 일. 가만히 머물면 된다. */
 	private static void act(ServerLevel level, ServerPlayer p, Live live) {
 		if (!carrying(p)) {
-			if (Ruin.INSIDE.contains(p.position()) && !(p.getX() < STAIR && p.getY() > 57)) {
-				outside(p);
+			Site in = Site.at(p.position());
+			if (in != null && !in.porch(p.position())) {
+				outside(p, in);
 				return;
 			}
-			boolean at = rest == 0 && p.position().distanceTo(Ruin.DOOR) < REACH;
+			Site site = Site.all().stream().filter(s -> p.position().distanceTo(s.door()) < REACH && REST_LEFT.getOrDefault(s, 0) == 0).findFirst().orElse(null);
+			if (site == null) {
+				hold(live, null, "", 0);
+				return;
+			}
+			Run run = RUNS.get(site);
 			boolean late = run != null && run.left < CLOSED;
-			hold(live, at ? "door" : null, late ? "곧 출구가 닫혀 지금은 들어갈 수 없습니다" : run == null ? "폐역으로 들어가기" : "폐역으로 들어가기 · 남은 시간 " + clock(run.left), late ? 0 : ENTER);
-			if (at && !late && live.hold >= ENTER) {
-				enter(level, p);
+			String go = site.ko() + "으로 들어가기";
+			hold(live, site, late ? "곧 출구가 닫혀 지금은 들어갈 수 없습니다" : run == null ? go : go + " · 남은 시간 " + clock(run.left), late ? 0 : ENTER);
+			if (!late && live.hold >= ENTER) {
+				enter(level, p, site);
 				live.hold = 0;
 			}
 			return;
 		}
-		if (run == null || !run.in.containsKey(p.getUUID()) || !Ruin.INSIDE.contains(p.position())) {
-			fail(p, "폐역을 벗어남");
+		Run run = of(p.getUUID());
+		if (run == null || !run.site.inside().contains(p.position())) {
+			fail(p, run == null ? "그곳을 벗어남" : run.site.ko() + "을 벗어남");
 			return;
 		}
-		for (int i = 0; i < Ruin.EXITS.size(); i++) {
-			Ruin.Exit e = Ruin.EXITS.get(i);
+		Site site = run.site;
+		for (int i = 0; i < site.exits().size(); i++) {
+			Site.Exit e = site.exits().get(i);
 			if (run.exits.get(i) && e.zone().contains(p.position())) {
 				hold(live, e, e.name() + "로 나가는 중", LEAVE);
 				if (live.hold >= LEAVE) {
-					succeed(p, e);
+					succeed(p, run, e);
+				}
+				return;
+			}
+		}
+		for (int i = 0; i < site.breakers().size(); i++) {
+			Site.Breaker b = site.breakers().get(i);
+			if (!run.lit.get(i) && p.position().distanceTo(Vec3.atBottomCenterOf(b.pos())) < REACH) {
+				hold(live, b, "비상 배전반 올리는 중", SWITCH);
+				if (live.hold >= SWITCH) {
+					live.hold = 0;
+					power(level, run, i);
 				}
 				return;
 			}
@@ -269,10 +310,10 @@ public final class Raid {
 		BitSet done = run.in.get(p.getUUID());
 		int best = -1;
 		double far = REACH * REACH;
-		for (int i = 0; i < Ruin.BOXES.size(); i++) {
-			Ruin.Box b = Ruin.BOXES.get(i);
-			double d = p.position().distanceToSqr(b.x() + 0.5, b.y(), Ruin.Z + b.s() + 0.5);
-			if (!done.get(i) && d < far && Math.abs(p.getY() - b.y()) < 1.5) {
+		for (int i = 0; i < site.boxes().size(); i++) {
+			Site.Box b = site.boxes().get(i);
+			double d = p.position().distanceToSqr(Vec3.atBottomCenterOf(b.pos()));
+			if (!done.get(i) && d < far && Math.abs(p.getY() - b.pos().getY()) < 1.5) {
 				best = i;
 				far = d;
 			}
@@ -281,12 +322,12 @@ public final class Raid {
 			hold(live, null, "", 0);
 			return;
 		}
-		Ruin.Box b = Ruin.BOXES.get(best);
+		Site.Box b = site.boxes().get(best);
 		hold(live, b, label(b.kind()) + " 뒤지는 중", OPEN);
 		if (live.hold >= OPEN) {
 			done.set(best);
 			put(level, b.pos(), b.kind() + "_open", b.facing());
-			search(p, b.tier());
+			search(p, run, b.tier());
 			live.hold = 0;
 		}
 	}
@@ -309,10 +350,10 @@ public final class Raid {
 	}
 
 	/** 상자 하나의 몫. 사람마다 따로 굴린다. */
-	private static void search(ServerPlayer p, int tier) {
+	private static void search(ServerPlayer p, Run run, int tier) {
 		var r = new java.util.Random(p.getRandom().nextLong());
 		Loadout l = Armory.of(p);
-		int stage = Math.max(1, team((ServerLevel) p.level()).stream().mapToInt(q -> Armory.of(q).stage).min().orElse(1));
+		int stage = Math.max(1, team((ServerLevel) p.level(), run).stream().mapToInt(q -> Armory.of(q).stage).min().orElse(1));
 		for (int i = 0; i < tier; i++) {
 			if (r.nextInt(5) == 0) {
 				Grade[] g = tier == 1 ? new Grade[] {Grade.COMMON, Grade.FINE, Grade.FINE, Grade.RARE} : tier == 2 ? new Grade[] {Grade.FINE, Grade.FINE, Grade.RARE, Grade.RARE, Grade.EPIC} : new Grade[] {Grade.RARE, Grade.RARE, Grade.RARE, Grade.EPIC, Grade.EPIC, Grade.EPIC, Grade.EPIC, Grade.LEGEND};
@@ -323,7 +364,7 @@ public final class Raid {
 		}
 	}
 
-	/** 폐역 안에서 얻은 것은 나올 때까지 들고 있는다. */
+	/** 그 안에서 얻은 것은 나올 때까지 들고 있는다. */
 	public static void found(ServerPlayer p, Find f) {
 		Haul h = of(p);
 		Find left = h.add(f);
@@ -333,36 +374,68 @@ public final class Raid {
 		}
 	}
 
-	private static void enter(ServerLevel level, ServerPlayer p) {
+	/** 배전반 하나를 켠다. 모두 켜면 마지막 출구가 움직인다. */
+	private static void power(ServerLevel level, Run run, int i) {
+		Site.Breaker b = run.site.breakers().get(i);
+		List<Site.Breaker> all = run.site.breakers();
+		run.lit.set(i);
+		put(level, b.pos(), "mall_power_on", b.facing());
+		List<ServerPlayer> team = team(level, run);
+		pack(level, run, team, b.mobs(), b.from());
+		if (run.lit.cardinality() < all.size()) {
+			tell(level, run, "전기가 들어온 배전반 " + run.lit.cardinality() + "/" + all.size());
+			return;
+		}
+		open(level, run, 2);
+		tell(level, run, run.site.exits().get(2).name() + subject(run.site.exits().get(2).name()) + " 움직입니다");
+		for (ServerPlayer p : team) {
+			found(p, Find.of(Relic.HEART, Math.max(1, team.stream().mapToInt(q -> Armory.of(q).stage).min().orElse(1))));
+		}
+	}
+
+	private static String subject(String s) {
+		return (s.charAt(s.length() - 1) - '가') % 28 > 0 ? "이" : "가";
+	}
+
+	private static String and(String s) {
+		return (s.charAt(s.length() - 1) - '가') % 28 > 0 ? "과" : "와";
+	}
+
+	private static void enter(ServerLevel level, ServerPlayer p, Site site) {
+		Run run = RUNS.get(site);
 		if (run == null) {
-			run = new Run();
-			ready(level);
-			open(level, level.getRandom().nextInt(2));
+			run = new Run(site);
+			RUNS.put(site, run);
+			ready(level, site);
+			open(level, run, level.getRandom().nextInt(2));
 		}
 		Combat.armIfEmpty(p);
 		run.in.put(p.getUUID(), new BitSet());
 		p.setAttached(HAUL, new Haul(true, List.of()));
 		p.stopRiding();
-		p.teleportTo(level, Ruin.START.x, Ruin.START.y, Ruin.START.z, Set.of(), -90, 0, true);
-		Ruin.Exit e = Ruin.EXITS.get(run.exits.nextSetBit(0));
+		p.teleportTo(level, site.start().x, site.start().y, site.start().z, Set.of(), site.startYaw(), 0, true);
+		Site.Exit e = site.exits().get(run.exits.nextSetBit(0));
 		tip(p, "지금은 " + e.name() + "만 열려 있습니다");
 	}
 
 	/** 문과 상자를 처음 모습으로. 지난 판이나 갑자기 꺼진 서버가 남긴 것도 여기서 치운다. */
-	private static void ready(ServerLevel level) {
-		level.getEntitiesOfClass(RiftMob.class, Ruin.INSIDE).forEach(Entity::discard);
-		for (Ruin.Box b : Ruin.BOXES) {
+	private static void ready(ServerLevel level, Site site) {
+		level.getEntitiesOfClass(RiftMob.class, site.inside()).forEach(Entity::discard);
+		for (Site.Box b : site.boxes()) {
 			put(level, b.pos(), b.kind(), b.facing());
 		}
-		for (Ruin.Exit e : Ruin.EXITS) {
+		for (Site.Breaker b : site.breakers()) {
+			put(level, b.pos(), "mall_power", b.facing());
+		}
+		for (Site.Exit e : site.exits()) {
 			put(level, e.seal(), e.shut(), e.facing());
 		}
 	}
 
-	private static void open(ServerLevel level, int i) {
+	private static void open(ServerLevel level, Run run, int i) {
 		if (!run.exits.get(i)) {
 			run.exits.set(i);
-			Ruin.Exit e = Ruin.EXITS.get(i);
+			Site.Exit e = run.site.exits().get(i);
 			put(level, e.seal(), e.open() == null ? "exit_light" : e.open(), e.facing());
 		}
 	}
@@ -372,32 +445,30 @@ public final class Raid {
 		level.setBlock(at, s, Block.UPDATE_CLIENTS);
 	}
 
-	private static void end(ServerLevel level) {
-		if (run == null) {
-			return;
-		}
+	private static void end(ServerLevel level, Run run) {
 		run.mobs.forEach(Entity::discard);
-		ready(level);
-		run = null;
-		rest = REST;
+		ready(level, run.site);
+		RUNS.remove(run.site);
+		REST_LEFT.put(run.site, REST);
 	}
 
-	private static void outside(ServerPlayer p) {
-		p.teleportTo(p.level().getServer().overworld(), Ruin.MOUTH.x, Ruin.MOUTH.y, Ruin.MOUTH.z, Set.of(), 90, 0, true);
+	private static void outside(ServerPlayer p, Site s) {
+		p.teleportTo(p.level().getServer().overworld(), s.mouth().x, s.mouth().y, s.mouth().z, Set.of(), s.mouthYaw(), 0, true);
 	}
 
-	private static void succeed(ServerPlayer p, Ruin.Exit e) {
+	private static void succeed(ServerPlayer p, Run run, Site.Exit e) {
 		List<Find> all = of(p).sorted();
 		int left = run.left / 20;
 		leave(p);
 		give(p, all);
 		p.teleportTo((ServerLevel) p.level(), e.out().x, e.out().y, e.out().z, Set.of(), e.yaw(), 0, true);
 		result(p, new Packets.Outcome(true, "", left, all));
-		Contracts.extracted(p);
+		Contracts.extracted(p, run.site);
 	}
 
 	private static void fail(ServerPlayer p, String why) {
 		List<Find> all = of(p).sorted();
+		Run run = of(p.getUUID());
 		int left = run == null ? 0 : run.left / 20;
 		leave(p);
 		give(p, all.subList(0, Math.min(Haul.SAFE, all.size())));
@@ -406,11 +477,9 @@ public final class Raid {
 
 	private static void leave(ServerPlayer p) {
 		p.setAttached(HAUL, new Haul());
-		if (run != null) {
-			run.in.remove(p.getUUID());
-		}
+		RUNS.values().forEach(r -> r.in.remove(p.getUUID()));
 		// 바닥에 두고 온 것은 두고 온 것이다
-		p.level().getServer().overworld().getEntities(LootDrop.TYPE, d -> d.isFor(p) && Ruin.INSIDE.contains(d.position())).forEach(Entity::discard);
+		p.level().getServer().overworld().getEntities(LootDrop.TYPE, d -> d.isFor(p) && Site.at(d.position()) != null).forEach(Entity::discard);
 	}
 
 	private static void give(ServerPlayer p, List<Find> got) {
@@ -434,8 +503,8 @@ public final class Raid {
 		}
 	}
 
-	private static void tell(ServerLevel level, String text) {
-		team(level).forEach(p -> tip(p, text));
+	private static void tell(ServerLevel level, Run run, String text) {
+		team(level, run).forEach(p -> tip(p, text));
 	}
 
 	private static void tip(ServerPlayer p, String text) {
@@ -451,13 +520,14 @@ public final class Raid {
 
 	/** 바뀐 것이 있을 때만 보낸다. */
 	private static void send(ServerPlayer p, Live l) {
-		boolean in = run != null && carrying(p);
+		Run run = carrying(p) ? of(p.getUUID()) : null;
+		boolean in = run != null;
 		int mask = 0;
-		for (int i = 0; in && i < Ruin.EXITS.size(); i++) {
+		for (int i = 0; in && i < run.site.exits().size(); i++) {
 			mask |= run.exits.get(i) ? 1 << i : 0;
 		}
 		Haul h = of(p);
-		Packets.Raid now = new Packets.Raid(in, in ? (run.left + 19) / 20 : 0, mask, in && run.boss != null && !run.bossDone, h.items.size(), h.value(), l.hold, l.max, l.what);
+		Packets.Raid now = new Packets.Raid(in, in ? run.site.index() : 0, in ? run.lit.cardinality() : 0, in ? (run.left + 19) / 20 : 0, mask, in && run.boss != null && !run.bossDone, h.items.size(), h.value(), l.hold, l.max, l.what);
 		if (!now.equals(l.sent) && ServerPlayNetworking.canSend(p, Packets.Raid.TYPE)) {
 			ServerPlayNetworking.send(p, now);
 			l.sent = now;
@@ -466,25 +536,29 @@ public final class Raid {
 
 	// ---------------------------------------------------------------- 시험과 관리용
 
+	private static Run first() {
+		return RUNS.values().stream().findFirst().orElse(null);
+	}
+
 	public static int left() {
-		return run == null ? -1 : run.left;
+		return first() == null ? -1 : first().left;
 	}
 
 	public static void hurry(int ticks) {
-		if (run != null) {
-			run.left = ticks;
+		if (first() != null) {
+			first().left = ticks;
 		}
 	}
 
 	public static boolean opened(int exit) {
-		return run != null && run.exits.get(exit);
+		return first() != null && first().exits.get(exit);
 	}
 
 	public static List<RiftMob> mobs() {
-		return run == null ? List.of() : run.mobs;
+		return first() == null ? List.of() : first().mobs;
 	}
 
 	public static RiftMob boss() {
-		return run == null ? null : run.boss;
+		return first() == null ? null : first().boss;
 	}
 }

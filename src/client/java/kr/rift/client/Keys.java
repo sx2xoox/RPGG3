@@ -156,6 +156,8 @@ public final class Keys {
 			ClientState.recoil -= back;
 			p.setXRot(p.getXRot() + back);
 		}
+		boolean look = mc.gui.screen() == null && mc.options.keyUse.isDown() && p.getMainHandItem().is(RiftItems.get(kr.rift.gear.Gun.RAIL.item)) && ClientState.now.reload() == 0 && !p.isSpectator() && p.isAlive() && mc.options.getCameraType().isFirstPerson();
+		ClientState.scope = Math.clamp(ClientState.scope + (look ? 0.34F : -0.5F), 0, 1);
 		if (p.isSpectator()) {
 			return;
 		}

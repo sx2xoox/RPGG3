@@ -67,15 +67,19 @@ public final class Loot {
 	}
 
 	public static Gear roll(int id, Slot slot, int level, Grade grade, RandomGenerator r) {
-		List<Affix> pool = new ArrayList<>(Arrays.stream(Affix.values()).filter(a -> a.fits(slot)).toList());
+		return roll(id, slot, slot != Slot.RIFLE ? null : Gun.values()[Math.max(0, r.nextInt(4) - 1)], level, grade, r);
+	}
+
+	public static Gear roll(int id, Slot slot, Gun gun, int level, Grade grade, RandomGenerator r) {
+		List<Affix> pool = new ArrayList<>(Arrays.stream(Affix.values()).filter(a -> a.fits(slot, gun)).toList());
 		List<Gear.Line> lines = new ArrayList<>();
 		for (int i = 0; i < grade.affixes(); i++) {
 			Collections.swap(pool, i, i + r.nextInt(pool.size() - i));
 			Affix a = pool.get(i);
 			lines.add(new Gear.Line(a, a.lo + r.nextInt(a.hi - a.lo + 1)));
 		}
-		List<Unique> u = Arrays.stream(Unique.values()).filter(x -> x.slot == slot).toList();
-		return new Gear(id, slot, level, grade, r.nextFloat(), List.copyOf(lines), grade == Grade.LEGEND ? u.get(r.nextInt(u.size())) : null, 0, false);
+		List<Unique> u = Arrays.stream(Unique.values()).filter(x -> x.slot == slot && (x.gun == null || x.gun == gun)).toList();
+		return new Gear(id, slot, gun, level, grade, r.nextFloat(), List.copyOf(lines), grade == Grade.LEGEND ? u.get(r.nextInt(u.size())) : null, 0, false);
 	}
 
 	private Loot() {
