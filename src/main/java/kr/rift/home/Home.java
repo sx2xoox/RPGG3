@@ -340,7 +340,7 @@ public final class Home {
 		Slot.DRONE, new Peg("tactical_drone", -6, 17.6F, 9.8F, 0.46F, 0),
 		Slot.BLADE, new Peg("mana_blade", 15, 11.2F, 12.4F, 0.54F, 90),
 		Slot.CORE, new Peg("core_show", 23, 4.2F, 12.6F, 0.42F, 180),
-		Slot.GAUNTLET, new Peg("gravity_gauntlet", 9, 4.4F, 11.6F, 0.46F, 180, 90),
+		Slot.GAUNTLET, new Peg("gravity_gauntlet", 9, 3.7F, 11.6F, 0.36F, 180, 90),
 		Slot.VEST, new Peg("vest_show", -4, 4.2F, 11.6F, 0.5F, 180));
 
 	private static void hang(ServerLevel level, int flat, Den den) {
