@@ -29,6 +29,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import kr.rift.client.hud.Arrival;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.world.entity.EntityType;
 
@@ -57,6 +59,7 @@ public final class RiftClient implements ClientModInitializer {
 		Keys.register();
 		Effects.register();
 		Hud.register();
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> Arrival.note());
 		// 바닐라의 화면 테두리 그늘은 쓰지 않는다. 피격 표시는 HUD 가 직접 그린다
 		HudElementRegistry.removeElement(VanillaHudElements.MISC_OVERLAYS);
 	}

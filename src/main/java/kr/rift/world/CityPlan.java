@@ -244,4 +244,9 @@ public final class CityPlan {
 		int h = hash(i * 31 + n, j * 17 + side, 5);
 		Buildings.build(f, w, depth - 1 - h % 3, h, openLeft, openRight);
 	}
+
+	/** 산지의 땅 높이. 그 밖의 곳은 길 높이다. */
+	public static int height(int x, int z) {
+		return Zones.cell(Math.floorDiv(x, PX), Math.floorDiv(z, PZ)) == Zones.Zone.HILL ? (int) Hills.height(x, z) : GROUND;
+	}
 }

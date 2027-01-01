@@ -7,6 +7,7 @@ import kr.rift.craft.Bench;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
 import kr.rift.gear.Loadout;
+import kr.rift.grow.Growth;
 import kr.rift.quest.Journal;
 import kr.rift.ride.Purse;
 import kr.rift.run.Find;
@@ -23,7 +24,7 @@ public final class Packets {
 	public static final int FX_SHOT = 0, FX_BLADE = 1, FX_SHOCK = 2, FX_BURST = 3, FX_WARD = 4, FX_DASH = 5,
 		FX_AIM = 6, FX_RAY = 7, FX_SLAM = 8, FX_SPIKE = 9, FX_HIT = 10, FX_SHATTER = 11, FX_BOLT = 12, FX_DRONE = 13, FX_PULL = 14, FX_PARRY = 15, FX_WIRE = 16, FX_WIRE_END = 17, FX_RAM = 18, FX_USE = 19,
 		/** 예고와 폐역 공격. MARK: from 둘레 (to 까지 거리)만큼 hits 틱 동안 차오른다. ROCK: hits 틱 동안 날아간다. LANE: 돌진할 길. */
-		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24, FX_FORGE = 25, FX_CAST = 26, FX_SPLASH = 27, FX_PARCEL = 28, FX_CLAW = 29, FX_CRATE = 30, FX_CHAIN = 31, FX_HORN = 32;
+		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24, FX_FORGE = 25, FX_CAST = 26, FX_SPLASH = 27, FX_PARCEL = 28, FX_CLAW = 29, FX_CRATE = 30, FX_CHAIN = 31, FX_HORN = 32, FX_LEVEL = 33;
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {
@@ -73,6 +74,50 @@ public final class Packets {
 
 		@Override
 		public Type<GearAct> type() {
+			return TYPE;
+		}
+	}
+
+	/** 스킬을 익히거나(id 는 스킬) 갈래 하나를 되돌린다(id 는 갈래). */
+	public record Train(int op, int id) implements CustomPacketPayload {
+		public static final Type<Train> TYPE = new Type<>(Rift.id("train"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Train> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.op).writeVarInt(p.id), b -> new Train(b.readVarInt(), b.readVarInt()));
+
+		@Override
+		public Type<Train> type() {
+			return TYPE;
+		}
+	}
+
+	/** 지도에서 이 역으로 바로 간다. */
+	public record Go(int station) implements CustomPacketPayload {
+		public static final Type<Go> TYPE = new Type<>(Rift.id("go"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Go> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.station), b -> new Go(b.readVarInt()));
+
+		@Override
+		public Type<Go> type() {
+			return TYPE;
+		}
+	}
+
+	/** 가 본 역들. */
+	public record Known(java.util.List<Integer> stations) implements CustomPacketPayload {
+		public static final Type<Known> TYPE = new Type<>(Rift.id("known"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Known> CODEC = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(200)).map(Known::new, Known::stations).cast();
+
+		@Override
+		public Type<Known> type() {
+			return TYPE;
+		}
+	}
+
+	/** 레벨과 익힌 스킬. */
+	public record Grown(Growth growth) implements CustomPacketPayload {
+		public static final Type<Grown> TYPE = new Type<>(Rift.id("grown"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Grown> CODEC = ByteBufCodecs.fromCodecWithRegistries(Growth.CODEC).map(Grown::new, Grown::growth);
+
+		@Override
+		public Type<Grown> type() {
 			return TYPE;
 		}
 	}
@@ -427,6 +472,10 @@ public final class Packets {
 		PayloadTypeRegistry.serverboundPlay().register(Note.TYPE, Note.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Mail.TYPE, Mail.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Ping.TYPE, Ping.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Train.TYPE, Train.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Go.TYPE, Go.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Known.TYPE, Known.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Grown.TYPE, Grown.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GearAct.TYPE, GearAct.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Kit.TYPE, Kit.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Got.TYPE, Got.CODEC);

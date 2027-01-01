@@ -153,6 +153,22 @@ final class Draw {
 		return font.width(styled(t, size, bold)) / k;
 	}
 
+	/** 16:9 사진으로 창을 빈틈없이 덮는다. zoom 만큼 키우고 (dx, dy) 만큼 민다(1 이 창 전체). */
+	void photo(Identifier tex, float zoom, float dx, float dy) {
+		float w = W * k + ox, h = H * k + oy, s = Math.max(w / 16, h / 9) * zoom;
+		float pw = s * 16, ph = s * 9, l = (w - pw) / 2 + dx * w, t = (h - ph) / 2 + dy * h;
+		enter(0, 0);
+		g.blit(tex, Math.round(l), Math.round(t), Math.round(l + pw), Math.round(t + ph), 0F, 1F, 0F, 1F);
+		g.pose().popMatrix();
+	}
+
+	/** 창 너비만큼 긴 가로띠. */
+	void band(float y, float h, int color) {
+		enter(0, 0);
+		g.fill(0, Math.round(sy(y)), Math.round(W * k + ox), Math.round(sy(y) + h * k), c(color));
+		g.pose().popMatrix();
+	}
+
 	/** 화면 전체를 덮는다. */
 	void cover(Identifier tex, int color) {
 		int w = Math.round(W * k + ox), h = Math.round(H * k + oy);

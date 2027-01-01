@@ -256,7 +256,7 @@ final class Loots {
 		Mobs.until(ctx, game, "철조망: 때린 적이 다친다", 1, p -> Mobs.mobs(p).isEmpty() || Mobs.mobs(p).getFirst().getHealth() < before);
 		server.runOnServer(s -> Mobs.mobs(me(s)).forEach(net.minecraft.world.entity.Entity::discard));
 		// 다음 시험이 결계를 바로 쓸 수 있게 비운다
-		server.runOnServer(s -> Combat.fighter(me(s)).ready(kr.rift.combat.Skill.values()));
+		server.runOnServer(s -> Combat.fighter(me(s)).reset(kr.rift.combat.Skill.values()));
 	}
 
 	private static double spread(ServerPlayer p) {

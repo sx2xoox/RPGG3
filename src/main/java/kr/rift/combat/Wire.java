@@ -21,9 +21,9 @@ public final class Wire {
 	}
 
 	/** 바라보는 곳에 건다. 닿는 데가 없으면 null. */
-	public static Line cast(Player p) {
+	public static Line cast(Player p, double range) {
 		Vec3 eye = p.getEyePosition();
-		BlockHitResult hit = p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(RANGE)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+		BlockHitResult hit = p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
 		return hit.getType() == HitResult.Type.MISS ? null : line(p.level(), hit);
 	}
 

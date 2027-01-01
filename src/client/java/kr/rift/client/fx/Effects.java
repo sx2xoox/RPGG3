@@ -77,6 +77,8 @@ public final class Effects {
 			ClientState.kit(p.loadout(), first[0]);
 			first[0] = false;
 		});
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Known.TYPE, (p, ctx) -> ClientState.stations = java.util.Set.copyOf(p.stations()));
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Grown.TYPE, (p, ctx) -> ClientState.grown(p.growth()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Got.TYPE, (p, ctx) -> {
 			Finds.got(p);
 			Sounds.own("pickup");
@@ -379,6 +381,16 @@ public final class Effects {
 					add(Shape.BEAM, from, from.add(0, 2.4, 0), 0.16, 0.02, c, 14);
 				}
 				shake(mc, from, 5, 0.35F);
+			}
+			case Packets.FX_LEVEL -> {
+				add(Shape.FLOOR, from.add(0, 0.08, 0), from, 0.5, 4.5, CYAN, 18);
+				add(Shape.FLOOR, from.add(0, 0.1, 0), from, 0.3, 3, CYAN, 26);
+				sparks(from.add(0, 0.4, 0), new Vec3(0, 1, 0), 26, 1.6, CYAN);
+				var me = net.minecraft.client.Minecraft.getInstance().player;
+				if (me != null && me.getId() == fx.owner()) {
+					ClientState.levelled = 110;
+					Sounds.own("level");
+				}
 			}
 			case Packets.FX_PARCEL -> {
 				add(Shape.FLOOR, from.add(0, 0.08, 0), from, 0.4, 3, fx.hits() == 0 ? ORANGE : CYAN, 12);

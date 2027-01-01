@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** 도시 지도. 월드를 짓는 코드로 가 보지 않은 곳까지 그려 두고, 128칸짜리 조각으로 나눠 쓴다. */
-final class CityMap {
+public final class CityMap {
 	static final int TILE = 128;
 	private static final int ROAD = 0xFF33454F, WALK = 0xFF2A3943, GREEN = 0xFF1E3831, WATER = 0xFF153246, ROOF = 0xFF16212A, EDGE = 0xFF4C626C, SAND = 0xFF3A3E3A;
 	private static final byte VOID = 0, ROAD_ = 1, WALK_ = 2, GREEN_ = 3, WATER_ = 4, ROOF_ = 5, SAND_ = 6;
@@ -60,17 +60,17 @@ final class CityMap {
 			return x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16 ? null : set.getOrDefault(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
 		}
 
-		/** 사람 키보다 높은 곳을 꽉 찬 블록이 덮은 칸은 건물이다. 다리 상판은 길로 본다. */
+		/** 사람 키보다 높은 곳을 꽉 찬 블록이 덮은 칸은 건물이다. 맨 위가 찻길이면 다리 상판이고, 나뭇잎은 치지 않는다. */
 		void roofs() {
+			int[] high = new int[256];
 			set.forEach((p, s) -> {
 				if (p.getY() > CityPlan.GROUND + 3 && s.isSolidRender()) {
 					String n = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
 					int i = p.getX() - x0 + (p.getZ() - z0) * 16;
-					byte g = ground(n);
-					if (g == VOID || g == WALK_) {
-						top[i] = ROOF_;
-					} else if (top[i] != ROOF_) {
-						top[i] = g;
+					if (p.getY() > high[i] && !n.startsWith("leaves") && !n.startsWith("trunk")) {
+						byte g = ground(n);
+						high[i] = p.getY();
+						top[i] = g == VOID || g == WALK_ ? ROOF_ : g;
 					}
 				}
 			});
@@ -112,19 +112,30 @@ final class CityMap {
 		return DONE.get(key);
 	}
 
+	/** 청크 하나를 위에서 본 모습. 칸마다 바닥의 종류(0~6). 전체 지도를 굽는 데도 쓴다. */
+	public static byte[] survey(int cx, int cz) {
+		Sketch s = new Sketch(cx, cz);
+		CityPlan.build(s);
+		s.roofs();
+		return s.top;
+	}
+
+	/** 산지의 땅 높이. */
+	public static int height(int x, int z) {
+		return CityPlan.height(x, z);
+	}
+
 	private static NativeImage paint(int tx, int tz) {
 		int n = TILE + 2;
 		byte[] all = new byte[n * n];
 		int x0 = tx * TILE - 1, z0 = tz * TILE - 1;
 		for (int cx = Math.floorDiv(x0, 16); cx * 16 < x0 + n; cx++) {
 			for (int cz = Math.floorDiv(z0, 16); cz * 16 < z0 + n; cz++) {
-				Sketch s = new Sketch(cx, cz);
-				CityPlan.build(s);
-				s.roofs();
+				byte[] top = survey(cx, cz);
 				for (int i = 0; i < 256; i++) {
 					int x = cx * 16 + i % 16 - x0, z = cz * 16 + i / 16 - z0;
 					if (x >= 0 && x < n && z >= 0 && z < n) {
-						all[x + z * n] = s.top[i];
+						all[x + z * n] = top[i];
 					}
 				}
 			}

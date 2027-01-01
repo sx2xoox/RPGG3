@@ -197,6 +197,13 @@ public final class Alerts {
 			Escape.marks(d, mc, p);
 			return;
 		}
+		if (ClientState.pin != null) {
+			if (ClientState.pin.far(p.getX(), p.getZ()) < 8) {
+				ClientState.pin = null;
+			} else {
+				mark(d, mc, p, ClientState.pin);
+			}
+		}
 		if (parcel() != null) {
 			mark(d, mc, p, parcel());
 			return;

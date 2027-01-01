@@ -294,6 +294,7 @@ public final class Contracts {
 		Loadout l = Armory.of(p);
 		l.shards += m.pay(l.stage, job.trust);
 		Shop.pay(p, Market.fee(m.pay(l.stage, job.trust)));
+		kr.rift.grow.Training.gain(p, Market.fee(m.pay(l.stage, job.trust)) / 400);
 		// 넷에 한 번은 적힌 것보다 한 등급 좋은 것이 온다
 		Grade g = Grade.values()[Math.min(Grade.LEGEND.ordinal(), m.crate().ordinal() + (p.getRandom().nextInt(4) == 0 ? 1 : 0))];
 		Gear gear = Loot.roll(l.nextId++, l.stage, g, new java.util.Random(p.getRandom().nextLong()));

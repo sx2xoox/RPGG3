@@ -41,7 +41,12 @@ public enum Ride {
 
 	/** 한 틱 동안의 속도 변화. gas 는 -1~1. */
 	public float push(float speed, float gas, boolean brake, boolean boost) {
-		float most = boost ? top * 1.35F : top;
+		return push(speed, gas, brake, boost, 1);
+	}
+
+	/** tune: 최고 속도에 곱하는 값. */
+	public float push(float speed, float gas, boolean brake, boolean boost, float tune) {
+		float most = top * tune * (boost ? 1.35F : 1);
 		if (brake) {
 			return Math.abs(speed) < 0.02F ? 0 : speed * 0.95F;
 		}

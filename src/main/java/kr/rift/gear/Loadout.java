@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import kr.rift.grow.Growth;
 
 /** 한 사람의 장비, 가방, 파편, 침식 단계. 월드에 저장된다. */
 public final class Loadout {
@@ -119,7 +120,7 @@ public final class Loadout {
 		return g.score() > (on == null ? 1 : on.score());
 	}
 
-	public Stats stats() {
-		return new Stats(worn);
+	public Stats stats(Growth grown) {
+		return new Stats(worn, grown);
 	}
 }

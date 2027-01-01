@@ -209,12 +209,12 @@ public final class GearScreen extends RiftScreen {
 
 	/** 전체 능력치. 가방 장비를 골랐으면 끼웠을 때 어떻게 바뀌는지 함께 보인다. */
 	private void status(Loadout l, Gear pick) {
-		Stats now = l.stats(), then = now;
+		Stats now = l.stats(kr.rift.grow.Training.mine), then = now;
 		if (pick != null && l.worn.get(pick.slot()) != pick) {
 			Map<Slot, Gear> w = new EnumMap<>(Slot.class);
 			w.putAll(l.worn);
 			w.put(pick.slot(), pick);
-			then = new Stats(w);
+			then = new Stats(w, kr.rift.grow.Training.mine);
 		}
 		d.fill(GRID_X, 524, 871, 525, LINE);
 		d.text("능력치", GRID_X, 549, 14, true, TEXT);

@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.Map;
 import kr.rift.Rift;
 import kr.rift.combat.Combat;
+import kr.rift.grow.Perk;
+import kr.rift.grow.Training;
 import kr.rift.mob.RiftMob;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -148,7 +150,7 @@ public final class Vehicle extends Entity {
 	private void drive(float gas, float side, boolean stop) {
 		boolean ground = onGround();
 		if (ground) {
-			speed = ride.push(speed, gas, stop, boosting());
+			speed = ride.push(speed, gas, stop, boosting(), getControllingPassenger() instanceof Player p ? 1 + Training.of(p).value(Perk.DRIVING) / 100 : 1);
 			if (load() == 2) {
 				speed = Math.min(speed, ride.top * (boosting() ? 1.1F : 0.82F));
 			}

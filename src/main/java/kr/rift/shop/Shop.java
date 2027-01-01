@@ -129,7 +129,7 @@ public final class Shop {
 		Fighter f = Combat.fighter(p);
 		String full = switch (g) {
 			case KIT -> p.getHealth() >= p.getMaxHealth() ? "체력이 가득합니다" : null;
-			case CLIP -> f.reserve >= Fighter.RESERVE ? "예비 탄약이 가득합니다" : null;
+			case CLIP -> f.reserve >= f.stats.reserve() ? "예비 탄약이 가득합니다" : null;
 			default -> f.mana >= f.stats.maxMana() ? "마나가 가득합니다" : null;
 		};
 		if (full != null) {

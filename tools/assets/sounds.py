@@ -121,6 +121,7 @@ S = {
     'exit': [('block/iron_door/open#4', .7, .7), ('block/copper_bulb/toggle', .7, .8)],
     'escaped': [('block/amethyst/place#4', .6, 1.2), ('random/levelup', .25, 1.1)],
     'failed': [('block/beacon/deactivate', .7, .7), ('block/iron_door/close#4', .5, .5)],
+    'level': [('block/amethyst/resonate#4', .8, 1.2), ('block/amethyst/place#4', .7, 1.5), ('block/beacon/power#3', .35, 1.7)],
     'message': [('block/amethyst/place#4', .5, 1.5), ('random/orb', .12, 1.6)],
     'send': [('random/wood_click', .3, 1.4), ('random/pop', .15, 1.5)],
     'tick': [('random/wood_click', .25, 1.7)],

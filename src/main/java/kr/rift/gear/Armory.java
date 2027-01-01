@@ -6,6 +6,8 @@ import java.util.List;
 import kr.rift.Rift;
 import kr.rift.combat.Combat;
 import kr.rift.craft.Workshop;
+import kr.rift.grow.Perk;
+import kr.rift.grow.Training;
 import kr.rift.mob.RiftMob;
 import kr.rift.net.Packets;
 import kr.rift.run.Find;
@@ -80,10 +82,12 @@ public final class Armory {
 	public static void refresh(ServerPlayer p) {
 		Loadout l = of(p);
 		p.setAttached(KIT, l);
-		Stats s = l.stats();
+		Stats s = l.stats(Training.of(p));
 		Combat.fighter(p).stats = s;
-		p.getAttribute(Attributes.MAX_HEALTH).addOrUpdateTransientModifier(new AttributeModifier(Rift.id("gear"), s.sum(Affix.HEALTH) / Combat.HP_SCALE, AttributeModifier.Operation.ADD_VALUE));
+		p.getAttribute(Attributes.MAX_HEALTH).addOrUpdateTransientModifier(new AttributeModifier(Rift.id("gear"), s.health() / Combat.HP_SCALE, AttributeModifier.Operation.ADD_VALUE));
+		p.getAttribute(Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(new AttributeModifier(Rift.id("legs"), s.value(Perk.LEGS) / 100, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
 		p.setHealth(Math.min(p.getHealth(), p.getMaxHealth()));
+		Training.sync(p);
 		if (ServerPlayNetworking.canSend(p, Packets.Kit.TYPE)) {
 			ServerPlayNetworking.send(p, new Packets.Kit(l));
 		}
@@ -95,13 +99,14 @@ public final class Armory {
 		String name = BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).getPath();
 		for (ServerPlayer p : level.getPlayers(p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && p.distanceTo(m) < SHARE && Raid.carrying(p) == Raid.below(m))) {
 			Loadout l = of(p);
-			l.shards += Loot.shards(name, m.stage);
+			l.shards += Math.round(Loot.shards(name, m.stage) * l.stats(Training.of(p)).perk(Perk.SORTING));
 			List<Gear> got = Loot.drop(l, name, m.stage, new java.util.Random(p.getRandom().nextLong()));
 			for (int i = 0; i < got.size(); i++) {
 				LootDrop.toss(level, m, p, got.get(i), i, got.size());
 			}
 			refresh(p);
 			Shop.pay(p, Market.bounty(name, m.stage));
+			Training.gain(p, Market.bounty(name, m.stage) / 400);
 			Workshop.drop(p, name);
 		}
 	}

@@ -7,6 +7,8 @@ import kr.rift.craft.Bench;
 import kr.rift.craft.Mat;
 import kr.rift.gear.Loadout;
 import kr.rift.gear.Stats;
+import kr.rift.grow.Growth;
+import kr.rift.grow.Training;
 import kr.rift.net.Packets;
 import kr.rift.quest.Journal;
 import kr.rift.ride.Purse;
@@ -31,6 +33,8 @@ public final class ClientState {
 	public static kr.rift.parcel.Route route = new kr.rift.parcel.Route();
 	public static String tip = "";
 	public static int tipLeft;
+	/** 레벨이 올랐다는 알림이 남은 틱. */
+	public static int levelled;
 	/** 폐역 안의 상황. */
 	public static Packets.Raid raid = new Packets.Raid(false, 0, 0, false, 0, 0, 0, 0, "");
 	/** 나왔을 때의 결과. 화면에 띄울 수 있을 때까지 들고 있는다. */
@@ -41,7 +45,13 @@ public final class ClientState {
 	public static Packets.Table table = Packets.Table.NONE;
 	public static java.util.List<kr.rift.social.Bazaar.Stall> stalls = java.util.List.of();
 
+	/** 가 본 지하철역. */
+	public static java.util.Set<Integer> stations = java.util.Set.of();
+	/** 지도에서 정한 목적지. 없으면 null. */
+	public static kr.rift.quest.Goal.Spot pin;
+
 	public static void clearSocial() {
+		pin = null;
 		crew = java.util.List.of();
 		stalls = java.util.List.of();
 		asked = new Packets.Asked(-1, "");
@@ -57,7 +67,13 @@ public final class ClientState {
 			Finds.shards(l.shards - kit.shards);
 		}
 		kit = l;
-		stats = l.stats();
+		stats = l.stats(Training.mine);
+	}
+
+	/** 레벨이 오르면 화면 가운데 위에 알린다. */
+	public static void grown(Growth g) {
+		Training.mine = g;
+		stats = kit.stats(g);
 	}
 
 	public static void bench(Bench b, boolean first) {
@@ -87,6 +103,7 @@ public final class ClientState {
 
 	static void tick() {
 		tipLeft = Math.max(0, tipLeft - 1);
+		levelled = Math.max(0, levelled - 1);
 		if (route.now != null && route.loaded) {
 			route.left--;      // 서버가 5초마다 다시 맞춰 준다
 		}

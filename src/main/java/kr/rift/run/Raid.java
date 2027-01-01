@@ -425,6 +425,7 @@ public final class Raid {
 		}
 		Armory.refresh(p);
 		Shop.pay(p, won);
+		kr.rift.grow.Training.gain(p, won / 800);
 	}
 
 	private static void result(ServerPlayer p, Packets.Outcome o) {

@@ -14,6 +14,7 @@ import kr.rift.gear.Gear;
 import kr.rift.gear.Slot;
 import kr.rift.gear.Stats;
 import kr.rift.gear.Unique;
+import kr.rift.grow.Perk;
 import kr.rift.item.RiftItems;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.RiftMobs;
@@ -22,6 +23,7 @@ import kr.rift.quest.Contracts;
 import kr.rift.ride.Garage;
 import kr.rift.ride.Vehicle;
 import kr.rift.world.Nest;
+import kr.rift.social.Crews;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -49,6 +51,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 /** 서버 쪽 전투 처리. 화면에 보이는 체력은 바닐라 체력의 50배다. */
@@ -67,11 +70,14 @@ public final class Combat {
 		final Fighter fighter = new Fighter();
 		final List<LivingEntity> targets = new ArrayList<>();
 		final List<Echo> echoes = new ArrayList<>();
+		/** 드론이 표시한 적과 표시가 풀리는 때. */
+		final Map<LivingEntity, Integer> marked = new java.util.WeakHashMap<>();
 		Drone drone;
 		Wire.Line wire;
 		int wireLeft;
 		/** 와이어로 뜬 뒤 땅에 닿을 때까지 떨어지는 피해를 받지 않는다. */
 		boolean aloft;
+		boolean riding;
 		int goal, goalMax, goalKind;
 	}
 
@@ -80,6 +86,10 @@ public final class Combat {
 		ServerPlayNetworking.registerGlobalReceiver(Packets.Act.TYPE, (p, ctx) -> act(ctx.player(), p.action()));
 		ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> {
 			armIfEmpty(h.player);
+			// 도시는 부수는 곳이 아니다. 서버 설정을 그대로 둔 경우에도 모험 방식으로 바꾼다
+			if (h.player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL) {
+				h.player.setGameMode(GameType.ADVENTURE);
+			}
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> {
 			Session s = SESSIONS.remove(h.player.getUUID());
@@ -109,7 +119,20 @@ public final class Combat {
 
 	private static void tick(ServerPlayer p) {
 		Session s = session(p);
-		s.fighter.tick();
+		Fighter me = s.fighter;
+		me.weak = p.getHealth() < p.getMaxHealth() * 0.3F;
+		me.aloft = !p.onGround() && !p.isInWater() && !p.isPassenger();
+		if (p.tickCount % 10 == 0) {
+			me.together = me.stats.has(Perk.TOGETHER) && p.level().getPlayers(o -> o != p && o.isAlive() && o.distanceTo(p) < 16 && Crews.together(p, o)).size() > 0;
+		}
+		if (s.riding && !p.isPassenger() && me.stats.has(Perk.AMBUSH)) {
+			me.ambush = 100;
+		}
+		s.riding = Vehicle.driven(p) != null;
+		me.tick();
+		if (me.calm > Fighter.FRESH && p.tickCount % 20 == 0 && p.isAlive()) {
+			p.heal(me.stats.value(Perk.BREATH) / HP_SCALE);
+		}
 		if (s.fighter.trip(p.getHealth() / p.getMaxHealth())) {
 			fx(p, Packets.FX_WARD, p.position(), p.position(), 0);
 		}
@@ -180,16 +203,20 @@ public final class Combat {
 
 	/** 싸우는 중이나 폐역 안에서는 쓸 수 없다. */
 	private static void home(ServerPlayer p) {
-		if (kr.rift.run.Raid.carrying(p)) {
-			Garage.tip(p, "폐역 안에서는 쓸 수 없습니다");
-		} else if (p.getLastHurtByMob() != null && p.tickCount - p.getLastHurtByMobTimestamp() < 100 || !p.level().getEntitiesOfClass(RiftMob.class, p.getBoundingBox().inflate(24), Entity::isAlive).isEmpty()) {
-			Garage.tip(p, "침식체가 가까이 있어 갈 수 없습니다");
+		String no = kr.rift.ride.Travel.barred(p);
+		if (no != null) {
+			Garage.tip(p, no);
 		} else {
 			p.stopRiding();
 			unhook(p, session(p));
 			p.teleport(p.findRespawnPositionAndUseSpawnBlock(false, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
 			p.resetFallDistance();
 		}
+	}
+
+	/** 걸어 둔 와이어를 놓는다. 다른 곳으로 옮겨 갈 때 쓴다. */
+	public static void release(ServerPlayer p) {
+		unhook(p, session(p));
 	}
 
 	private static void act(ServerPlayer p, int action) {
@@ -273,7 +300,7 @@ public final class Combat {
 			case DASH -> {
 				Vec3 move = p.getLastClientMoveIntent();
 				Vec3 dir = (move.horizontalDistanceSqr() > 1e-4 ? move : look).multiply(1, 0, 1).normalize();
-				p.setDeltaMovement(dir.x * 1.35, p.onGround() ? 0.12 : Math.max(0.05, p.getDeltaMovement().y), dir.z * 1.35);
+				p.setDeltaMovement(dir.x * 1.35 * f.stats.perk(Perk.SLIDE), p.onGround() ? 0.12 : Math.max(0.05, p.getDeltaMovement().y), dir.z * 1.35 * f.stats.perk(Perk.SLIDE));
 				p.syncVelocity = true;
 				fx(p, Packets.FX_DASH, at.add(0, 0.9, 0), at.add(dir.scale(4)).add(0, 0.9, 0), 0);
 			}
@@ -310,7 +337,7 @@ public final class Combat {
 					n++;
 				}
 				if (kill && f.stats.has(Unique.COOKER)) {
-					f.ready(Skill.DASH, Skill.WARD);
+					f.reset(Skill.DASH, Skill.WARD);
 				}
 				fx(p, Packets.FX_BURST, at, at, kill ? -n : n);
 			}
@@ -329,11 +356,12 @@ public final class Combat {
 		if (!f.ready(Skill.WIRE)) {
 			return;
 		}
-		Wire.Line l = Wire.cast(p);
+		double far = Wire.RANGE + f.stats.value(Perk.REACH);
+		Wire.Line l = Wire.cast(p, far);
 		Vec3 eye = p.getEyePosition();
 		if (l == null) {
 			f.cooldown[Skill.WIRE.ordinal()] = 8;
-			fx(p, Packets.FX_WIRE, eye, eye.add(p.getLookAngle().scale(Wire.RANGE)), 0);
+			fx(p, Packets.FX_WIRE, eye, eye.add(p.getLookAngle().scale(far)), 0);
 			return;
 		}
 		f.use(Skill.WIRE);
@@ -357,7 +385,7 @@ public final class Combat {
 
 	/** 몸을 끌어당기는 것은 화면 쪽에서 하고, 서버는 시간과 거리만 지킨다. */
 	private static void wire(ServerPlayer p, Session s) {
-		if (s.wire != null && (--s.wireLeft <= 0 || !p.isAlive() || p.isPassenger() || p.position().distanceTo(s.wire.hook()) > Wire.RANGE + 12)) {
+		if (s.wire != null && (--s.wireLeft <= 0 || !p.isAlive() || p.isPassenger() || p.position().distanceTo(s.wire.hook()) > Wire.RANGE + 24)) {
 			unhook(p, s);
 		}
 		if (s.aloft) {
@@ -376,7 +404,7 @@ public final class Combat {
 
 	/** 탈것으로 들이받는다. */
 	public static void ram(ServerPlayer p, LivingEntity e, float amount, Vec3 dir, double power) {
-		int hits = damage(p, e, amount);
+		int hits = damage(p, e, amount * fighter(p).stats.perk(Perk.BUMPER));
 		e.knockback(power, -dir.x, -dir.z, source(p), 0);
 		fx(p, Packets.FX_RAM, e.getBoundingBox().getCenter(), e.getBoundingBox().getCenter().add(dir), hits);
 	}
@@ -399,7 +427,7 @@ public final class Combat {
 			}
 		}
 		if (blade && kill && f.stats.has(Unique.RESTART)) {
-			f.ready(Skill.SHOCK);
+			f.reset(Skill.SHOCK);
 		}
 		p.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		fx(p, Packets.FX_BLADE, eye, eye.add(look.scale(r)), kill ? -n : n);
@@ -451,6 +479,11 @@ public final class Combat {
 		Vec3 to = by.getBoundingBox().getCenter().subtract(p.getEyePosition());
 		push(p, by, 0.8);
 		fx(p, Packets.FX_PARRY, p.getEyePosition(), p.getEyePosition().add(to.normalize().scale(1.4)), 0);
+		if (fighter(p).stats.has(Perk.SPARK)) {
+			Vec3 at = p.getBoundingBox().getCenter();
+			float amount = fighter(p).stats.skill(Fighter.SHOCK) * fighter(p).stats.value(Perk.SPARK) / 100;
+			around(p, at, 5).forEach(o -> fx(p, Packets.FX_SHOCK, at, o.getBoundingBox().getCenter(), damage(p, o, amount)));
+		}
 		struck(e, by);
 		return true;
 	}
@@ -482,6 +515,13 @@ public final class Combat {
 	}
 
 	/** 명중 결과(Packets.Fx 의 hits 값)를 돌려준다. 몬스터마다 맞은 방향에 따라 약점이나 방패가 있다. */
+	/** 드론이 맞힌 적을 표시한다. */
+	static void mark(ServerPlayer p, LivingEntity e) {
+		if (fighter(p).stats.has(Perk.MARK)) {
+			session(p).marked.put(e, p.level().getServer().getTickCount() + 60);
+		}
+	}
+
 	static int damage(ServerPlayer p, LivingEntity e, float amount) {
 		return damage(p, e, amount, p.getEyePosition());
 	}
@@ -492,6 +532,16 @@ public final class Combat {
 		if (rate > 1) {
 			amount *= st.weakPower();
 		}
+		if (e.getHealth() < e.getMaxHealth() * 0.25F) {
+			amount *= st.perk(Perk.EXECUTE);
+		}
+		// 표시는 누가 때리든 통한다
+		for (ServerPlayer o : p.level().players()) {
+			if (session(o).marked.getOrDefault(e, 0) > p.level().getServer().getTickCount()) {
+				amount *= 1 + Perk.MARK.per / 100;
+				break;
+			}
+		}
 		boolean crit = p.getRandom().nextFloat() < st.critChance();
 		if (crit) {
 			amount *= st.critPower();
@@ -501,7 +551,7 @@ public final class Combat {
 		}
 		e.hurtServer(p.level(), source(p), amount * rate / HP_SCALE);
 		if (!e.isAlive()) {
-			fighter(p).addAmmo(Fighter.KILL_AMMO);
+			fighter(p).addAmmo(Fighter.KILL_AMMO + Math.round(st.value(Perk.SCAVENGE)));
 			p.heal(st.sum(Affix.LEECH) / HP_SCALE);
 			return -1;
 		}

@@ -110,6 +110,7 @@ public final class Drone extends Entity {
 		Fighter f = Combat.fighter(owner);
 		Vec3 at = e.getBoundingBox().getCenter();
 		int hit = Combat.damage(owner, e, f.outgoing(f.stats.main(Slot.DRONE)), position());
+		Combat.mark(owner, e);
 		Combat.fx(this, Packets.FX_DRONE, position().add(0, 0.15, 0), at, hit);
 	}
 

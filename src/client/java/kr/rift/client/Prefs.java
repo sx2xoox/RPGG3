@@ -19,6 +19,16 @@ public final class Prefs {
 	/** 큰 충격이 가까이서 터질 때 화면이 튀는 정도(0~1). */
 	public float shake = 1;
 
+	/** 마지막으로 있던 구역과 침식 단계. 불러오는 화면의 배경과 제목에 쓴다. */
+	public String zone = "";
+	public int stage = 1;
+	/** 타이틀에서 직접 적은 서버 주소. */
+	public String server = "";
+	/** 전체 지도에서 꺼 둔 것. 아래 여덟 자리는 표시, 그다음 여덟 자리는 이름. */
+	public int map;
+	/** 마지막으로 논 곳이 서버였는가. */
+	public boolean online;
+
 	public static Prefs get() {
 		if (now == null) {
 			try {
@@ -30,6 +40,9 @@ public final class Prefs {
 				now = new Prefs();
 			}
 			now.hud = Math.clamp(now.hud, 0.3F, 1);
+			now.zone = now.zone == null ? "" : now.zone;
+			now.server = now.server == null ? "" : now.server;
+			now.stage = Math.max(1, now.stage);
 			now.shake = Math.clamp(now.shake, 0, 1);
 		}
 		return now;

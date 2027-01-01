@@ -9,6 +9,7 @@ import kr.rift.combat.Fighter;
 import kr.rift.combat.Skill;
 import kr.rift.combat.TrainingTarget;
 import kr.rift.item.RiftItems;
+import kr.rift.grow.Training;
 import kr.rift.mob.Boss;
 import kr.rift.mob.Colossus;
 import kr.rift.mob.RiftMob;
@@ -100,6 +101,7 @@ public final class Hud {
 		Alerts.draw(d, partial);
 		Finds.draw(d, partial);
 		tip(d);
+		level(d);
 		prompt(d, mc);
 		Vehicle v = Vehicle.driven(p);
 		streaks(d, p);
@@ -270,6 +272,10 @@ public final class Hud {
 			float dx = (float) (to.x() - px), dz = (float) (to.z() - pz), k = Math.min(1, range / Math.max(1, Mth.sqrt(dx * dx + dz * dz)));
 			d.icon(icon("objective"), cx + rx(dx, dz, sin, cos) * k * r / range - 7, cy + ry(dx, dz, sin, cos) * k * r / range - 7, 14, HEAT);
 		}
+		if (!in && ClientState.pin != null) {
+			float dx = (float) (ClientState.pin.x() - px), dz = (float) (ClientState.pin.z() - pz), k = Math.min(1, range / Math.max(1, Mth.sqrt(dx * dx + dz * dz)));
+			d.icon(icon("pin"), cx + rx(dx, dz, sin, cos) * k * r / range - 7, cy + ry(dx, dz, sin, cos) * k * r / range - 12, 14, HEAT);
+		}
 		d.icon(icon("arrow"), cx - 7, cy - 7, 14, TEXT);
 	}
 
@@ -329,7 +335,7 @@ public final class Hud {
 			boolean ready = cd == 0 && s.mana() >= k.mana && (k != Skill.BURST || s.overload() >= Fighter.BURST_MIN);
 			int on = k == Skill.BURST ? HEAT : TEXT;
 			if (cd > 0) {
-				float f = 1 - (cd - partial) / ClientState.stats.cooldown(k.cooldown);
+				float f = 1 - (cd - partial) / ClientState.stats.cooldown(k);
 				d.icon(SKILL_ICONS[i], x, y, size, FAINT);
 				d.iconFrom(SKILL_ICONS[i], x, y, size, 1 - Math.clamp(f, 0, 1), DIM);      // 아래에서부터 차오른다
 				d.center(cd >= 20 ? String.valueOf((cd + 19) / 20) : String.format("%.1f", cd / 20F), x + size / 2, y + 23, 16, true, TEXT);
@@ -396,6 +402,21 @@ public final class Hud {
 			int a = Math.round(255 * Math.min(1, (ClientState.tipLeft - partial) / 12));
 			d.center(ClientState.tip, W / 2F, H - 150, 15, true, Math.max(a, 0) << 24 | TEXT & 0xFFFFFF);
 		}
+	}
+
+	/** 레벨이 올랐을 때. 가운데 아래에서 가는 줄이 벌어지고 잠시 뒤 사라진다. */
+	private static void level(Draw d) {
+		float left = ClientState.levelled - partial;
+		if (left <= 0) {
+			return;
+		}
+		float in = Math.clamp((110 - left) / 8, 0, 1), out = Math.clamp(left / 14, 0, 1), open = 1 - (1 - in) * (1 - in), y = H - 212;
+		int a = Math.round(255 * in * out);
+		int level = Training.mine.level(), points = Training.mine.points();
+		d.center("레벨 " + level, W / 2F, y, 28, true, a << 24 | TEXT & 0xFFFFFF);
+		d.fill(W / 2F - 130 * open, y + 11, W / 2F + 130 * open, y + 12.5F, Math.round(a * 0.8F) << 24 | MP & 0xFFFFFF);
+		String key = Keys.GROW.getTranslatedKeyMessage().getString().toUpperCase();
+		d.center(points > 0 ? "스킬 점수 " + points + "점 · " + key + " 키로 쓰기" : "체력과 마나가 가득 찼습니다", W / 2F, y + 33, 14, false, a * 9 / 10 << 24 | TEXT & 0xFFFFFF);
 	}
 
 	/** 빠를수록 화면 가장자리에 흰 줄이 스친다. */

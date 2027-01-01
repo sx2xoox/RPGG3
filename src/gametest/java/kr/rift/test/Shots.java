@@ -24,10 +24,22 @@ public final class Shots implements FabricClientGameTest {
 	}
 
 	private static final List<Shot> ALL = List.of(
+		// 타이틀과 로딩에 쓰는 배경. 찍은 뒤 tools/assets/views.py 로 옮긴다
+		new Shot("view_title_a", 73.5, 67.4, 74, 205, -12, 12900),
+		new Shot("view_title_b", 64, 69, 76, 208, -8, 12900),
+		new Shot("view_title_c", 70, 72, 82, 200, -6, 12900),
+		new Shot("view_downtown", 9.5, 68.5, 9.5, 135, -5, 12900),
+		new Shot("view_apt", 704, 72, 122, 100, -8, 12900),
+		new Shot("view_market", -572, 66.8, 32, 270, -3, 12900),
+		new Shot("view_river", 44, 66, 748, 60, -7, 12900),
+		new Shot("view_port", -2206, 80, -40, 215, 4, 12900),
+		new Shot("view_ruin", 316, 51, 191.5, 264, 2, 12900),
 		new Shot("mobs", 0.5, 65, 13, 180, 0, 6000),
 		new Shot("crew", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("fish", -109, 62, 744, 0, 0, 13300),
 		new Shot("dock", kr.rift.world.Dock.HORN.getX() - 3.5, 65, kr.rift.world.Dock.HORN.getZ() + 0.5, 270, 4, 12700),
+		new Shot("grow", 18, 65, 0.5, 90, 0, 12900),
+		new Shot("map", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("parcel", 20.5, 65, 4.5, 270, 0, 13300),
 		new Shot("craft", -541.5, 64.6, 3.5, 0, -2, 12900),
 		new Shot("menu", 18, 65, 0.5, 90, 0, 12900),
@@ -109,6 +121,16 @@ public final class Shots implements FabricClientGameTest {
 			mc.options.fov().set(75);
 		});
 		ctx.getInput().resizeWindow(256, 144);     // CPU 렌더링이라 로딩 중에는 작게
+		if (names.contains("bake")) {
+			ctx.runOnClient(mc -> Bake.run());
+			return;
+		}
+		if (names.contains("title")) {
+			Titles.run(ctx);
+			if (names.size() == 1) {
+				return;
+			}
+		}
 		TestWorldSave save;
 		try (TestSingleplayerContext game = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(ui -> {
 			var preset = ui.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(ResourceKey.create(Registries.WORLD_PRESET, Identifier.parse("rift:city")));
@@ -127,6 +149,17 @@ public final class Shots implements FabricClientGameTest {
 				ctx.waitTicks(10);
 				game.getConnection().waitForChunksRender(true, 1200);
 				System.out.println("[촬영] " + s.name + " 청크 준비됨");
+				if (s.name.startsWith("view_")) {
+					ctx.runOnClient(mc -> mc.options.renderDistance().set(8));
+					ctx.waitTicks(200);
+					ctx.getInput().resizeWindow(1920, 1080);
+					ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+					ctx.waitTicks(3);
+					ctx.takeScreenshot(TestScreenshotOptions.of(s.name).disableCounterPrefix());
+					ctx.getInput().resizeWindow(256, 144);
+					ctx.runOnClient(mc -> mc.options.renderDistance().set(6));
+					continue;
+				}
 				if (s.name.equals("survey")) {
 					survey(game);
 					continue;
@@ -197,6 +230,14 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("craft")) {
 					Crafts.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("grow")) {
+					Grows.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("map")) {
+					Maps.run(ctx, game);
 					continue;
 				}
 				if (s.name.equals("menu")) {

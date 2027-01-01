@@ -1,5 +1,7 @@
 package kr.rift.parcel;
 
+import kr.rift.grow.Perk;
+import kr.rift.grow.Training;
 import kr.rift.Rift;
 import kr.rift.combat.Combat;
 import kr.rift.gear.Armory;
@@ -154,11 +156,12 @@ public final class Delivery {
 			Garage.tip(p, r.now.to().name() + (endsClosed(r.now.to().name()) ? "으로" : "로") + " 가져다주세요");
 		} else {
 			Order o = r.now;
-			int won = o.paid(r.cond, r.late());
+			int won = Math.round(o.paid(r.cond, r.late()) * Combat.fighter(p).stats.perk(Perk.COURIER) / 100) * 100;
 			r.end(won, System.currentTimeMillis());
 			load(p, 0);
 			Combat.fx(p, Packets.FX_PARCEL, new Vec3(s.x(), s.y(), s.z()), p.position(), 1);
 			Shop.pay(p, won);
+			Training.gain(p, won / 600);
 			Armory.of(p).shards += o.shards();
 			Armory.refresh(p);
 			Garage.tip(p, String.format("배달을 마쳤습니다 · %,d원", won));

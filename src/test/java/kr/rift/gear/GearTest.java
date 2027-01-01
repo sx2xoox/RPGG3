@@ -94,7 +94,7 @@ class GearTest {
 		Loadout l = new Loadout();
 		l.add(new Gear(1, Slot.RIFLE, 1, Grade.LEGEND, 0.5F, java.util.List.of(new Gear.Line(Affix.MAG, 8), new Gear.Line(Affix.RELOAD, 10)), Unique.IDLING, 0, false));
 		l.equip(1);
-		f.stats = l.stats();
+		f.stats = l.stats(new kr.rift.grow.Growth());
 		f.startReload();
 		for (int i = 0; i < f.stats.reload(); i++) {
 			f.tick();
@@ -128,7 +128,7 @@ class GearTest {
 						}
 					}
 				}
-				Stats st = l.stats();
+				Stats st = l.stats(new kr.rift.grow.Growth());
 				float hard = Gear.growth(stage);
 				float crit = 1 + st.critChance() * (st.critPower() - 1), base = 1 + 0.05F * 0.5F;
 				time += hard / (st.main(Slot.RIFLE) / Slot.RIFLE.base * crit / base);

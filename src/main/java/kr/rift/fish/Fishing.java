@@ -278,6 +278,7 @@ public final class Fishing {
 			ServerPlayNetworking.send(p, new Packets.Caught(f.ordinal(), cm, won, best && !f.junk()));
 		}
 		Shop.pay(p, won);
+		kr.rift.grow.Training.gain(p, won / 600);
 		if (f.mat() != null) {
 			Workshop.give(p, f.mat(), f == Fish.GIANT ? 3 : 1);
 		}

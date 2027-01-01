@@ -13,6 +13,8 @@ import kr.rift.client.hud.CraftScreen;
 import kr.rift.client.hud.CrewScreen;
 import kr.rift.client.hud.Finds;
 import kr.rift.client.hud.GearScreen;
+import kr.rift.client.hud.GrowScreen;
+import kr.rift.client.hud.MapScreen;
 import kr.rift.client.hud.MessengerScreen;
 import kr.rift.client.hud.OutcomeScreen;
 import kr.rift.client.hud.ShopScreen;
@@ -57,6 +59,10 @@ public final class Keys {
 	/** 파티 초대와 거래 요청에 답한다. */
 	public static final KeyMapping YES = key("yes", InputConstants.KEY_Y), NO = key("no", InputConstants.KEY_N);
 
+	public static final KeyMapping GROW = key("grow", InputConstants.KEY_K);
+
+	public static final KeyMapping MAP = key("map", InputConstants.KEY_M);
+
 	public static final KeyMapping RIDE = key("ride", InputConstants.KEY_H);
 
 	public static final KeyMapping SHOP = key("shop", InputConstants.KEY_B);
@@ -74,7 +80,7 @@ public final class Keys {
 	/** 이 모드가 쓰는 키 전부. 설정 화면에 나오는 순서다. */
 	public static List<KeyMapping> all() {
 		List<KeyMapping> out = new java.util.ArrayList<>(List.of(SKILLS));
-		out.addAll(List.of(RELOAD, EQUIP, GEAR, MESSENGER, SHOP, PARTY, RIDE, YES, NO));
+		out.addAll(List.of(RELOAD, EQUIP, GEAR, GROW, MAP, MESSENGER, SHOP, PARTY, RIDE, YES, NO));
 		out.addAll(List.of(GOODS));
 		return out;
 	}
@@ -149,6 +155,12 @@ public final class Keys {
 		}
 		while (GEAR.consumeClick()) {
 			mc.gui.setScreen(new GearScreen());
+		}
+		while (GROW.consumeClick()) {
+			mc.gui.setScreen(new GrowScreen());
+		}
+		while (MAP.consumeClick()) {
+			mc.gui.setScreen(new MapScreen());
 		}
 		while (MESSENGER.consumeClick()) {
 			mc.gui.setScreen(new MessengerScreen());

@@ -7,6 +7,7 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import kr.rift.Rift;
 import kr.rift.client.Keys;
 import kr.rift.client.Prefs;
 import kr.rift.client.fx.Sounds;
@@ -16,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -48,8 +50,29 @@ public final class PauseMenu extends RiftScreen {
 	private Row held;
 	private int sure;
 
+	/** 타이틀에서 열었으면 돌아갈 화면. 그때는 설정만 보인다. */
+	private final Screen back;
+
 	public PauseMenu() {
-		super(Component.literal("일시정지"));
+		this(null);
+	}
+
+	public PauseMenu(Screen back) {
+		super(Component.literal(back == null ? "일시정지" : "설정"));
+		this.back = back;
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g) {
+		if (back != null) {
+			new Draw(g, minecraft).photo(Rift.id("textures/gui/view/title.png"), 1.03F, 0, 0);
+		}
+		super.extractBackground(g);
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.gui.setScreen(back);
 	}
 
 	@Override
@@ -122,17 +145,18 @@ public final class PauseMenu extends RiftScreen {
 		float w = d.width("RIFT", 22, true);
 		d.text("RIFT", X1, 54, 22, true, TEXT);
 		d.fill(X1 + w + 14, 39, X1 + w + 15, 56, LINE);
-		d.text("일시정지", X1 + w + 29, 54, 18, true, TEXT);
+		String head = getTitle().getString();
+		d.text(head, X1 + w + 29, 54, 18, true, TEXT);
 		d.fill(X1, 70, RIGHT, 71, LINE);
 		d.fill(X1, 70, X1 + 8, 72, DIM);
 		d.fill(RIGHT - 8, 70, RIGHT, 72, DIM);
 		d.right(java.time.LocalTime.now().format(CLOCK), RIGHT, 53, 14, true, TEXT);
 		plate(L0, L1);
 		plate(R0, R1);
-		d.text("일시정지", L0 + 17, 143, 22, true, TEXT);
-		d.text(minecraft.isPaused() ? "게임이 멈춰 있습니다" : "게임은 계속 진행됩니다", L0 + 17, 167, 13, false, DIM);
+		d.text(head, L0 + 17, 143, 22, true, TEXT);
+		d.text(back != null ? "바꾼 값은 바로 적용됩니다" : minecraft.isPaused() ? "게임이 멈춰 있습니다" : "게임은 계속 진행됩니다", L0 + 17, 167, 13, false, DIM);
 		rule(L0 + 17, L1 - 17, 187);
-		item(205, "play", "계속하기", "resume", false, 0, this::onClose);
+		item(205, "play", back != null ? "타이틀로" : "계속하기", "resume", false, 0, this::onClose);
 		float y = 271;
 		for (Tab t : Tab.values()) {
 			item(y, t.icon, t.ko, "tab." + t.name(), t == tab, 0, () -> {
@@ -141,17 +165,19 @@ public final class PauseMenu extends RiftScreen {
 			});
 			y += 66.3F;
 		}
-		item(582, "home", "시작 지점으로 가기", "home", false, 0, () -> {
-			Keys.send(kr.rift.combat.Combat.HOME);
-			onClose();
-		});
-		item(648, "exit", sure > 0 ? "한 번 더 누르면 나갑니다" : "게임 나가기", "exit", false, 2, () -> {
-			if (sure == 0) {
-				sure = 60;
-			} else {
-				minecraft.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
-			}
-		});
+		if (back == null) {
+			item(582, "home", "시작 지점으로 가기", "home", false, 0, () -> {
+				Keys.send(kr.rift.combat.Combat.HOME);
+				onClose();
+			});
+			item(648, "exit", sure > 0 ? "한 번 더 누르면 나갑니다" : "게임 나가기", "exit", false, 2, () -> {
+				if (sure == 0) {
+					sure = 60;
+				} else {
+					minecraft.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
+				}
+			});
+		}
 		d.text(tab.ko, R0 + 18, 143, 22, true, TEXT);
 		d.text(tab.note, R0 + 18, 167, 13, false, DIM);
 		rule(R0 + 18, R1 - 18, 187);
