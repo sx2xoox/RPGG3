@@ -73,6 +73,7 @@ public final class Dock {
 		} else {
 			List<ServerPlayer> in = level.getPlayers(q -> fights(q) && away(q) < NEAR);
 			if (in.isEmpty()) {
+				Garage.tip(p, "크리에이티브에서는 깨어나지 않습니다");
 				return;
 			}
 			in.forEach(Combat::armIfEmpty);
