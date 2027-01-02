@@ -56,7 +56,7 @@ final class Codexes {
 		long after = game.getServer().computeOnServer(s -> Garage.of(s.getPlayerList().getPlayers().getFirst()).money);
 		Shots.check(ctx, "이룬 업적만큼 돈이 들어온다 " + owed, () -> owed > 0 && after - before == owed);
 		ctx.runOnClient(mc -> mc.gui.setScreen(null));
-		ctx.waitTicks(80);
+		ctx.waitTicks(300);      // 앞에서 이룬 업적 소식이 모두 지나가기를 기다린다
 		game.getServer().runOnServer(s -> Garage.news(s.getPlayerList().getPlayers().getFirst(), "먼저 온 소식"));
 		ctx.waitTicks(4);
 		game.getServer().runOnServer(s -> Garage.tip(s.getPlayerList().getPlayers().getFirst(), "나중 안내"));
