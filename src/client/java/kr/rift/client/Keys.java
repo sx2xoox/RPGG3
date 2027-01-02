@@ -232,7 +232,7 @@ public final class Keys {
 				Sounds.own("equip");
 			}
 		}
-		for (KeyMapping v : List.of(mc.options.keyOtherPlayers, mc.options.keyDrop, mc.options.keyInventory, mc.options.keySwapOffhand, mc.options.keySaveHotbarActivator)) {
+		for (KeyMapping v : List.of(mc.options.keyOtherPlayers, mc.options.keyDrop, mc.options.keyInventory, mc.options.keyAdvancements, mc.options.keySwapOffhand, mc.options.keySaveHotbarActivator)) {
 			for (KeyMapping k : all()) {
 				if (v.same(k)) {
 					while (v.consumeClick()) { }
