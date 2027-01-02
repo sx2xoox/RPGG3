@@ -40,6 +40,9 @@ public class Canvas {
 			return;
 		}
 		pos.set(x, y, z);
+		if (!(s.getBlock() instanceof EntityBlock) && chunk.getBlockState(pos).getBlock() instanceof EntityBlock) {
+			chunk.removeBlockEntity(pos);      // 먼저 놓았던 것의 모델 정보가 남지 않게
+		}
 		chunk.setBlockState(pos, s);
 		if (s.getBlock() instanceof EntityBlock e) {
 			chunk.setBlockEntity(e.newBlockEntity(pos.immutable(), s));
