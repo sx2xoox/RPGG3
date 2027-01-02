@@ -31,6 +31,15 @@ final class Codexes {
 			Codex.of(p).keep("size.CARP", 742);
 			Codex.note(p, "raid.ruin");
 		});
+		// 한 틱에 수천 번 고치며 보내도 접속이 이어진다. 묶음이 살아 있는 기록을 가리키면 여기서 끊긴다
+		game.getServer().runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			for (int i = 0; i < 2000; i++) {
+				Codex.note(p, "stress." + i % 97);
+			}
+		});
+		ctx.waitTicks(20);
+		Shots.check(ctx, "기록을 고치며 보내도 접속이 이어진다", () -> net.minecraft.client.Minecraft.getInstance().getConnection() != null && ClientState.notes.of("stress.0") > 0);
 		ctx.waitTicks(4);
 		for (int[] v : new int[][] {{0, 1}, {0, 5}, {0, 10}, {0, 12}, {1, 4}, {1, 6}, {2, 6}, {2, 10}, {2, 7}, {3, 3}}) {
 			ctx.runOnClient(mc -> ((CodexScreen) mc.gui.screen()).show(v[0], v[1]));

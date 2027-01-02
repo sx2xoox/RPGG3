@@ -52,7 +52,7 @@ public final class Delivery {
 	public static void sync(ServerPlayer p) {
 		p.setAttached(ROUTE, of(p));
 		if (ServerPlayNetworking.canSend(p, Packets.Parcels.TYPE)) {
-			ServerPlayNetworking.send(p, new Packets.Parcels(of(p)));
+			ServerPlayNetworking.send(p, new Packets.Parcels(Packets.still(Route.CODEC, of(p))));
 		}
 	}
 
