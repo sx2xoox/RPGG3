@@ -106,6 +106,8 @@ public final class CityPlan {
 		Erosion.build(c);
 		Subway.build(c);
 		Ruin.build(c);
+		Tunnel.build(c);
+		Sky.build(c);
 	}
 
 	private static void ground(Canvas c, int x, int z) {

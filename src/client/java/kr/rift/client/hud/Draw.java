@@ -99,6 +99,12 @@ final class Draw {
 		g.entity(s, size * k * px, new org.joml.Vector3f(0, s.boundingBoxHeight / 2, 0), spin, null, Math.round(sx(x0) * px), Math.round(sy(y0) * px), Math.round(sx(x1) * px), Math.round(sy(y1) * px));
 	}
 
+	/** 사람이 아닌 모형을 그린다. mid 는 가운데에 올 높이(블록). */
+	void model(net.minecraft.client.renderer.entity.state.EntityRenderState s, float x0, float y0, float x1, float y1, float size, float mid) {
+		var spin = new org.joml.Quaternionf().rotateZ((float) Math.PI).rotateX(0.16F);
+		g.entity(s, size * k * px, new org.joml.Vector3f(0, mid, 0), spin, null, Math.round(sx(x0) * px), Math.round(sy(y0) * px), Math.round(sx(x1) * px), Math.round(sy(y1) * px));
+	}
+
 	/** 창 전체를 한 색으로 덮는다. */
 	void dim(int color) {
 		enter(0, 0);

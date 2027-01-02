@@ -64,6 +64,16 @@ public final class Sounds {
 					play(to, "blade_hit");
 				}
 			}
+			case Packets.FX_HEAVE -> play(from, "heave");
+			case Packets.FX_SMASH -> play(from, "smash");
+			case Packets.FX_REAP -> {
+				play(from, "reap");
+				if (fx.hits() != 0) {
+					play(to, "blade_hit");
+				}
+			}
+			case Packets.FX_THRUST -> play(from, "thrust");
+			case Packets.FX_ARC -> play(to, "arc");
 			case Packets.FX_SHOCK -> play(from, "shock");
 			case Packets.FX_BURST -> play(from, "burst");
 			case Packets.FX_WARD -> play(from, "ward");
@@ -92,6 +102,14 @@ public final class Sounds {
 			case Packets.FX_CHAIN, Packets.FX_CLAW -> play(from, "chain");
 			case Packets.FX_HORN -> play(from, "horn");
 			case Packets.FX_TEAR -> play(from, "tear");
+			case Packets.FX_RAKE -> play(to, "struck");
+			case Packets.FX_STORM -> play(to, "thunder");
+			case Packets.FX_SUN -> {
+				if (fx.hits() % 6 == 0) {
+					play(from, "flame");
+				}
+			}
+			case Packets.FX_LAMP -> play(from, "chain");
 			case Packets.FX_DROP -> play(to, "bolt");
 			case Packets.FX_HONK -> play(from, "honk");
 			default -> { }

@@ -1,0 +1,50 @@
+package kr.rift.test;
+
+import java.util.List;
+import kr.rift.client.ClientState;
+import kr.rift.client.hud.CodexScreen;
+import kr.rift.codex.Codex;
+import kr.rift.codex.Deed;
+import kr.rift.ride.Garage;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+/** 도감: 기록이 쌓이고, 화면에 보이고, 보상을 받는다. */
+final class Codexes {
+	static void run(ClientGameTestContext ctx, TestSingleplayerContext game) {
+		Shots.check(ctx, "지급품은 처음부터 실려 있다", () -> ClientState.notes.gear() == 2 && ClientState.notes.found() == 2);
+		ctx.runOnClient(mc -> mc.gui.setScreen(new CodexScreen()));
+		ctx.waitTicks(6);
+		Shots.snapNow(ctx, "codex_new");
+		game.getServer().runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			for (String k : List.of("hound", "sentinel", "jelly", "bulwark", "crawler", "dozer", "colossus", "manager", "lasttrain")) {
+				for (int i = 0; i < (k.equals("hound") ? 61 : k.equals("sentinel") ? 18 : 3); i++) {
+					Codex.note(p, "kill." + k);
+				}
+			}
+			for (String k : List.of("unique.WIRE", "unique.PILEDRIVER", "unique.MAGPIE", "arm.HAMMER", "arm.RAIL", "fish.CARP", "fish.MINNOW", "fish.EEL", "fish.GLOW", "fish.PERCH", "fish.SHOE", "fish.CATFISH", "raid.ruin", "raid.mall")) {
+				Codex.note(p, k);
+			}
+			Codex.of(p).keep("size.CARP", 742);
+			Codex.note(p, "raid.ruin");
+		});
+		ctx.waitTicks(4);
+		for (int[] v : new int[][] {{0, 1}, {0, 5}, {0, 10}, {0, 12}, {1, 4}, {1, 6}, {2, 6}, {2, 10}, {2, 7}, {3, 3}}) {
+			ctx.runOnClient(mc -> ((CodexScreen) mc.gui.screen()).show(v[0], v[1]));
+			ctx.waitTicks(6);
+			Shots.snapNow(ctx, "codex_" + v[0] + "_" + v[1]);
+		}
+		long before = game.getServer().computeOnServer(s -> Garage.of(s.getPlayerList().getPlayers().getFirst()).money);
+		long owed = ctx.computeOnClient(mc -> ClientState.notes.waiting().stream().mapToLong(d -> d.won).sum());
+		Loots.click(ctx, "claim");
+		ctx.waitTicks(6);
+		Shots.check(ctx, "받은 보상은 다시 남지 않는다", () -> ClientState.notes.waiting().isEmpty() && ClientState.notes.paid(Deed.PACK));
+		long after = game.getServer().computeOnServer(s -> Garage.of(s.getPlayerList().getPlayers().getFirst()).money);
+		Shots.check(ctx, "이룬 업적만큼 돈이 들어온다 " + owed, () -> owed > 0 && after - before == owed);
+		ctx.runOnClient(mc -> mc.gui.setScreen(null));
+	}
+
+	private Codexes() {
+	}
+}

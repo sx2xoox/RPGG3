@@ -12,6 +12,8 @@ import kr.rift.world.Nest;
 import kr.rift.world.Places;
 import kr.rift.world.Ruin;
 import kr.rift.world.Mall;
+import kr.rift.world.Sky;
+import kr.rift.world.Tunnel;
 import kr.rift.world.Site;
 import kr.rift.world.Places.Kind;
 import kr.rift.world.Places.Place;
@@ -287,8 +289,8 @@ public final class Script {
 			.pay(70, Grade.RARE).plan(p -> List.of(go(p), escape(p, Mall.SITE), talk("차명길 사장에게 알리기")));
 
 		new Draft("sc2", Contact.SCRAP, "승강기가 서는 층", mall).after("sc1").stage(2)
-			.say("백화점 얘기 하나 더 합시다.", "화물 승강기가 4층에 서 있어. 비상 배전반 세 개를 올리면 움직인다고, 거기 시설과에 있던 친구가 그러더군.", "지하, 2층, 4층. 순서는 상관없고.")
-			.accept("세 개 다 올려 보죠.", "올릴 때마다 시끄러울 거요. 등 뒤를 비워 두지 마시오.")
+			.say("백화점 얘기 하나 더 합시다.", "화물 승강기가 4층에 서 있어. 배전반 세 개를 올리면 행사장에 불이 들어오는데, 그때 깨어나는 게 하나 있다고 하더군. 거기 시설과에 있던 친구 말이야.", "배전반은 지하, 2층, 4층. 다들 그놈을 지배인이라고 부르오. 그게 승강기를 붙들고 있어.")
+			.accept("세 개 다 올려 보죠.", "가슴에 불이 켜질 때가 있소. 쏠 거면 그때 쏘시오.")
 			.ask("승강기에 뭐가 있습니까?", "마지막 날 내리려던 짐. 송장은 내가 갖고 있소.")
 			.ask("그 시설과 분은요?", "잘 있어. 계단은 절대 안 탄다더군.")
 			.report("승강기 타고 내려왔습니다.", "그 소리가 여기까지 들렸소. 이 년 만에.")
@@ -302,6 +304,39 @@ public final class Script {
 			.ask("직접 가시지 그래요?", "무릎이 둘 다 파업 중이야.")
 			.report("다녀왔습니다.", "어디 봅시다. 흠, 나쁘지 않아.").report("시계는 못 찾았어요.", "그럼 단골이 또 오겠군. 나쁘지 않아.")
 			.pay(44, Grade.FINE).plan(p -> List.of(go(p), escape(p, Mall.SITE), talk("차명길 사장에게 알리기")));
+		Place tunnel = new Place("갈마재터널", (int) Tunnel.MOUTH.x, Y, (int) Tunnel.MOUTH.z);
+		new Draft("hq_tunnel", Contact.HQ, "1,240미터", tunnel).after("sc1")
+			.say("동쪽 끝 갈마재터널 아시죠. 천장이 내려앉고 나서 이 년째 막혀 있어요.", "그런데 어젯밤 안쪽 비상전화가 울렸어요. 받으니까 바람 소리만 나고요.", "들어가서 전화기 상태만 보고 나와 주세요. 입구 철망 옆으로 사람 하나는 지나가요.")
+			.accept("다녀오겠습니다.", "가운데쯤 길이 꺼져 있어요. 남쪽 차로만 남았으니까 벽에 붙어서 걸으세요.")
+			.ask("차는 왜 그대로 있어요?", "그날 다들 걸어서 나왔거든요. 지금도 견인차를 못 넣어요.")
+			.ask("나오는 길은요?", "옆에 피난통로가 나란히 있어요. 초록색 표지판만 따라가세요.")
+			.report("전화기는 선이 끊겨 있던데요.", "그러면 어제는 누가 건 거예요. 아니다, 보고서에는 바람이라고 쓸게요.")
+			.report("아래에 동굴이 있습니다.", "도면에는 없는데. 도면을 고치는 게 빠르겠네요.")
+			.pay(80, Grade.RARE).plan(p -> List.of(go(p), escape(p, Tunnel.SITE), talk("정하윤에게 알리기")));
+
+		new Draft("sc_tunnel", Contact.SCRAP, "터널에 남은 짐", tunnel).again().after("hq_tunnel")
+			.say("갈마재에 탑차가 두 대 서 있다며. 문이 열린 쪽은 벌써 털렸을 거고.", "안쪽 것은 아직일 거요. 거기까지 간 사람이 몇 없으니까.")
+			.accept("안쪽까지 가 보죠.", "배전반 셋을 올리면 환기탑 승강기가 움직이오. 짐 들고 걸어 나올 생각은 마시오.")
+			.ask("차를 통째로 끌고 오면요?", "그럴 수 있으면 자네가 고물상을 해야지.")
+			.report("챙길 만한 건 챙겼습니다.", "산바람 쐬고 온 얼굴이군. 어디 봅시다.").report("동굴 쪽은 깊던데요.", "깊은 데 것은 값을 더 치지. 젖은 것만 빼고.")
+			.pay(48, Grade.FINE).plan(p -> List.of(go(p), escape(p, Tunnel.SITE), talk("차명길 사장에게 알리기")));
+		Place corner = new Place("산지 아래 길모퉁이", (int) Sky.MOUTH.x, Y, (int) Sky.MOUTH.z);
+		new Draft("hq_sky", Contact.HQ, "지도에서 빠진 네거리", corner).after("hq5", "hq_tunnel").stage(Sky.STAGE)
+			.say("오래된 지도랑 지금 지도를 겹쳐 봤어요. 북서쪽에 네거리 하나가 비어요.", "없어진 게 아니라 올라가 있더라고요. 산 위로 백오십 미터.", "그날부터 도시에 열린 균열이 전부 거기로 이어져요. 이제 가 볼 때가 된 것 같아요.")
+			.accept("올라가 보겠습니다.", "산지 아래 길모퉁이에 석판이 하나 떠 있어요. 위에 서 계시면 알아서 올라가요.", "떨어져도 교차로가 다시 끌어당긴대요. 그래도 아프긴 해요.")
+			.ask("거기 뭐가 있어요?", "저희는 군주라고 적어 놨어요. 이름을 붙이면 좀 덜 무서울 줄 알았거든요.")
+			.ask("어떻게 상대하죠?", "갑옷에는 잘 안 들어가요. 바닥에 빛을 그을 때 가슴이 열리니까 그때 앞에서 쏘세요.", "날개를 접으면 곧 내려와요. 바닥에 표시된 길에서 비키시고요.")
+			.report("군주가 쓰러졌습니다.", "계측기가 전부 조용해졌어요. 이 년 만에 처음이에요.", "저 잠깐만 밖에 나갔다 올게요. 하늘 좀 보려고요.")
+			.report("네거리는 아직 떠 있던데요.", "도로과에서 내릴 방법을 찾아보겠대요. 신호등부터 꺼 달라고 했어요.")
+			.thanks("고생하셨어요. 진심으로요.", "내일도 순찰 일정은 있어요. 그래도 내일은 늦게 오셔도 돼요.")
+			.pay(300, Grade.LEGEND).plan(p -> List.of(go(p), escape(p, Sky.SITE), talk("정하윤에게 알리기")));
+
+		new Draft("hq_sky2", Contact.HQ, "다시 내려온 그림자", corner).again().after("hq_sky")
+			.say("교차로 위에 그림자가 또 생겼어요. 모양이 그때랑 같아요.", "한 번 이긴 분한테 또 부탁드려서 죄송해요.")
+			.accept("다녀올게요.", "이번에는 도시락도 챙기세요. 위에는 편의점이 없어요.")
+			.ask("왜 자꾸 돌아와요?", "틈이 다 닫힌 게 아니라서요. 매번 조금씩 작아지고는 있어요.")
+			.report("정리했습니다.", "틈이 지난번보다 사십 센티 줄었어요. 자로 잰 건 아니고요.").report("전망은 좋던데요.", "사진 찍으셨으면 보내 주세요. 벽에 붙일게요.")
+			.pay(120, Grade.EPIC).plan(p -> List.of(go(p), escape(p, Sky.SITE), talk("정하윤에게 알리기")));
 		new Draft("sc_copper", Contact.SCRAP, "{곳} 구리선", Kind.CITY)
 			.say("{곳} 공사장에 구리선 묶음이 세 개 남았소.", "현장 소장하고는 얘기가 끝났고, 남은 건 거기 죽치고 있는 놈들이야.")
 			.accept("묶음만 들고 오면 되죠?", "그래. 무게 속일 생각은 말고. 나는 들어만 봐도 알아.")

@@ -29,7 +29,7 @@ public final class Training {
 	public static void sync(ServerPlayer p) {
 		p.setAttached(GROWTH, of(p));
 		if (ServerPlayNetworking.canSend(p, Packets.Grown.TYPE)) {
-			ServerPlayNetworking.send(p, new Packets.Grown(of(p)));
+			ServerPlayNetworking.send(p, new Packets.Grown(Packets.still(Growth.CODEC, of(p))));
 		}
 	}
 

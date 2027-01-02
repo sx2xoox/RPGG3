@@ -22,6 +22,8 @@ import kr.rift.world.Flats;
 import kr.rift.world.Metro;
 import kr.rift.world.Nest;
 import kr.rift.world.Mall;
+import kr.rift.world.Sky;
+import kr.rift.world.Tunnel;
 import kr.rift.world.Ruin;
 import kr.rift.world.Zones;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -180,7 +182,9 @@ public final class MapScreen extends RiftScreen {
 		}
 		out.add(new Mark(Layer.BOSS, Nest.CENTER.x, Nest.CENTER.z, "침식 거리", null, -1, 3, "균열에서 침식체가 네 차례 몰려나옵니다. 마지막에 교차로의 거인이 일어섭니다. 쓰러뜨리면 침식 단계가 오릅니다."));
 		out.add(new Mark(Layer.BOSS, Ruin.MOUTH.x, Ruin.MOUTH.z, "폐역", null, -1, 4, "12분 안에 챙길 것을 챙겨 나와야 합니다. 쓰러지면 가방의 대부분을 두고 나옵니다. 깊은 곳에서 막차가 달립니다."));
-		out.add(new Mark(Layer.BOSS, Mall.MOUTH.x, Mall.MOUTH.z, "백화점", null, -1, 4, "문 닫은 새마루백화점입니다. 12분 안에 나와야 합니다. 비상 배전반 세 개를 올리면 4층의 화물 승강기가 움직입니다."));
+		out.add(new Mark(Layer.BOSS, Mall.MOUTH.x, Mall.MOUTH.z, "백화점", null, -1, 4, "문 닫은 새마루백화점입니다. 12분 안에 나와야 합니다. 비상 배전반 세 개를 올리면 4층 행사장에서 지배인이 깨어납니다."));
+		out.add(new Mark(Layer.BOSS, Tunnel.MOUTH.x, Tunnel.MOUTH.z, "갈마재터널", null, -1, 4, "동쪽 산지의 막힌 고속도로 터널입니다. 12분 안에 나와야 합니다. 비상 배전반 세 개를 올리면 환기탑 승강기가 움직입니다."));
+		out.add(new Mark(Layer.BOSS, Sky.MOUTH.x, Sky.MOUTH.z, "하늘 교차로", null, -1, 5, "북서쪽 산지 위로 네거리가 통째로 떠올라 있습니다. 침식 " + Sky.STAGE + "단계부터 길모퉁이의 석판을 타고 올라갑니다. 그 위에 군주가 있습니다."));
 		out.add(new Mark(Layer.BOSS, Dock.CENTER.x, Dock.CENTER.z, "좌초선", null, -1, 5, "항만 부두에 얹힌 화물선입니다. 경적을 울리면 깨어납니다. 여럿이 가는 것이 좋습니다."));
 		if (Siege.on()) {
 			out.add(new Mark(Layer.BOSS, Siege.site().x, Siege.site().z, "도시 침식 경보", null, -1, 2, Siege.name() + "에서 균열이 열렸습니다. 침식체가 세 차례 나오고, 마지막에 바위거인이 길 끝에 섭니다."));

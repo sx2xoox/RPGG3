@@ -9,7 +9,7 @@ import java.util.Random;
 import kr.rift.gear.Affix;
 import kr.rift.gear.Gear;
 import kr.rift.gear.Grade;
-import kr.rift.gear.Gun;
+import kr.rift.gear.Arm;
 import kr.rift.gear.Loot;
 import kr.rift.gear.Slot;
 import kr.rift.gear.Unique;
@@ -25,8 +25,8 @@ public final class Recipe {
 	public final Grade grade;
 	public final Slot slot;
 	public final Unique unique;
-	/** 총이면 그 종류, 아니면 null. */
-	public final Gun gun;
+	/** 총과 근접 무기의 종류, 아니면 null. */
+	public final Arm arm;
 	public final Market.Good good;
 	public final Mat mat;
 	/** 한 번에 나오는 수. */
@@ -34,13 +34,13 @@ public final class Recipe {
 	public final Map<Mat, Integer> needs = new EnumMap<>(Mat.class);
 	private final int shards, won;
 
-	private Recipe(int id, String name, Grade grade, Slot slot, Gun gun, Unique unique, Market.Good good, Mat mat, int makes, int won, int shards, int alloy, int circuit, int crystal) {
+	private Recipe(int id, String name, Grade grade, Slot slot, Arm arm, Unique unique, Market.Good good, Mat mat, int makes, int won, int shards, int alloy, int circuit, int crystal) {
 		this.id = id;
 		this.name = name;
 		this.grade = grade;
 		this.slot = slot;
 		this.unique = unique;
-		this.gun = gun;
+		this.arm = arm;
 		this.good = good;
 		this.mat = mat;
 		this.makes = makes;
@@ -57,15 +57,15 @@ public final class Recipe {
 	private static List<Recipe> build() {
 		List<Recipe> out = new ArrayList<>();
 		for (Slot s : Slot.values()) {
-			for (Gun gun : s == Slot.RIFLE ? Gun.values() : new Gun[] {null}) {
-				String ko = gun == null ? s.ko : gun.ko;
-				out.add(new Recipe(out.size(), KIND[1] + " " + ko, Grade.FINE, s, gun, null, null, null, 1, 26_000, 10, 4, 2, 0));
-				out.add(new Recipe(out.size(), KIND[2] + " " + ko, Grade.RARE, s, gun, null, null, null, 1, 80_000, 28, 8, 5, 1));
-				out.add(new Recipe(out.size(), KIND[3] + " " + ko, Grade.EPIC, s, gun, null, null, null, 1, 240_000, 75, 16, 11, 4));
+			for (Arm arm : Arm.of(s).length > 0 ? Arm.of(s) : new Arm[] {null}) {
+				String ko = arm == null ? s.ko : arm.ko();
+				out.add(new Recipe(out.size(), KIND[1] + " " + ko, Grade.FINE, s, arm, null, null, null, 1, 26_000, 10, 4, 2, 0));
+				out.add(new Recipe(out.size(), KIND[2] + " " + ko, Grade.RARE, s, arm, null, null, null, 1, 80_000, 28, 8, 5, 1));
+				out.add(new Recipe(out.size(), KIND[3] + " " + ko, Grade.EPIC, s, arm, null, null, null, 1, 240_000, 75, 16, 11, 4));
 			}
 			for (Unique u : Unique.values()) {
 				if (u.slot == s) {
-					out.add(new Recipe(out.size(), u.ko, Grade.LEGEND, s, s == Slot.RIFLE && u.gun == null ? Gun.RIFLE : u.gun, u, null, null, 1, 800_000, 220, 34, 24, 12));
+					out.add(new Recipe(out.size(), u.ko, Grade.LEGEND, s, u.arm == null ? Arm.basic(s) : u.arm, u, null, null, 1, 800_000, 220, 34, 24, 12));
 				}
 			}
 		}
@@ -98,16 +98,16 @@ public final class Recipe {
 
 	/** 골라서 꼭 붙일 수 있는 옵션. */
 	public List<Affix> choices() {
-		return slot == null ? List.of() : Arrays.stream(Affix.values()).filter(a -> a.fits(slot, gun)).toList();
+		return slot == null ? List.of() : Arrays.stream(Affix.values()).filter(a -> a.fits(slot, arm)).toList();
 	}
 
 	/** 장비를 만든다. 품질은 절반 위에서 나오고, 고른 옵션은 범위의 위쪽 절반에서 붙는다. */
 	Gear forge(int id, int level, Affix pick, Random r) {
-		Gear g = Loot.roll(id, slot, gun, level, grade, r);
+		Gear g = Loot.roll(id, slot, arm, level, grade, r);
 		List<Gear.Line> lines = new ArrayList<>();
 		int mid = (pick.lo + pick.hi + 1) / 2;
 		lines.add(new Gear.Line(pick, mid + r.nextInt(pick.hi - mid + 1)));
 		g.lines().stream().filter(l -> l.affix() != pick).limit(grade.affixes() - 1).forEach(lines::add);
-		return new Gear(id, slot, gun, level, grade, 0.5F + r.nextFloat() / 2, List.copyOf(lines), unique, 0, false);
+		return new Gear(id, slot, arm, level, grade, 0.5F + r.nextFloat() / 2, List.copyOf(lines), unique, 0, false);
 	}
 }

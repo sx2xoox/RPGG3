@@ -125,7 +125,7 @@ public final class Home {
 		settle(p);
 		p.setAttached(DEN, of(p));
 		if (ServerPlayNetworking.canSend(p, Packets.Lodge.TYPE)) {
-			ServerPlayNetworking.send(p, new Packets.Lodge(of(p)));
+			ServerPlayNetworking.send(p, new Packets.Lodge(Packets.still(Den.CODEC, of(p))));
 		}
 	}
 
@@ -353,7 +353,7 @@ public final class Home {
 		for (Gear g : den.shown.values()) {
 			Peg p = PEGS.get(g.slot());
 			ItemStack s = new ItemStack(RiftItems.get("mana_rifle"));
-			s.set(DataComponents.ITEM_MODEL, Rift.id(g.gun() != null ? g.gun().item : p.model));
+			s.set(DataComponents.ITEM_MODEL, Rift.id(g.arm() != null ? g.arm().item() : p.model));
 			Display.ItemDisplay d = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
 			d.addTag(TAG);
 			d.setItemStack(s);

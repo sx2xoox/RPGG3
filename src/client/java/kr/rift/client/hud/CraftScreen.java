@@ -82,7 +82,7 @@ public final class CraftScreen extends RiftScreen {
 
 	private static String[] filters() {
 		return switch (tab) {
-			case WEAPON -> new String[] {"전체", "총", "블레이드", "드론", "건틀릿"};
+			case WEAPON -> new String[] {"전체", "총", "근접", "드론", "건틀릿"};
 			case MATERIAL -> new String[] {"전체", "소모품", "재료"};
 			case BOOK -> new String[] {"전체", "익힌 것", "모르는 것"};
 			default -> new String[] {"전체", "고급", "희귀", "영웅", "전설"};
@@ -102,7 +102,7 @@ public final class CraftScreen extends RiftScreen {
 	}
 
 	static Identifier art(Recipe r) {
-		String n = r.slot != null ? "gear/" + (r.gun != null ? r.gun.name() : r.slot.name()).toLowerCase(Locale.ROOT) : "shop/" + (r.good != null ? r.good.name() : r.mat.name()).toLowerCase(Locale.ROOT);
+		String n = r.slot != null ? "gear/" + (r.arm != null ? r.arm.name() : r.slot.name()).toLowerCase(Locale.ROOT) : "shop/" + (r.good != null ? r.good.name() : r.mat.name()).toLowerCase(Locale.ROOT);
 		return Rift.id("textures/gui/" + n + ".png");
 	}
 
@@ -258,7 +258,7 @@ public final class CraftScreen extends RiftScreen {
 		float bw = d.width(r.grade.ko, 12, true) + 12;
 		d.panel(right - bw, 182, bw, 18, 3, 0x40000000 | r.grade.color & 0xFFFFFF, 0x40000000 | r.grade.color & 0xFFFFFF, c);
 		d.center(r.grade.ko, right - bw / 2, 195.5F, 12, true, c);
-		d.text(r.slot != null ? r.gun != null ? r.gun.ko : r.slot.ko : r.good != null ? "소모품" : "재료", x, 214, 12.5F, false, DIM);
+		d.text(r.slot != null ? r.arm != null ? r.arm.ko() : r.slot.ko : r.good != null ? "소모품" : "재료", x, 214, 12.5F, false, DIM);
 		// 모눈 위에 올린 물건
 		for (int i = 0; i <= 12; i++) {
 			d.fill(1012 + i * 16 - 0.5F, 228, 1012 + i * 16 + 0.5F, 380, 0x1450C8DC);
@@ -319,14 +319,14 @@ public final class CraftScreen extends RiftScreen {
 	private void gear(Recipe r, Loadout l, float x, float right) {
 		Gear on = l.worn.get(r.slot);
 		int now = Math.round(on == null ? r.slot.base : on.main());
-		int lo = Math.round(new Gear(0, r.slot, r.gun, l.stage, r.grade, 0.5F, List.of(), r.unique, 0, false).main()), hi = Math.round(new Gear(0, r.slot, r.gun, l.stage, r.grade, 1, List.of(), r.unique, 0, false).main());
+		int lo = Math.round(new Gear(0, r.slot, r.arm, l.stage, r.grade, 0.5F, List.of(), r.unique, 0, false).main()), hi = Math.round(new Gear(0, r.slot, r.arm, l.stage, r.grade, 1, List.of(), r.unique, 0, false).main());
 		d.text(r.slot.stat, x, 437, 13, false, DIM);
 		float at = x + d.width(r.slot.stat, 13, false) + 8;
 		String big = lo == hi ? "" + lo : lo + "~" + hi;
 		d.text(big, at, 437, 30, true, TEXT);
 		at += d.width(big, 30, true) + 10;
 		int diff = Math.round((lo + hi) / 2F) - now;
-		if (diff != 0 && r.gun == l.stats(kr.rift.grow.Training.mine).gun || diff != 0 && r.gun == null) {
+		if (diff != 0 && (r.arm == l.stats(kr.rift.grow.Training.mine).gun || r.arm == l.stats(kr.rift.grow.Training.mine).edge) || diff != 0 && r.arm == null) {
 			String t = (diff > 0 ? "+" : "−") + Math.abs(diff);
 			float w = d.width(t, 14, true) + 12;
 			d.panel(at, 417, w, 21, 3, diff > 0 ? 0x603C8A54 : 0x60903C38, diff > 0 ? 0x603C8A54 : 0x60903C38, 0);

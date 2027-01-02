@@ -30,7 +30,7 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 
 	/** 빛 번짐의 반지름(블록). */
 	private static final Map<String, Float> HALO = Map.of("crystal_wall", 5F, "crystal_ground", 4F, "crystal_crown", 8F, "crystal_small", 1.8F, "crystal_hang", 5F);
-	private static final Set<String> LARGE = Set.of("gantry", "ship", "bridge_cable", "bridge_arch", "tank", "chimney");
+	private static final Set<String> LARGE = Set.of("gantry", "ship", "bridge_cable", "bridge_arch", "tank", "chimney", "toll_canopy", "tunnel_collar", "tunnel_name");
 	private final Map<String, Look> looks = new HashMap<>();
 
 	public static final class State extends BlockEntityRenderState {
@@ -76,6 +76,9 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 				float t = (a * (0.35F + i % 5 * 0.07F) + i * 41) % 130;
 				pose.move("m" + i, Mth.sin(a * 0.03F + i) * 4, t - 20, 0).turn("m" + i, a * 2, a * 3, 0);
 			}
+		}
+		if (s.mesh.equals("jet_fan_on")) {
+			pose.turn("rotor", 0, 0, s.age * 23 % 360);
 		}
 		if (s.mesh.startsWith("sky_rock")) {
 			pose.move("rock", 0, Mth.sin(s.age * 0.017F) * 9, 0).turn("rock", Mth.sin(s.age * 0.011F) * 12, s.age * 0.12F, Mth.sin(s.age * 0.008F) * 8);

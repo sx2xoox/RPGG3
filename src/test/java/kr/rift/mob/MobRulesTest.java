@@ -57,6 +57,23 @@ class MobRulesTest {
 		assertTrue(MobRules.lastTrain(90, false, true) > 1);
 	}
 
+	/** 지배인은 등을 떨어뜨리는 동안 드러난 가슴이 가장 아프다. 등 뒤는 언제나 통한다. */
+	@Test
+	void archonOnlyYieldsWhileTheSunIsOut() {
+		assertTrue(MobRules.archon(0, false, false) < 1);
+		assertTrue(MobRules.archon(20, true, false) > 1.5F);
+		assertTrue(MobRules.archon(170, true, false) < 1);
+		assertTrue(MobRules.archon(170, false, true) > 1);
+	}
+
+	@Test
+	void managerOpensItsCoreWhileTheLampsFall() {
+		assertEquals(1, MobRules.manager(0, false, false));
+		assertTrue(MobRules.manager(20, true, false) > MobRules.manager(170, true, false));
+		assertTrue(MobRules.manager(170, false, false) > 1);
+		assertTrue(MobRules.manager(0, false, true) > 1);
+	}
+
 	@Test
 	void wreckOpensItsCoreAndSweepsItsChain() {
 		assertEquals(1, MobRules.wreck(0, false, false));

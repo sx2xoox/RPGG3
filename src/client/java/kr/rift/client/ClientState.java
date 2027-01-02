@@ -87,6 +87,9 @@ public final class ClientState {
 	}
 
 	/** 레벨이 오르면 화면 가운데 위에 알린다. */
+	/** 나의 도감. */
+	public static kr.rift.codex.Notebook notes = new kr.rift.codex.Notebook();
+
 	public static void grown(Growth g) {
 		Training.mine = g;
 		stats = kit.stats(g);

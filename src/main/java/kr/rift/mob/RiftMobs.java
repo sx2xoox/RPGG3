@@ -30,6 +30,8 @@ public final class RiftMobs {
 	public static final EntityType<Wreck> WRECK = make("wreck", Wreck::new, 5.4F, 16F, 14F);
 	public static final EntityType<Jelly> JELLY = make("jelly", Jelly::new, 1.2F, 2.5F, 1.6F);
 	public static final EntityType<Titan> TITAN = make("titan", Titan::new, 9, 26, 22);
+	public static final EntityType<Manager> MANAGER = make("manager", Manager::new, 3.2F, 8.6F, 7.2F);
+	public static final EntityType<Archon> ARCHON = make("archon", Archon::new, 5.4F, 14.4F, 11);
 	public static final Set<String> NAMES = ALL.keySet();
 
 	private static <T extends RiftMob> EntityType<T> make(String name, EntityType.EntityFactory<T> f, float w, float h, float eye) {
@@ -50,6 +52,8 @@ public final class RiftMobs {
 		stats(LASTTRAIN, 13000, 0.2, 2.1, 1);
 		stats(WRECK, 16000, 0.22, 2.1, 1);
 		stats(JELLY, 220, 0.2, 0.6, 0.3);
+		stats(MANAGER, 14500, 0.21, 1.6, 1);
+		stats(ARCHON, 24000, 0.2, 2.1, 1);
 		stats(TITAN, 11000, 0.2, 2.1, 1);
 	}
 
@@ -71,6 +75,8 @@ public final class RiftMobs {
 			case "wreck" -> new Wreck(WRECK, level);
 			case "jelly" -> new Jelly(JELLY, level);
 			case "titan" -> new Titan(TITAN, level);
+			case "manager" -> new Manager(MANAGER, level);
+			case "archon" -> new Archon(ARCHON, level);
 			default -> throw new IllegalArgumentException(name);
 		};
 	}

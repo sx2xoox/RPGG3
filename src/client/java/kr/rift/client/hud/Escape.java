@@ -47,15 +47,19 @@ final class Escape {
 			}
 		}
 		if (r.boss()) {
-			Alerts.lines(d, "막차 쓰러뜨리기", "쓰러뜨리면 환기구 승강기가 움직입니다", Hud.HEAT);
+			Alerts.lines(d, net.minecraft.client.resources.language.I18n.get("entity.rift." + site.boss()) + " 쓰러뜨리기", "쓰러뜨리면 " + site.exits().get(2).name() + Raid.subject(site.exits().get(2).name()) + " 움직입니다", Hud.HEAT);
 		} else if (r.left() * 20 <= Raid.LAST) {
-			Alerts.lines(d, open + "로 탈출", "시간이 다 되면 두 개만 남기고 모두 잃습니다", Hud.HP);
+			Alerts.lines(d, open + Raid.by(open) + " 탈출", "시간이 다 되면 두 개만 남기고 모두 잃습니다", Hud.HP);
 		} else if (r.lit() > 0 && r.lit() < site.breakers().size()) {
-			Alerts.lines(d, "비상 배전반 올리기  " + r.lit() + "/" + site.breakers().size(), "모두 올리면 " + site.exits().get(2).name() + "가 움직입니다", Hud.HEAT);
+			Alerts.lines(d, "비상 배전반 올리기  " + r.lit() + "/" + site.breakers().size(), site.boss().isEmpty() ? "모두 올리면 " + site.exits().get(2).name() + "가 움직입니다" : "모두 올리면 4층 행사장에 불이 들어옵니다", Hud.HEAT);
+		} else if (r.lit() > 0 && (r.exits() & 4) == 0) {
+			Alerts.lines(d, "4층 행사장으로", "화물 승강기 열쇠를 가진 것이 거기 있습니다", Hud.HEAT);
+		} else if (site == kr.rift.world.Sky.SITE && (r.exits() & 4) == 0) {
+			Alerts.lines(d, "교차로 가운데로", "다가가면 하늘에서 군주가 내려옵니다", Hud.HEAT);
 		} else if (r.count() == 0) {
 			Alerts.lines(d, "전리품 챙기기", "상자 옆에 서 있으면 뒤집니다", Hud.HEAT);
 		} else {
-			Alerts.lines(d, open + "로 탈출", "더 챙기거나 지금 나갈 수 있습니다", Hud.HEAT);
+			Alerts.lines(d, open + Raid.by(open) + " 탈출", "더 챙기거나 지금 나갈 수 있습니다", Hud.HEAT);
 		}
 	}
 

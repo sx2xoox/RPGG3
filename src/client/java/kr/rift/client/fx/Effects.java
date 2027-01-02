@@ -71,6 +71,7 @@ public final class Effects {
 			Alerts.clear();
 			ClientState.alarm = Packets.Alarm.NONE;
 			Tear.clear();
+			Rain.clear();
 			ClientState.mail = new Journal();
 			ClientState.outcome = null;
 			ClientState.raid = new Packets.Raid(false, 0, 0, 0, 0, false, 0, 0, 0, 0, "");
@@ -82,6 +83,7 @@ public final class Effects {
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Lodge.TYPE, (p, ctx) -> ClientState.den = p.den());
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Doors.TYPE, (p, ctx) -> ctx.client().gui.setScreen(new kr.rift.client.hud.DoorScreen(p.list())));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Known.TYPE, (p, ctx) -> ClientState.stations = java.util.Set.copyOf(p.stations()));
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Notes.TYPE, (p, ctx) -> ClientState.notes = p.book());
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Grown.TYPE, (p, ctx) -> ClientState.grown(p.growth()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Got.TYPE, (p, ctx) -> {
 			Finds.got(p);
@@ -136,6 +138,7 @@ public final class Effects {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Alarm.TYPE, (p, ctx) -> ClientState.alarm = p);
 		LevelRenderEvents.COLLECT_SUBMITS.register(Tear::draw);
+		LevelRenderEvents.COLLECT_SUBMITS.register(Rain::draw);
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Raid.TYPE, (p, ctx) -> {
 			Packets.Raid old = ClientState.raid;
 			ClientState.raid = p;
@@ -176,6 +179,7 @@ public final class Effects {
 				Rods.tick(mc);
 				Sounds.tick(mc);
 				Tear.tick(mc);
+				Rain.tick(mc);
 			}
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(Effects::draw);
@@ -301,6 +305,87 @@ public final class Effects {
 				if (fx.hits() != 0) {
 					sparks(to.subtract(dir.scale(1.2)), dir, 9, 1.1, CYAN);
 				}
+			}
+			case Packets.FX_HEAVE -> {
+				// 분사구가 불을 뿜으며 머리가 치켜 올라간다
+				Vec3 up = right.cross(dir), head = from.add(dir.scale(0.9)).add(right.scale(0.5)).add(up.scale(0.5));
+				add(Shape.GLOW, head, head, 0.7, 0.2, CYAN, 7);
+				for (int i = 0; i < 5; i++) {
+					Vec3 o = head.add(right.scale((RNG.nextDouble() - 0.5) * 0.3));
+					add(Shape.BEAM, o, o.subtract(up.scale(0.7 + RNG.nextDouble() * 0.6)).add(dir.scale(0.3)), 0.06, 0.01, i % 2 == 0 ? WHITE : CYAN, 5 + i % 3);
+				}
+			}
+			case Packets.FX_SMASH -> {
+				double r = to.y - from.y;
+				Vec3 g = from.add(0, 0.08, 0);
+				add(Shape.FLOOR, g, g, 0.5, r * 1.15, CYAN, 9);
+				add(Shape.FLOOR, g, g, 0.3, r * 0.75, WHITE, 6);
+				add(Shape.GLOW, g.add(0, 0.5, 0), g, r * 0.7, 0.3, CYAN, 6);
+				// 바닥을 따라 꺾이며 갈라지는 금
+				for (int i = 0; i < 7; i++) {
+					double a = Math.PI * 2 * i / 7 + RNG.nextDouble() * 0.5;
+					Vec3 last = g;
+					for (int k = 1; k <= 4; k++) {
+						a += (RNG.nextDouble() - 0.5) * 0.9;
+						Vec3 q = last.add(Math.cos(a) * r / 4, 0, Math.sin(a) * r / 4);
+						add(Shape.BEAM, last, q, 0.1 - k * 0.018, 0.01, k == 1 ? WHITE : CYAN, 20 - k * 2);
+						last = q;
+					}
+				}
+				// 떠오르는 조각
+				for (int i = 0; i < r * 5; i++) {
+					double a = RNG.nextDouble() * Math.PI * 2, d = r * (0.3 + RNG.nextDouble() * 0.7);
+					Vec3 q = g.add(Math.cos(a) * d, 0, Math.sin(a) * d);
+					add(Shape.BEAM, q, q.add(0, 0.5 + RNG.nextDouble() * 1.5, 0), 0.07, 0.01, i % 3 == 0 ? WHITE : CYAN, 5 + RNG.nextInt(6));
+				}
+				if (fx.hits() != 0) {
+					add(Shape.RING, g.add(0, 0.9, 0), g.add(0, 2, 0), 0.3, r * 0.8, WHITE, 6);
+				}
+				shake(mc, from, 12, r > 3 ? 2.8F : 1.3F);
+			}
+			case Packets.FX_REAP -> {
+				// 블레이드보다 멀고 넓은 호. 날 끝에서 불꽃이 튄다
+				Vec3 up = right.cross(dir), c = from.add(0, -0.35, 0), last = null;
+				for (int i = 0; i <= 16; i++) {
+					double a = Math.toRadians(-70 + i * 140 / 16.0), tilt = 0.5 * Math.sin(a);
+					Vec3 q = c.add(dir.scale(Math.cos(a) * 3.9)).add(right.scale(Math.sin(a) * 3.9)).add(up.scale(tilt)), in = c.add(dir.scale(Math.cos(a) * 3.1)).add(right.scale(Math.sin(a) * 3.1)).add(up.scale(tilt * 0.8));
+					if (last != null) {
+						double w = 0.26 * Math.sin(Math.PI * i / 17.0) + 0.02;
+						add(Shape.BEAM, last, q, w, w * 0.25, CYAN, 4 + i / 4);
+						add(Shape.BEAM, last, q, w * 0.4, 0.01, WHITE, 3 + i / 4);
+						if (i % 4 == 0) {
+							bolt(in, q.add(dir.scale(0.5)), 0.03, WHITE);
+						}
+					}
+					last = q;
+				}
+				if (fx.hits() != 0) {
+					sparks(to.subtract(dir.scale(1.6)), dir, 10, 1.2, CYAN);
+				}
+			}
+			case Packets.FX_THRUST -> {
+				Vec3 up = right.cross(dir), tip = from.add(dir.scale(1.4)).add(right.scale(0.28)).add(up.scale(-0.3));
+				// 전극 두 갈래에서 나간 전격이 끝에서 만난다
+				for (int s = -1; s <= 1; s += 2) {
+					bolt(tip.add(up.scale(s * 0.16)), to, 0.07, CYAN);
+					bolt(tip.add(up.scale(s * 0.16)), to, 0.028, WHITE);
+				}
+				add(Shape.BEAM, tip, to, 0.1, 0.01, CYAN, 6);
+				for (int i = 1; i <= 3; i++) {
+					add(Shape.RING, tip.add(dir.scale(i * 1.5)), to, 0.1, 0.65 - i * 0.1, i == 1 ? WHITE : CYAN, 4 + i);
+				}
+				add(Shape.GLOW, to, to, fx.hits() != 0 ? 1.5 : 0.7, 0.2, CYAN, 6);
+				if (fx.hits() != 0) {
+					add(Shape.RING, to, to.add(dir), 0.2, 1.5, WHITE, 6);
+					sparks(to, dir, 14, 1.5, CYAN);
+				}
+				shake(mc, from, 3, 0.9F);
+			}
+			case Packets.FX_ARC -> {
+				bolt(from, to, 0.08, CYAN);
+				bolt(from, to, 0.03, WHITE);
+				add(Shape.GLOW, to, to, 1, 0.2, CYAN, 6);
+				sparks(to, dir, 6, 0.9, CYAN);
 			}
 			case Packets.FX_SHOCK -> {
 				Vec3 start = from.add(dir.scale(1.2)).add(right.scale(0.31)).add(right.cross(dir).scale(-0.33));
@@ -440,6 +525,50 @@ public final class Effects {
 			case Packets.FX_ROCK -> LIVE.add(new Piece(Shape.ROCK, from, to, 1, 1, WHITE, fx.hits()));
 			case Packets.FX_CLAW -> LIVE.add(new Piece(Shape.ROCK, from, to, 2, 1, WHITE, fx.hits()));
 			case Packets.FX_CRATE -> LIVE.add(new Piece(Shape.ROCK, from, to, 3, 1, WHITE, fx.hits()));
+			case Packets.FX_FEATHER -> LIVE.add(new Piece(Shape.ROCK, from, to, 5, 1, WHITE, fx.hits()));
+			case Packets.FX_STORM -> {
+				bolt(from, to, 0.55, CYAN);
+				bolt(from, to, 0.2, WHITE);
+				add(Shape.FLOOR, to.add(0, 0.12, 0), to, 0.4, 3.2, CYAN, 9);
+				add(Shape.GLOW, to.add(0, 0.8, 0), to, 4, 1, CYAN, 8);
+				sparks(to.add(0, 0.3, 0), new Vec3(0, -1, 0), 16, 2, CYAN);
+				shake(mc, to, 16, 1.6F);
+			}
+			case Packets.FX_SUN -> {
+				// 태양에서 바닥까지 이어진 빛. 닿은 자리는 잠시 달아올라 있다
+				Vec3 near = from.lerp(to, 0.02);
+				add(Shape.BEAM, near, to, 1.5, 0.9, 0xE8641C, 4);
+				add(Shape.BEAM, near, to, 0.8, 0.5, 0xFFC25A, 4);
+				add(Shape.BEAM, near, to, 0.3, 0.2, 0xFFF6D8, 3);
+				Vec3 foot = new Vec3(from.x, to.y, from.z), way = to.subtract(foot).normalize();
+				for (int i = 0; i < 5; i++) {
+					Vec3 g = foot.add(way.scale(5 + i * 4.6 + RNG.nextDouble() * 2)).add(0, 0.13, 0);
+					add(Shape.FLOOR, g, g, 1.9, 1.2, i % 2 == 0 ? ORANGE : 0xFFC25A, 12);
+				}
+				add(Shape.BEAM, foot.add(way.scale(4)).add(0, 0.5, 0), to.add(0, 0.5, 0), 0.9, 0.3, ORANGE, 5);
+				sparks(foot.add(way.scale(6 + RNG.nextDouble() * 16)).add(0, 0.3, 0), new Vec3(0, -1, 0), 5, 1.3, ORANGE);
+				shake(mc, to, 20, 0.35F);
+			}
+			case Packets.FX_LAMP -> LIVE.add(new Piece(Shape.ROCK, from, to, 4, 1, WHITE, fx.hits()));
+			case Packets.FX_RAKE -> {
+				// 손톱 네 줄이 지나간 호. 안쪽은 달아오르고 바깥은 결정 가루가 날린다
+				Vec3 bulge = (fx.hits() == 0 ? new Vec3(from.x - to.x, 0, from.z - to.z).normalize() : mc.player.position().subtract(from).multiply(1, 0, 1).normalize()).scale(2.2);
+				Vec3 last = null;
+				for (int i = 0; i <= 14; i++) {
+					double k = i / 14.0;
+					Vec3 q = from.lerp(to, k).add(bulge.scale(4 * k * (1 - k)));
+					if (last != null) {
+						double w = 0.5 * Math.sin(Math.PI * k * 0.9) + 0.05;
+						add(Shape.BEAM, last, q, w, w * 0.2, ORANGE, 4 + i / 3);
+						add(Shape.BEAM, last, q, w * 0.4, 0.02, 0xFFE0A8, 3 + i / 4);
+						add(Shape.BEAM, last.add(0, 0.5, 0), q.add(0, 0.5, 0), w * 0.24, 0.01, CYAN, 4 + i / 3);
+					}
+					last = q;
+				}
+				sparks(to, to.subtract(from).normalize(), 16, 1.8, ORANGE);
+				sparks(to, new Vec3(0, 1, 0), 8, 1.4, CYAN);
+				shake(mc, to, 9, 0.9F);
+			}
 			case Packets.FX_CHAIN -> {
 				add(Shape.BEAM, from, to, 0.3, 0.04, CYAN, 7);
 				add(Shape.BEAM, from, to, 0.1, 0.03, WHITE, 5);
@@ -548,6 +677,11 @@ public final class Effects {
 		}
 	}
 
+	/** 웅덩이에 떨어진 빗방울. */
+	static void ring(Vec3 at) {
+		add(Shape.FLOOR, at.add(0, 0.04, 0), at, 0.03, 0.22, 0x6F8C9A, 8);
+	}
+
 	/** 물 위에 번지는 동그라미. */
 	static void ripple(Vec3 at, boolean big) {
 		add(Shape.FLOOR, at.add(0, 0.03, 0), at, 0.1, big ? 1.5 : 0.8, 0x7FB8C4, big ? 14 : 18);
@@ -639,18 +773,29 @@ public final class Effects {
 
 	/** 포물선을 그리며 구르는 콘크리트 덩어리. */
 	private static void rock(LevelSubmitContext ctx, Minecraft mc, Piece p, Vec3 cam, float partial) {
-		String name = p.size0 == 2 ? "claw" : p.size0 == 3 ? "box_blue" : "debris";
+		String name = p.size0 == 2 ? "claw" : p.size0 == 3 ? "box_blue" : p.size0 == 4 ? "chandelier" : p.size0 == 5 ? "feather" : "debris";
 		Rig rig = HEAVY.computeIfAbsent(name, Rig::new);
 		float t = Math.min(1, (p.age + partial) / p.life);
 		boolean claw = name.equals("claw");      // 집게는 곧장, 점점 빠르게 떨어진다
-		Vec3 at = claw ? p.a.lerp(p.b, t * t) : p.a.lerp(p.b, t).add(0, Math.sin(t * Math.PI) * 3.5, 0);
+		boolean lamp = name.equals("chandelier");      // 줄이 끊겨 잠깐 흔들리다가 떨어진다
+		float gone = Math.max(0, t - 0.45F) / 0.55F;
+		boolean feather = name.equals("feather");      // 솟았다가 곤두박질친다
+		Vec3 at = feather ? p.a.lerp(p.b, t * t).add(0, Math.sin(Math.min(1, t * 1.6) * Math.PI) * 5, 0) : lamp ? p.a.lerp(p.b, gone * gone) : claw ? p.a.lerp(p.b, t * t) : p.a.lerp(p.b, t).add(0, Math.sin(t * Math.PI) * 3.5, 0);
 		PoseStack stack = ctx.poseStack();
 		stack.pushPose();
 		stack.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+		if (feather) {
+			Vec3 way = p.b.subtract(p.a);
+			stack.rotate(new org.joml.Quaternionf().rotationTo(0, -1, 0, (float) way.x, (float) way.y, (float) way.z));
+		}
 		int light = LightCoordsUtil.getLightCoords(mc.level, BlockPos.containing(at));
-		Rig.Pose turn = claw ? rig.pose().turn("root", 0, t * 90, 0) : rig.pose().turn("root", t * (name.equals("debris") ? 420 : 190), t * 160, 0);
-		rig.draw(stack, turn, light, OverlayTexture.NO_OVERLAY, -1, (pose, body, shine) ->
-			ctx.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(Rift.id("textures/mob/" + name + ".png")), body::accept));
+		Rig.Pose turn = feather ? rig.pose() : lamp ? rig.pose().turn("root", net.minecraft.util.Mth.sin(t * 24) * 9 * (1 - gone), 0, 0) : claw ? rig.pose().turn("root", 0, t * 90, 0) : rig.pose().turn("root", t * (name.equals("debris") ? 420 : 190), t * 160, 0);
+		rig.draw(stack, turn, light, OverlayTexture.NO_OVERLAY, -1, (pose, body, shine) -> {
+			ctx.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(Rift.id("textures/mob/" + name + ".png")), body::accept);
+			if (lamp || feather) {
+				ctx.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.eyes(Rift.id("textures/mob/" + name + "_glow.png")), shine::accept);
+			}
+		});
 		stack.popPose();
 	}
 

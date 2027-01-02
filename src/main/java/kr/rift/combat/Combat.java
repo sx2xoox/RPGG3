@@ -11,6 +11,8 @@ import kr.rift.Rift;
 import kr.rift.gear.Affix;
 import kr.rift.gear.Armory;
 import kr.rift.gear.Gear;
+import kr.rift.gear.Arm;
+import kr.rift.gear.Edge;
 import kr.rift.gear.Slot;
 import kr.rift.gear.Stats;
 import kr.rift.gear.Unique;
@@ -46,6 +48,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -79,6 +82,9 @@ public final class Combat {
 		}
 	}
 
+	private record Crater(Vec3 at, int when) {
+	}
+
 	private static final class Session {
 		final List<Shell> shells = new ArrayList<>();
 		final Fighter fighter = new Fighter();
@@ -92,6 +98,10 @@ public final class Combat {
 		/** 와이어로 뜬 뒤 땅에 닿을 때까지 떨어지는 피해를 받지 않는다. */
 		boolean aloft;
 		boolean riding;
+		/** 해머를 내려칠 때, 뒤이어 번질 충격. */
+		int smash;
+		final List<Crater> craters = new ArrayList<>();
+		int combo;
 		int goal, goalMax, goalKind;
 	}
 
@@ -173,6 +183,15 @@ public final class Combat {
 					Vec3 c = e.target.getBoundingBox().getCenter();
 					fx(p, Packets.FX_BLADE, c.subtract(p.getLookAngle().scale(2.2)), c, damage(p, e.target, e.amount));
 				}
+			}
+		}
+		if (s.smash > 0 && --s.smash == 0 && p.isAlive() && p.getMainHandItem().is(RiftItems.get(Edge.HAMMER.item))) {
+			smash(p, s);
+		}
+		for (Crater c : List.copyOf(s.craters)) {
+			if (p.tickCount >= c.when) {
+				s.craters.remove(c);
+				crater(p, c.at, Edge.SPREAD);
 			}
 		}
 		for (Shell b : List.copyOf(s.shells)) {
@@ -273,8 +292,8 @@ public final class Combat {
 					case RAIL -> rail(p, f);
 					case PULSE -> lob(p);
 				}
-			} else if (p.getMainHandItem().is(RiftItems.get("mana_blade")) && f.slash()) {
-				slash(p, f, f.stats.main(Slot.BLADE), 3.8, true);
+			} else if (p.getMainHandItem().is(RiftItems.get(f.stats.edge.item)) && f.slash()) {
+				melee(p, f);
 			} else if (p.getMainHandItem().is(RiftItems.get("tactical_drone"))) {
 				drone(p, f);
 			} else if (p.getMainHandItem().is(RiftItems.get("gravity_gauntlet")) && f.pull()) {
@@ -502,7 +521,110 @@ public final class Combat {
 		fx(p, Packets.FX_RAM, e.getBoundingBox().getCenter(), e.getBoundingBox().getCenter().add(dir), hits);
 	}
 
-	/** 앞쪽 부채꼴을 벤다. */
+	private static void melee(ServerPlayer p, Fighter f) {
+		Session s = session(p);
+		switch (f.stats.edge) {
+			case BLADE -> slash(p, f, f.stats.main(Slot.BLADE), Edge.BLADE.reach, true);
+			case HAMMER -> {
+				s.smash = Edge.HEAVE;
+				p.swing(InteractionHand.MAIN_HAND, new SwingAnimation(SwingAnimationType.WHACK, Edge.HEAVE * 2), true);
+				fx(p, Packets.FX_HEAVE, p.getEyePosition(), p.getEyePosition().add(p.getLookAngle()), 0);
+			}
+			case HALBERD -> {
+				if (++s.combo % 3 == 0) {
+					thrust(p, f);
+				} else {
+					slash(p, f, f.stats.main(Slot.BLADE), Edge.HALBERD.reach, true);
+				}
+			}
+		}
+	}
+
+	/** 겨눈 바닥을 내려친다. 앞에 벽이나 적이 있으면 그 자리다. */
+	private static void smash(ServerPlayer p, Session s) {
+		Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+		double far = Edge.HAMMER.reach;
+		Vec3 end = p.level().clip(new ClipContext(eye, eye.add(look.scale(far)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+		EntityHitResult hit = RiftMob.pick(p, eye, end, e -> valid(p, e));
+		Vec3 at = ground(p, (hit != null ? hit.getLocation() : end).subtract(look.scale(0.3)));
+		crater(p, at, 1);
+		if (s.fighter.stats.has(Unique.PILEDRIVER)) {
+			Vec3 way = new Vec3(look.x, 0, look.z).normalize();
+			for (int i = 1; i <= 2; i++) {
+				s.craters.add(new Crater(ground(p, at.add(way.scale(i * 2.8)).add(0, 1, 0)), p.tickCount + i * 4));
+			}
+		}
+	}
+
+	private static Vec3 ground(ServerPlayer p, Vec3 at) {
+		return p.level().clip(new ClipContext(at, at.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+	}
+
+	/** 내려친 자리. 둘레의 가벼운 적은 가운데로 끌려오며 떠오른다. */
+	private static void crater(ServerPlayer p, Vec3 at, float k) {
+		Fighter f = fighter(p);
+		float amount = f.outgoing(f.stats.main(Slot.BLADE) * k);
+		int n = 0;
+		boolean kill = false;
+		for (LivingEntity e : around(p, at.add(0, 0.4, 0), Edge.CRATER)) {
+			kill |= damage(p, e, amount, at.add(0, 0.4, 0)) < 0;
+			double light = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+			if (light > 0) {
+				Vec3 to = at.subtract(e.position());
+				e.setDeltaMovement(to.x * 0.22 * light, 0.42 * light, to.z * 0.22 * light);
+				e.syncVelocity = true;
+			}
+			struckBy(p, f, e, amount);
+			n++;
+		}
+		finish(f, kill);
+		fx(p, Packets.FX_SMASH, at, at.add(0, Edge.CRATER * (k < 1 ? 0.7 : 1), 0), kill ? -n : n);
+	}
+
+	/** 한 줄로 길게 찌르고, 맨 앞에 맞은 적에게서 가까운 적들로 전격이 옮겨붙는다. */
+	private static void thrust(ServerPlayer p, Fighter f) {
+		Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+		Vec3 end = p.level().clip(new ClipContext(eye, eye.add(look.scale(Edge.THRUST_REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+		List<LivingEntity> in = new ArrayList<>();
+		for (EntityHitResult h; in.size() < 4 && (h = RiftMob.pick(p, eye, end, e -> valid(p, e) && !in.contains(e))) != null;) {
+			in.add((LivingEntity) h.getEntity());
+		}
+		float amount = f.outgoing(f.stats.main(Slot.BLADE) * Edge.THRUST);
+		boolean kill = false;
+		for (LivingEntity e : in) {
+			kill |= damage(p, e, amount) < 0;
+			push(p, e, 0.5);
+			struckBy(p, f, e, amount);
+		}
+		if (!in.isEmpty()) {
+			Vec3 c = in.getFirst().getBoundingBox().getCenter();
+			List<LivingEntity> near = around(p, c, 5.5).stream().filter(e -> !in.contains(e)).sorted(Comparator.comparingDouble(e -> e.distanceToSqr(c))).limit(f.stats.has(Unique.FEEDER) ? 5 : 2).toList();
+			for (LivingEntity e : near) {
+				int hit = damage(p, e, amount * Edge.ARC);
+				kill |= hit < 0;
+				fx(p, Packets.FX_ARC, c, e.getBoundingBox().getCenter(), hit);
+			}
+		}
+		finish(f, kill);
+		p.swing(InteractionHand.MAIN_HAND, new SwingAnimation(SwingAnimationType.STAB, 9), true);
+		fx(p, Packets.FX_THRUST, eye, end, kill ? -in.size() : in.size());
+	}
+
+	/** 근접 무기가 맞을 때마다: 마나를 얻고, 여진이 따라붙는다. 느린 무기는 한 번에 더 얻는다. */
+	private static void struckBy(ServerPlayer p, Fighter f, LivingEntity e, float amount) {
+		f.bladeHit();
+		if (f.stats.has(Unique.AFTERSHOCK)) {
+			session(p).echoes.add(new Echo(e, amount / 2, p.tickCount + 8));
+		}
+	}
+
+	private static void finish(Fighter f, boolean kill) {
+		if (kill && f.stats.has(Unique.RESTART)) {
+			f.reset(Skill.SHOCK);
+		}
+	}
+
+	/** 앞쪽 부채꼴을 벤다. blade 면 근접 무기, 아니면 맨손 밀치기다. */
 	private static void slash(ServerPlayer p, Fighter f, float base, double r, boolean blade) {
 		Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
 		int n = 0;
@@ -512,18 +634,17 @@ public final class Combat {
 			if (RiftMob.nearSqr(e, eye) <= r * r && ahead) {
 				kill |= damage(p, e, f.outgoing(base)) < 0;
 				push(p, e, 0.35);
-				f.bladeHit();
-				if (blade && f.stats.has(Unique.AFTERSHOCK)) {
-					session(p).echoes.add(new Echo(e, f.outgoing(base) / 2, p.tickCount + 8));
+				if (blade) {
+					struckBy(p, f, e, f.outgoing(base));
+				} else {
+					f.bladeHit();
 				}
 				n++;
 			}
 		}
-		if (blade && kill && f.stats.has(Unique.RESTART)) {
-			f.reset(Skill.SHOCK);
-		}
+		finish(f, blade && kill);
 		p.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
-		fx(p, Packets.FX_BLADE, eye, eye.add(look.scale(r)), kill ? -n : n);
+		fx(p, r > Edge.BLADE.reach ? Packets.FX_REAP : Packets.FX_BLADE, eye, eye.add(look.scale(r)), kill ? -n : n);
 	}
 
 	/** 드론을 띄우거나, 떠 있는 드론에게 조준한 적을 맡긴다. */
@@ -658,18 +779,20 @@ public final class Combat {
 		}
 	}
 
-	/** 첫 칸의 총을 지금 낀 것으로 바꿔 든다. */
-	public static void hold(ServerPlayer p, kr.rift.gear.Gun gun) {
+	/** 총과 근접 무기를 지금 낀 것으로 바꿔 든다. */
+	public static void hold(ServerPlayer p, kr.rift.gear.Stats now) {
 		for (int i = 0; i < 4; i++) {
 			ItemStack s = p.getInventory().getItem(i);
-			if (!s.is(RiftItems.get(gun.item)) && gun(s)) {
-				p.getInventory().setItem(i, new ItemStack(RiftItems.get(gun.item)));
+			for (Arm want : new Arm[] {now.gun, now.edge}) {
+				if (!s.is(RiftItems.get(want.item())) && one(s, want instanceof kr.rift.gear.Gun ? Slot.RIFLE : Slot.BLADE)) {
+					p.getInventory().setItem(i, new ItemStack(RiftItems.get(want.item())));
+				}
 			}
 		}
 	}
 
-	private static boolean gun(ItemStack s) {
-		return java.util.Arrays.stream(kr.rift.gear.Gun.values()).anyMatch(g -> s.is(RiftItems.get(g.item)));
+	private static boolean one(ItemStack s, Slot slot) {
+		return java.util.Arrays.stream(Arm.of(slot)).anyMatch(a -> s.is(RiftItems.get(a.item())));
 	}
 
 	/** 무기를 쥐여 준다. */
@@ -677,7 +800,7 @@ public final class Combat {
 		for (int i = 0; i < 4; i++) {
 			p.getInventory().setItem(i, new ItemStack(RiftItems.get(RiftItems.WEAPONS.get(i))));
 		}
-		hold(p, fighter(p).stats.gun);
+		hold(p, fighter(p).stats);
 		p.getInventory().setSelectedSlot(0);
 	}
 
@@ -708,7 +831,7 @@ public final class Combat {
 	}
 
 	private static boolean armed(ServerPlayer p) {
-		return gun(p.getInventory().getItem(0));
+		return one(p.getInventory().getItem(0), Slot.RIFLE);
 	}
 
 	/** 근처 사람들에게 효과를 보낸다. 몬스터도 이걸 쓴다. */

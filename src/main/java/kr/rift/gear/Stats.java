@@ -21,10 +21,13 @@ public final class Stats {
 	private final Growth grown;
 	/** 들고 있는 총. */
 	public final Gun gun;
+	/** 들고 있는 근접 무기. */
+	public final Edge edge;
 
 	public Stats(Map<Slot, Gear> worn, Growth grown) {
 		this.grown = grown;
-		gun = worn.containsKey(Slot.RIFLE) ? worn.get(Slot.RIFLE).gun() : Gun.RIFLE;
+		gun = worn.containsKey(Slot.RIFLE) ? (Gun) worn.get(Slot.RIFLE).arm() : Gun.RIFLE;
+		edge = worn.containsKey(Slot.BLADE) ? (Edge) worn.get(Slot.BLADE).arm() : Edge.BLADE;
 		for (Slot s : Slot.values()) {
 			main.put(s, worn.containsKey(s) ? worn.get(s).main() : s.base);
 		}
@@ -64,9 +67,9 @@ public final class Stats {
 		return Math.round(sum(Affix.HEALTH) + value(Perk.BODY));
 	}
 
-	/** 한 번 벤 뒤 다음까지의 틱. */
+	/** 한 번 휘두른 뒤 다음까지의 틱. */
 	public int swing() {
-		return Fighter.BLADE_INTERVAL - grown.rank(Perk.SWIFT);
+		return Math.round(edge.interval * (Fighter.BLADE_INTERVAL - grown.rank(Perk.SWIFT)) / (float) Fighter.BLADE_INTERVAL);
 	}
 
 	public int guard() {

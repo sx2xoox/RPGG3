@@ -42,7 +42,7 @@ public final class CityMap {
 
 		@Override
 		public void set(int x, int y, int z, BlockState s) {
-			if (x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16 || y < 58) {
+			if (x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16 || y < 58 || y > 170) {
 				return;
 			}
 			set.put(new BlockPos(x, y, z), s);

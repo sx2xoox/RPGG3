@@ -31,7 +31,7 @@ public enum Affix {
 	}
 
 	/** 탄창이 작은 총에는 탄창 옵션이 붙지 않는다. */
-	public boolean fits(Slot s, Gun g) {
+	public boolean fits(Slot s, Arm g) {
 		return fits(s) && (this != MAG || g == Gun.RIFLE);
 	}
 

@@ -26,7 +26,20 @@ public final class Packets {
 		/** 예고와 폐역 공격. MARK: from 둘레 (to 까지 거리)만큼 hits 틱 동안 차오른다. ROCK: hits 틱 동안 날아간다. LANE: 돌진할 길. */
 		FX_MARK = 20, FX_ROCK = 21, FX_FLAME = 22, FX_LANE = 23, FX_NOVA = 24, FX_FORGE = 25, FX_CAST = 26, FX_SPLASH = 27, FX_PARCEL = 28, FX_CLAW = 29, FX_CRATE = 30, FX_CHAIN = 31, FX_HORN = 32, FX_LEVEL = 33, FX_HONK = 34,
 		/** 레일 저격총의 한 줄, 유탄이 한 틱 동안 날아간 길, 유탄이 터짐. */
-		FX_RAIL = 35, FX_SHELL = 36, FX_BLAST = 37, FX_TEAR = 38, FX_DROP = 39;
+		FX_RAIL = 35, FX_SHELL = 36, FX_BLAST = 37, FX_TEAR = 38, FX_DROP = 39, FX_RAKE = 40, FX_LAMP = 41,
+		/** 해머를 치켜듦, 내려친 자리(to 까지가 반지름), 할버드의 넓은 베기, 찌르기, 찌르기에서 옮겨붙는 전격. */
+		FX_HEAVE = 42, FX_SMASH = 43, FX_REAP = 44, FX_THRUST = 45, FX_ARC = 46,
+		/** 군주: 태양의 빛줄기, hits 틱 동안 떨어지는 깃, 하늘에서 내리꽂는 번개. */
+		FX_SUN = 47, FX_FEATHER = 48, FX_STORM = 49;
+
+	/**
+	 * 지금 모습의 사본. 묶음은 나중에 통신 스레드에서 적히므로, 서버가 계속 고치는 기록을 그대로 넘기면
+	 * 적는 도중에 바뀌어 접속이 끊긴다.
+	 */
+	public static <T> T still(com.mojang.serialization.Codec<T> codec, T live) {
+		var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+		return codec.parse(ops, codec.encodeStart(ops, live).getOrThrow()).getOrThrow();
+	}
 
 	/** 클라이언트 → 서버: 무엇을 하려는지만 보낸다. 판정은 전부 서버. */
 	public record Act(int action) implements CustomPacketPayload {
@@ -87,6 +100,28 @@ public final class Packets {
 
 		@Override
 		public Type<Train> type() {
+			return TYPE;
+		}
+	}
+
+	/** 업적 보상을 받는다. */
+	public record Claim(int deed) implements CustomPacketPayload {
+		public static final Type<Claim> TYPE = new Type<>(Rift.id("claim"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Claim> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.deed), b -> new Claim(b.readVarInt()));
+
+		@Override
+		public Type<Claim> type() {
+			return TYPE;
+		}
+	}
+
+	/** 도감. */
+	public record Notes(kr.rift.codex.Notebook book) implements CustomPacketPayload {
+		public static final Type<Notes> TYPE = new Type<>(Rift.id("notes"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Notes> CODEC = ByteBufCodecs.fromCodecWithRegistries(kr.rift.codex.Notebook.CODEC).map(Notes::new, Notes::book);
+
+		@Override
+		public Type<Notes> type() {
 			return TYPE;
 		}
 	}
@@ -553,6 +588,8 @@ public final class Packets {
 		PayloadTypeRegistry.clientboundPlay().register(Mail.TYPE, Mail.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Ping.TYPE, Ping.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Train.TYPE, Train.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Claim.TYPE, Claim.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Notes.TYPE, Notes.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Go.TYPE, Go.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Known.TYPE, Known.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Grown.TYPE, Grown.CODEC);

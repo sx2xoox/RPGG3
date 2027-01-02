@@ -32,7 +32,7 @@ def textures():
     c = '#c2beb3'; t = Tex(16, c=c); t.r(0, 0, 16, 1, lum(c, .18)); t.r(0, 15, 16, 1, lum(c, -.25)); t.r(0, 7, 16, 1, lum(c, -.16)); t.r(0, 8, 16, 1, lum(c, .1)); t.r(7, 0, 1, 7, lum(c, -.14)); t.r(15, 8, 1, 7, lum(c, -.14)); t.save('block/mall_stone')
     t.r(2, 0, 4, 9, '#a39a86'); t.r(3, 0, 2, 14, '#948871'); t.r(11, 8, 3, 7, '#aba391'); t.save('block/mall_stone_b')
     c = '#4b4a4c'; t = Tex(16, c=c); t.r(0, 0, 16, 1, lum(c, .2)); t.r(0, 15, 16, 1, lum(c, -.3)); t.r(0, 0, 1, 16, lum(c, -.2)); t.r(4, 3, 8, 6, lum(c, .06)); t.save('block/mall_base')
-    t = Tex(168, 54, '#d9d4c4'); t.r(0, 0, 168, 8, '#4a5a6e'); t.r(0, 46, 168, 8, '#4a5a6e'); t.text('영업을 종료했습니다', 84, 27, font('Galmuri14', 15), '#26282b'); t.r(150, 8, 4, 22, '#b9a98f'); t.save('block/mall_notice')
+    t = Tex(176, 56, '#d9d4c4'); t.r(0, 0, 176, 8, '#4a5a6e'); t.r(0, 48, 176, 8, '#4a5a6e'); t.text('영업을 종료했습니다', 84, 28, font('Galmuri14', 15), '#26282b'); t.r(150, 8, 4, 22, '#b9a98f'); t.save('block/mall_notice')
     c = '#7d8183'; t = Tex(16, c=c)      # 셔터 살
     for y in range(0, 16, 4): t.r(0, y, 16, 1, lum(c, .24)); t.r(0, y + 2, 16, 1, lum(c, -.14)); t.r(0, y + 3, 16, 1, lum(c, -.38))
     t.save('block/mall_slat'); t.r(3, 1, 5, 3, RUST[1]); t.r(5, 4, 3, 5, RUST[1]); t.r(6, 9, 2, 4, RUST[0]); t.r(11, 12, 4, 3, RUST[2]); t.save('block/mall_slat_b')
@@ -45,6 +45,7 @@ def textures():
     t = Tex(48, 144, '#8c3a30'); t.r(0, 0, 48, 3, '#a85548'); t.r(4, 0, 2, 144, '#7a3028'); t.r(42, 0, 2, 144, '#7a3028')
     for i, ch in enumerate('영업종료'): t.text(ch, 24, 22 + i * 26, font('Galmuri14', 15), '#e5dcc8')
     t.text('그동안', 24, 122, font('Galmuri9', 10), '#d8c8b0'); t.text('감사했습니다', 24, 133, font('Galmuri7' if False else 'Galmuri9', 10), '#d8c8b0'); t.poly([(0, 144), (48, 144), (48, 138), (34, 141), (20, 137), (8, 142), (0, 139)], (0, 0, 0, 0)); t.save('block/mall_banner')
+    t = Tex(192, 40, '#a8352c'); t.r(0, 0, 192, 3, '#c9574a'); t.r(0, 37, 192, 3, '#7f2720'); t.text('상설 할인전', 96, 20, font('Galmuri14', 30), '#f2e6cf', 2); t.poly([(150, 40), (192, 40), (192, 27), (176, 33), (165, 31)], (0, 0, 0, 0)); t.save('block/mall_event')
     t = Tex(48, 32, '#d3cbb6'); t.r(0, 0, 48, 7, '#9c3a30'); t.text('층별 안내', 24, 4, font('Galmuri7' if False else 'Galmuri9', 10), '#f0e8d4')
     for i, c in enumerate(('#7c4a58', '#3c4a5e', '#70583a', '#4f6b52', '#7a3f34')): t.r(4, 10 + i * 4, 6, 3, c); t.r(13, 11 + i * 4, 18 + i * 5 % 12, 1, '#57524a')
     t.r(36, 9, 5, 22, '#b3a88e'); t.save('block/mall_guide')
@@ -73,6 +74,7 @@ def blocks_():
     m = Model('m_iron')      # 반쯤 말려 올라간 셔터
     m.box(0, 9, 5, 16, 16, 7, 'mall_slat_b', uv=[0, 0, 16, 7]); m.box(0, 8, 4.6, 16, 9.4, 7.4, 'm_iron_d'); prop('mall_shutter_up', '올라가다 멈춘 셔터', m, [(0, 8, 5, 16, 16, 7)])
     for k, ko, _ in SHOPS: m = Model('m_iron'); m.box(-16, 1, 1, 32, 13, 5, 'm_iron_d'); m.box(-15.5, 1.4, .9, 31.5, 12.6, 1, f'mall_sign_{k}', uv=[0, 0, 16, 16], faces=('north',), emit=3); prop(f'mall_sign_{k}', f'{ko} 간판', m, [], light=2, solid=False)
+    m = Model('m_iron'); m.box(-16, 1, 6, 32, 11, 6.4, 'mall_event', uv=[0, 0, 16, 16], faces=('north', 'south'), emit=3); m.box(-16, 11, 5.8, 32, 12, 6.6, 'm_iron_d'); [m.box(x, 12, 6, x + .6, 24, 6.4, 'm_iron_d') for x in (-12, 27)]; prop('mall_event', '행사장 현수막', m, [], solid=False)
     m = Model('m_iron')
     for x in (-6, 21): m.box(x, 13, 7.5, x + 1, 24, 8.5, 'm_iron')
     m.box(-9, 2, 6.8, 25, 13, 9.2, 'm_iron_d')

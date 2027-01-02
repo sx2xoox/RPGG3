@@ -74,7 +74,7 @@ public final class Contracts {
 		Journal j = of(p);
 		p.setAttached(JOURNAL, j);
 		if (ServerPlayNetworking.canSend(p, Packets.Mail.TYPE)) {
-			ServerPlayNetworking.send(p, new Packets.Mail(j));
+			ServerPlayNetworking.send(p, new Packets.Mail(Packets.still(Journal.CODEC, j)));
 		}
 	}
 
@@ -365,6 +365,7 @@ public final class Contracts {
 
 	/** 배달을 하나 마쳤다. */
 	public static void delivered(ServerPlayer who) {
+		kr.rift.codex.Codex.note(who, "parcel");
 		count(who, Goal.Type.DELIVER);
 	}
 
@@ -387,6 +388,7 @@ public final class Contracts {
 
 	/** 그곳에서 살아 나왔다. */
 	public static void extracted(ServerPlayer who, kr.rift.world.Site site) {
+		kr.rift.codex.Codex.note(who, "raid." + site.id());
 		each(who.level(), (q, job, g) -> {
 			if (q == who && g.type() == Goal.Type.RUIN && g.look().equals(site.id())) {
 				next(job);

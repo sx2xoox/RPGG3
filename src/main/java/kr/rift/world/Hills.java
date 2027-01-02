@@ -39,7 +39,7 @@ final class Hills {
 		double far = Math.clamp((Math.max(Math.abs(x), Math.abs(z)) - 1500) / 900.0, 0, 1);
 		double n = Zones.noise(x / 170.0, z / 170.0, 81) * 0.62 + Zones.noise(x / 62.0, z / 62.0, 82) * 0.28 + Zones.noise(x / 23.0, z / 23.0, 83) * 0.10;
 		double h = (0.25 + n) * (22 + 46 * far), rise = Math.min(1, d / 120);
-		return GROUND + Math.round(h * rise * rise * (3 - 2 * rise) * 2 + Math.min(2, d / 4)) / 2.0;
+		return Tunnel.shape(x, z, GROUND + Math.round(h * rise * rise * (3 - 2 * rise) * 2 + Math.min(2, d / 4)) / 2.0);
 	}
 
 	/** 등고선을 따라 도는 산책길. */
@@ -50,7 +50,13 @@ final class Hills {
 	static void column(Canvas c, int x, int z) {
 		double h = height(x, z);
 		int y = (int) Math.floor(h);
-		boolean half = h > y, trail = trail(x, z);
+		boolean half = h > y, trail = trail(x, z) && !Tunnel.bare(x, z);
+		if (Tunnel.crag(x, z)) {
+			for (int k = GROUND; k <= y; k++) {
+				c.set(x, k, z, k == y && hash(x, z, 88) % 3 == 0 ? "crag_moss" : Tunnel.rock(x, k, z));
+			}
+			return;
+		}
 		for (int k = GROUND; k < y; k++) {
 			c.set(x, k, z, y - k > 3 ? Blocks.STONE.defaultBlockState() : Canvas.block("soil"));
 		}
@@ -65,7 +71,7 @@ final class Hills {
 		for (int a = Math.floorDiv(c.x0 - 3, STEP); a <= Math.floorDiv(c.x0 + 19, STEP); a++) {
 			for (int b = Math.floorDiv(c.z0 - 3, STEP); b <= Math.floorDiv(c.z0 + 19, STEP); b++) {
 				int h = hash(a, b, 86), x = a * STEP + h % 5, z = b * STEP + h / 7 % 5;
-				if (Zones.cell(Math.floorDiv(x, PX), Math.floorDiv(z, PZ)) != Zones.Zone.HILL || border(x, z) < 13) {
+				if (Zones.cell(Math.floorDiv(x, PX), Math.floorDiv(z, PZ)) != Zones.Zone.HILL || border(x, z) < 13 || Tunnel.bare(x, z)) {
 					continue;
 				}
 				double dense = Zones.noise(x / 40.0, z / 40.0, 87);
@@ -82,6 +88,21 @@ final class Hills {
 					Trees.wood(c, x, y, z, h);
 				} else if (h % 5 == 0 && top == Math.floor(top)) {
 					c.set(x, y, z, "hedge");
+				}
+			}
+		}
+		// 숲 바닥의 풀. 숲 그늘과 빈터의 경계에 무리 지어 난다
+		for (int x = c.x0; x < c.x0 + 16; x++) {
+			for (int z = c.z0; z < c.z0 + 16; z++) {
+				int h = hash(x, z, 89);
+				double thick = Zones.noise(x / 9.0, z / 9.0, 90);
+				if (h % 100 > (thick - 0.5) * 150 || Zones.cell(Math.floorDiv(x, PX), Math.floorDiv(z, PZ)) != Zones.Zone.HILL || border(x, z) < 11 || trail(x, z)) {
+					continue;
+				}
+				double top = height(x, z);
+				int y = (int) Math.floor(top) + 1;
+				if (top == Math.floor(top) && c.at(x, y, z).isAir() && !c.at(x, y - 1, z).isAir()) {
+					c.prop(x, y, z, thick > 0.72 ? "tuft_tall" : "tuft", Direction.from2DDataValue(h >> 7 & 3));
 				}
 			}
 		}

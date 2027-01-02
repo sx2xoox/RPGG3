@@ -270,6 +270,8 @@ public final class Fishing {
 		int won = f.price(cm);
 		boolean best = of(p).note(f, cm);
 		save(p);
+		kr.rift.codex.Codex.of(p).keep("size." + f.name(), Math.round(cm * 10));
+		kr.rift.codex.Codex.note(p, "fish." + f.name());
 		s.a.reset();
 		s.a.heavy = false;
 		s.dirty = true;

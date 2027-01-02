@@ -20,6 +20,11 @@ S = {
     'kill': [('random/successful_hit', .35, .8), ('block/amethyst/place#4', .6, .7)],
     'blade': [('item/spear/attack#3', .7, 1.15), ('item/trident/throw#2', .3, 1.5)],
     'blade_hit': [('item/spear/hit#3', .7, .95)],
+    'heave': [('entity/wind_charge/wind_burst#3', .4, 1.5), ('block/respawn_anchor/charge#3', .5, 1.7)],
+    'smash': [('item/mace/smash_ground_heavy', .9, .8), ('random/explode#4', .5, .7), ('block/deepslate/break#4', .8, .6)],
+    'reap': [('item/spear/attack#3', .8, .85), ('item/trident/throw#2', .45, 1.1), ('block/conduit/short#9', .3, 1.5)],
+    'thrust': [('item/spear/lunge#3', .8, 1), ('item/trident/thunder#2', .4, 2)],
+    'arc': [('block/conduit/attack#3', .6, 1.7)],
     'shock': [('item/trident/thunder#2', .3, 1.7), ('block/conduit/attack#3', .8, 1.4)],
     'burst': [('random/explode#4', .7, .8), ('entity/wind_charge/wind_burst#3', .7, .6), ('item/mace/smash_ground_heavy', .6, .9)],
     'ward': [('block/beacon/activate', .5, 1.7), ('item/armor/equip_netherite#4', .7, 1.2)],
@@ -78,6 +83,21 @@ S = {
     'mob.titan.6': [('mob/warden/agitated_#6', 1, .5), ('block/heavy_core/step#4', 1, .4)],
     'mob.titan.7': [('item/mace/smash_ground_heavy', 1, .4), ('mob/warden/roar_#5', 1, .45)],
     'mob.titan.9': [('mob/warden/roar_#5', 1, .4), ('random/explode#4', .7, .5)],
+    'mob.manager.4': [('block/amethyst_cluster/break#4', .8, .7), ('mob/warden/agitated_#6', .6, 1)],
+    'mob.manager.5': [('mob/ravager/roar#4', .7, .7), ('block/amethyst/resonate#4', .8, .7)],
+    'mob.manager.6': [('block/chain/step#6', 1, .5), ('block/beacon/activate', .8, .6)],
+    'mob.manager.7': [('tile/piston/in', .9, .5), ('mob/ravager/roar#4', .6, .6)],
+    'mob.manager.8': [('mob/warden/roar_#5', .9, .7)],
+    'mob.manager.9': [('mob/warden/roar_#5', 1, .6), ('random/glass#3', .9, .5)],
+    'mob.manager.10': [('block/amethyst_cluster/break#4', 1, .5), ('block/beacon/deactivate', .9, .6)],
+    'mob.archon.4': [('item/armor/equip_netherite#4', 1, .4), ('tile/piston/in', .9, .45)],
+    'mob.archon.5': [('block/amethyst/resonate#4', 1, .5), ('block/amethyst/shimmer', 1, .7)],
+    'mob.archon.6': [('block/respawn_anchor/charge#3', 1, .45), ('block/beacon/activate', 1, .45)],
+    'mob.archon.7': [('item/elytra/elytra_loop', .7, .6), ('block/amethyst_cluster/break#4', .8, .5)],
+    'mob.archon.8': [('minecart/base', .8, .7), ('item/armor/equip_netherite#4', 1, .5)],
+    'mob.archon.9': [('mob/warden/roar_#5', 1, .38), ('item/trident/thunder#2', 1, .5)],
+    'mob.archon.10': [('item/trident/thunder#2', 1, .45), ('mob/warden/roar_#5', 1, .4)],
+    'mob.archon.11': [('block/beacon/deactivate', 1, .5), ('item/armor/equip_netherite#4', 1, .35)],
     'siren': [('item/goat_horn/call1', .6, .62)],
     'tear': [('random/explode#4', 1, .5), ('item/trident/thunder#2', 1, .6), ('block/amethyst_cluster/break#4', 1, .4)],
     'thunder': [('item/trident/thunder#2', .55, .8)],
@@ -153,5 +173,5 @@ def make():
             base, _, n = f.partition('#')
             files = [f'{base}{k}' for k in range(1, int(n) + 1)] if n else [base]
             if have: files = [x for x in files if x in have] or ERR.append(f'없는 소리 {f}') or []
-            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain', 'mob.wreck', 'mob.titan', 'horn')) else {})} for x in files]}
+            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain', 'mob.wreck', 'mob.titan', 'mob.manager', 'mob.archon', 'horn')) else {})} for x in files]}
     save_json(f'{ASSETS}/sounds.json', out)

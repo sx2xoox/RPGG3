@@ -76,8 +76,9 @@ public final class Market {
 			case "dynamo" -> 13_000;
 			case "dozer" -> 34_000;
 			case "colossus" -> 320_000;
-			case "lasttrain" -> 420_000;
+			case "lasttrain", "manager" -> 420_000;
 			case "wreck", "titan" -> 520_000;
+			case "archon" -> 900_000;
 			default -> 0;
 		} * (4 + level) / 5;
 	}

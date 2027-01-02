@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/toll_booth"},"facing=east":{"model":"rift:block/toll_booth","y":90},"facing=south":{"model":"rift:block/toll_booth","y":180},"facing=west":{"model":"rift:block/toll_booth","y":270}}}

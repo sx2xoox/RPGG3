@@ -37,6 +37,11 @@ public enum Fish {
 		this.night = night;
 	}
 
+	/** 어느 때 더 잘 무는가. */
+	public String hours() {
+		return day > night * 1.4F ? "낮" : night > day * 1.4F ? "밤" : "가리지 않음";
+	}
+
 	public boolean junk() {
 		return this == SHOE || this == BOTTLE;
 	}

@@ -40,6 +40,10 @@ final class Raids {
 			case "raid_boss" -> r.boss();
 			case "mall_look" -> r.look();
 			case "mall_run" -> r.mall();
+			case "tunnel_look" -> r.tunnelLook();
+			case "sky_look" -> r.skyLook();
+			case "sky_run" -> r.sky();
+			case "tunnel_run" -> r.tunnel();
 			default -> r.fail();
 		}
 	}
@@ -102,16 +106,15 @@ final class Raids {
 			game.getConnection().waitForChunksRender(true, 1200);
 			Shots.snapNow(ctx, "mall_look_" + i);
 		}
-		String bad = game.getServer().computeOnServer(s -> unreachable(s.overworld()));
+		String bad = game.getServer().computeOnServer(s -> unreachable(s.overworld(), kr.rift.world.Mall.SITE, new int[] {251, 130, 205}));
 		Shots.check(ctx, "모든 자리에 걸어서 간다: " + bad, bad::isEmpty);
 	}
 
 	/** 반 칸 높이까지 나눈 칸을 넓혀 가며 걸어서 닿지 못하는 곳을 적는다. 한 칸 조금 넘게 뛰어오르고 세 칸까지 내려선다. */
-	private static String unreachable(net.minecraft.server.level.ServerLevel l) {
-		var site = kr.rift.world.Mall.SITE;
+	private static String unreachable(net.minecraft.server.level.ServerLevel l, kr.rift.world.Site site, int[] from) {
 		java.util.Set<Long> seen = new java.util.HashSet<>();
 		java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
-		q.add(new int[] {251, 130, 205});
+		q.add(from);
 		while (!q.isEmpty()) {
 			int[] c = q.poll();
 			if (!seen.add(net.minecraft.core.BlockPos.asLong(c[0], c[1], c[2])) || !site.inside().contains(c[0] + 0.5, c[1] / 2.0, c[2] + 0.5)) {
@@ -143,8 +146,148 @@ final class Raids {
 		site.breakers().forEach(b -> want.accept("습격", b.from()));
 		site.lairs().forEach(b -> want.accept("무리", b.at()));
 		site.exits().forEach(e -> want.accept(e.name(), Vec3.atCenterOf(e.seal()).add(e.facing().getStepX() * 1.5, -1.5, e.facing().getStepZ() * 1.5)));
-		System.out.println("[백화점] 닿는 칸 " + seen.size() + " 못 닿는 곳 " + out);
+		System.out.println("[" + site.ko() + "] 닿는 칸 " + seen.size() + " 못 닿는 곳 " + out);
 		return out.toString();
+	}
+
+	/** 하늘 교차로를 안팎에서 둘러본다. */
+	private void skyLook() {
+		game.getServer().runCommand("gamemode spectator @a");
+		Vec3 c = kr.rift.world.Sky.ARENA;
+		double[][] at = {{-1578, 67, -1656, 125, -22}, {c.x, c.y + 3, c.z + 27, 180, -4}, {c.x - 22, c.y + 12, c.z + 24, -138, 18}, {c.x + 2, c.y + 1, c.z + 12, 170, 6}, {c.x + 34, c.y - 14, c.z + 30, 130, -14}, {c.x, c.y + 50, c.z + 62, 180, 36}};
+		for (int i = 0; i < at.length; i++) {
+			go(new Vec3(at[i][0], at[i][1], at[i][2]), (float) at[i][3], (float) at[i][4]);
+			ctx.waitTicks(60);
+			game.getConnection().waitForChunksRender(true, 1200);
+			Shots.snapNow(ctx, "sky_look_" + i);
+		}
+	}
+
+	/** 석판을 타고 올라가 군주와 싸우고 내려온다. */
+	private void sky() {
+		var site = kr.rift.world.Sky.SITE;
+		Vec3 c = site.arena();
+		go(site.door(), 135, -10);
+		ctx.waitTicks(70);
+		Shots.snapNow(ctx, "sky_door");
+		boolean early = game.getServer().computeOnServer(s -> Raid.carrying(s.getPlayerList().getPlayers().getFirst()));
+		Shots.check(ctx, "단계가 모자라면 올라가지 못한다", () -> !early);
+		server(p -> Armory.of(p).stage = kr.rift.world.Sky.STAGE);
+		until("석판에 서 있으면 올라간다", 60, Raid::carrying);
+		ctx.waitTicks(40);
+		game.getConnection().waitForChunksRender(true, 1200);
+		Shots.snapNow(ctx, "sky_start");
+		go(new Vec3(c.x + 30, c.y - 4, c.z + 3), 90, 0);
+		until("떨어지면 처음 자리로 돌아온다", 60, p -> p.position().distanceTo(site.start()) < 2 && Raid.carrying(p));
+		go(c.add(0, 0, 13), 180, -14);
+		until("가운데로 가면 군주가 내려온다", 20, p -> Raid.boss() instanceof kr.rift.mob.Archon);
+		for (int t : new int[] {40, 34, 12}) {
+			ctx.waitTicks(t);
+			Shots.snapNow(ctx, "archon_rise_" + t);
+		}
+		ctx.waitTicks(20);
+		go(c.add(0, 0, 21), 180, -12);
+		ctx.waitTicks(3);
+		Shots.snapNow(ctx, "archon_idle");
+		int[][] acts = {{kr.rift.mob.Archon.PALM, 24, 32}, {kr.rift.mob.Archon.FEATHERS, 40, 62}, {kr.rift.mob.Archon.BEAM, 28, 60}, {kr.rift.mob.Archon.DIVE, 46, 62}, {kr.rift.mob.Archon.HALO, 20, 40}, {kr.rift.mob.Archon.STAGGER, 20, 40}};
+		String[] names = {"palm", "feathers", "beam", "dive", "halo", "stagger"};
+		for (int i = 0; i < acts.length; i++) {
+			int[] a = acts[i];
+			go(c.add(1, 0, i == 0 ? 8 : 13), 180, i == 3 ? -20 : -12);
+			server(p -> {
+				var m = (kr.rift.mob.Archon) Raid.boss();
+				m.snapTo(c.x, c.y + 1.2, c.z - 4, 0, 0);
+				m.setYBodyRot(0);
+				m.perform(a[0]);
+				p.setHealth(p.getMaxHealth());
+			});
+			ctx.waitTicks(a[1]);
+			Shots.snapNow(ctx, "archon_" + names[i] + "_a");
+			server(p -> p.setHealth(p.getMaxHealth()));
+			ctx.waitTicks(a[2] - a[1]);
+			Shots.snapNow(ctx, "archon_" + names[i] + "_b");
+			server(p -> p.setHealth(p.getMaxHealth()));
+			ctx.waitTicks(20);
+		}
+		server(p -> {
+			p.setHealth(p.getMaxHealth());
+			Raid.boss().setHealth(Raid.boss().getMaxHealth() * 0.45F);
+		});
+		until("절반이 되면 하늘이 더 갈라진다", 160, p -> Raid.boss().phase() == 2);
+		ctx.waitTicks(46);
+		Shots.snapNow(ctx, "archon_break");
+		until("정신을 차린다", 80, p -> Raid.boss().action() != kr.rift.mob.Boss.BREAK);
+		// 이백 틱 동안 스스로 싸우게 두고, 길 밖으로 나가거나 멈추지 않는지 본다
+		until("스스로 여러 공격을 잇는다", 400, new Predicate<>() {
+			final java.util.Set<Integer> seen = new java.util.HashSet<>();
+
+			@Override
+			public boolean test(ServerPlayer p) {
+				seen.add(Raid.boss().action());
+				return seen.size() >= 5 && Raid.boss().position().distanceTo(c) < 40;
+			}
+		});
+		server(p -> Raid.boss().kill(p.level()));
+		until("쓰러지면 석판이 움직인다", 5, p -> Raid.opened(2));
+		ctx.waitTicks(20);
+		Shots.snapNow(ctx, "archon_fall");
+		until("결정심과 다음 단계를 얻는다", 2, p -> Raid.of(p).items.stream().anyMatch(f -> f.relic() == Relic.HEART) && Armory.of(p).stage == kr.rift.world.Sky.STAGE + 1);
+		go(site.exits().get(2).at(), 180, 0);
+		until("석판으로 내려온다", 120, p -> !Raid.carrying(p) && p.position().distanceTo(site.mouth()) < 2);
+		ctx.waitTicks(20);
+		Loots.click(ctx, "close");
+	}
+
+	/** 터널을 둘러보고, 모든 자리에 걸어서 닿는지 잰다. */
+	private void tunnelLook() {
+		game.getServer().runCommand("gamemode spectator @a");
+		double[][] at = {{2172, 68, -189, -90, 2}, {2206, 68, -186, -84, -4}, {2160, 84, -214, -62, 16}, {2242, 67.5, -189, -90, 0}, {2290, 68, -186, -100, 14}, {2331, 58, -190, 75, -12}, {2304, 54, -205, -55, -18},
+			{2345, 67.5, -190, -88, 0}, {2260, 67, -171.5, -90, 0}, {2304.5, 67, -161, 180, 5}, {2288, 102, -214, -50, 28}, {2366, 101, -190, -60, 8}};
+		for (int i = 0; i < at.length; i++) {
+			go(new Vec3(at[i][0], at[i][1], at[i][2]), (float) at[i][3], (float) at[i][4]);
+			ctx.waitTicks(10);
+			game.getConnection().waitForChunksRender(true, 1200);
+			Shots.snapNow(ctx, "tunnel_look_" + i);
+		}
+		go(new Vec3(2314, 72, -192), -90, 0);
+		ctx.waitTicks(30);
+		String bad = game.getServer().computeOnServer(s -> unreachable(s.overworld(), kr.rift.world.Tunnel.SITE, new int[] {2234, 130, -192}));
+		Shots.check(ctx, "모든 자리에 걸어서 간다: " + bad, bad::isEmpty);
+	}
+
+	/** 걸어 들어가 배전반 셋을 올리고 승강기로 나온다. */
+	private void tunnel() {
+		var site = kr.rift.world.Tunnel.SITE;
+		go(site.door(), -90, 0);
+		until("입구에 서 있으면 들어간다", 60, Raid::carrying);
+		ctx.waitTicks(20);
+		Shots.snapNow(ctx, "tunnel_start");
+		for (int i = 0; i < 3; i++) {
+			var b = site.breakers().get(i);
+			go(Vec3.atBottomCenterOf(b.pos().relative(b.facing())), b.facing().toYRot() + 180, 10);
+			ctx.waitTicks(25);
+			quiet();
+			until("배전반을 올린다 " + (i + 1), 60, p -> id(p.level().getBlockState(b.pos())).equals("mall_power_on"));
+			until("소리를 듣고 무리가 온다 " + (i + 1), 3, p -> Raid.mobs().size() >= b.mobs().length);
+			ctx.waitTicks(4);
+			Shots.snapNow(ctx, "tunnel_wave_" + i);
+			quiet();
+		}
+		until("모두 올리면 승강기가 움직인다", 5, p -> Raid.opened(2));
+		until("결정심을 얻는다", 2, p -> Raid.of(p).items.stream().anyMatch(f -> f.relic() == Relic.HEART));
+		until("제트팬이 돈다", 2, p -> id(p.level().getBlockState(new net.minecraft.core.BlockPos(2351, 73, -196))).equals("jet_fan_on"));
+		go(new Vec3(2343.5, 65, -189.5), -90, -6);
+		ctx.waitTicks(20);
+		quiet();
+		Shots.snapNow(ctx, "tunnel_power");
+		go(site.exits().get(2).at(), -90, 0);
+		until("승강기로 나온다", 120, p -> !Raid.carrying(p) && p.position().distanceTo(site.exits().get(2).out()) < 2);
+		ctx.waitTicks(30);
+		Loots.click(ctx, "close");
+		ctx.waitTicks(5);
+		Shots.snapNow(ctx, "tunnel_vent");
+		go(new Vec3(2260.5, 65, -192), 0, 0);
+		until("들어오지 않은 사람은 밖으로 나온다", 5, p -> p.position().distanceTo(site.mouth()) < 2);
 	}
 
 	private static boolean free(net.minecraft.server.level.ServerLevel l, int x, int y2, int z) {
@@ -174,13 +317,49 @@ final class Raids {
 				Shots.snapNow(ctx, "mall_power");
 			}
 			until("배전반을 올린다 " + (i + 1), 60, p -> id(p.level().getBlockState(b.pos())).equals("mall_power_on"));
-			until("소리를 듣고 무리가 온다 " + (i + 1), 3, p -> Raid.mobs().size() >= b.mobs().length && Raid.opened(2) == (n == 2));
+			until("소리를 듣고 무리가 온다 " + (i + 1), 3, p -> Raid.mobs().size() >= b.mobs().length && !Raid.opened(2) && Raid.boss() == null);
 			ctx.waitTicks(4);
 			if (i == 1) {
 				Shots.snapNow(ctx, "mall_wave");
 			}
 			quiet();
 		}
+		go(kr.rift.world.Mall.ARENA.add(-9, 0, 1), -90, -6);
+		until("행사장에 지배인이 내려온다", 20, p -> Raid.boss() instanceof kr.rift.mob.Manager);
+		ctx.waitTicks(16);
+		Shots.snapNow(ctx, "manager_rise");
+		ctx.waitTicks(34);
+		Shots.snapNow(ctx, "manager_roar");
+		int[][] acts = {{kr.rift.mob.Manager.CLAW, 20, 27}, {kr.rift.mob.Manager.SWEEP, 16, 21}, {kr.rift.mob.Manager.LAMPS, 40, 66}, {kr.rift.mob.Manager.LEAP, 30, 46}};
+		String[] names = {"claw", "sweep", "lamps", "leap"};
+		for (int i = 0; i < acts.length; i++) {
+			int[] a = acts[i];
+			server(p -> {
+				var m = (kr.rift.mob.Manager) Raid.boss();
+				m.snapTo(kr.rift.world.Mall.ARENA.x, kr.rift.world.Mall.ARENA.y, kr.rift.world.Mall.ARENA.z, 90, 0);
+				m.setYBodyRot(90);
+				m.perform(a[0]);
+				p.setHealth(p.getMaxHealth());
+			});
+			go(kr.rift.world.Mall.ARENA.add(-10, 0, 1.5), -92, -8);
+			ctx.waitTicks(a[1]);
+			Shots.snapNow(ctx, "manager_" + names[i] + "_a");
+			ctx.waitTicks(a[2] - a[1]);
+			Shots.snapNow(ctx, "manager_" + names[i] + "_b");
+			ctx.waitTicks(20);
+		}
+		server(p -> {
+			p.setHealth(p.getMaxHealth());
+			Raid.boss().setHealth(Raid.boss().getMaxHealth() * 0.45F);
+		});
+		until("절반이 되면 달아오른다", 120, p -> Raid.boss().phase() == 2);
+		ctx.waitTicks(46);
+		Shots.snapNow(ctx, "manager_break");
+		until("달아오르기를 마친다", 60, p -> Raid.boss().action() != kr.rift.mob.Boss.BREAK);
+		server(p -> Raid.boss().kill(p.level()));
+		until("쓰러지면 승강기가 움직인다", 5, p -> Raid.opened(2));
+		ctx.waitTicks(20);
+		Shots.snapNow(ctx, "manager_fall");
 		until("결정심을 얻는다", 2, p -> Raid.of(p).items.stream().anyMatch(f -> f.relic() == Relic.HEART));
 		go(new Vec3(268.5, 83, 223.5), -90, 0);
 		ctx.waitTicks(15);

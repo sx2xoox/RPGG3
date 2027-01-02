@@ -53,7 +53,7 @@ public final class Workshop {
 	public static void sync(ServerPlayer p) {
 		p.setAttached(BENCH, of(p));
 		if (ServerPlayNetworking.canSend(p, Packets.Store.TYPE)) {
-			ServerPlayNetworking.send(p, new Packets.Store(of(p)));
+			ServerPlayNetworking.send(p, new Packets.Store(Packets.still(Bench.CODEC, of(p))));
 		}
 	}
 

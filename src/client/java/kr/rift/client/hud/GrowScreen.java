@@ -64,7 +64,7 @@ public final class GrowScreen extends RiftScreen {
 	private static Read read(Perk p) {
 		return switch (p) {
 			case SHOOTING -> new Read("총 피해", s -> s.main(Slot.RIFLE), GrowScreen::whole, true);
-			case FENCING -> new Read("블레이드 피해", s -> s.main(Slot.BLADE), GrowScreen::whole, true);
+			case FENCING -> new Read("근접 피해", s -> s.main(Slot.BLADE), GrowScreen::whole, true);
 			case AIM -> new Read("치명타 확률", Stats::critChance, GrowScreen::percent, true);
 			case BARRIER -> new Read("결계 지속", s -> s.ward() / 20.0, GrowScreen::seconds, true);
 			case SWIFT -> new Read("1초에 베는 횟수", s -> 20.0 / s.swing(), v -> String.format("%.1f", v), true);

@@ -54,6 +54,8 @@ def make():
     for i in range(6): a = math.radians(60 * i); v.circ(60 + 13 * math.cos(a), 66 + 13 * math.sin(a), 4, c=0)
     v.save('slot_pulse_launcher')
     v = V(); v.poly((112, 12), (114, 24), (54, 84), (44, 74)); v.line((36, 70), (58, 92), w=7); v.line((42, 86), (20, 108), w=9); v.save('slot_mana_blade')
+    v = V(); v.line((70, 62), (24, 110), w=9); v.poly((44, 34), (74, 6), (112, 44), (84, 74)); v.poly((36, 42), (42, 36), (82, 76), (76, 82)); v.line((84, 8), (92, 0), w=7); v.line((110, 34), (118, 26), w=7); v.circ(78, 40, 9, c=0); v.save('slot_grav_hammer')
+    v = V(); v.line((78, 50), (18, 110), w=8); v.line((80, 40), (100, 6), w=7); v.line((92, 52), (122, 28), w=7); v.poly((70, 42), (84, 56), (78, 62), (64, 48)); v.poly((66, 42), (50, 6), (24, 44), (40, 52)); v.line((90, 62), (106, 78), w=7); v.line((106, 78), (104, 92), w=6); v.save('slot_arc_halberd')
     v = V(); v.poly((44, 48), (84, 48), (92, 62), (84, 78), (44, 78), (36, 62)); v.line((40, 54), (20, 40), w=6); v.line((88, 54), (108, 40), w=6); v.line((40, 72), (22, 88), w=6); v.line((88, 72), (106, 88), w=6)
     for x, y in ((18, 38), (110, 38), (20, 90), (108, 90)): v.circ(x, y, 13, 5)
     v.circ(64, 63, 7, c=0); v.save('slot_tactical_drone')
@@ -111,6 +113,11 @@ def make():
     # 태양: 사각형 대신 부드러운 원
     y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 63.5; g = np.clip((.17 - r) / .03, 0, 1) * .85; h = np.clip(1 - r, 0, 1) ** 4 * .5
     I = np.clip(g + h, 0, 1); rgbm = np.dstack([I * 255, I * (244 - 40 * (1 - g)), I * (222 - 90 * (1 - g))]).astype('uint8')
+    A = np.zeros((256, 64, 4), 'uint8'); A[..., :3] = (176, 190, 200)
+    # 가는 빗줄기 몇 가닥만. 촘촘하면 화면을 가린다
+    for x, y, L, a in ((8, 10, 58, 92), (27, 150, 46, 74), (43, 70, 66, 96), (58, 205, 40, 66)):
+        for i in range(L): A[(y + i) % 256, x - i // 18, 3] = int(a * np.sin(np.pi * (i + .5) / L) ** .6)
+    Image.fromarray(A).save(f'{RES}/assets/minecraft/textures/environment/rain.png')
     os.makedirs(f'{RES}/assets/minecraft/textures/environment/celestial', exist_ok=True); Image.fromarray(np.dstack([rgbm, np.full((128, 128), 255, 'uint8')])).save(f'{RES}/assets/minecraft/textures/environment/celestial/sun.png')
 
     # 글꼴: 화면 픽셀에 1:1 로 찍히도록 크기별로 등록한다

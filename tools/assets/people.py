@@ -289,7 +289,28 @@ def resident(k=0):
 ALL = (handler, broker, mechanic, captain, informant, worker_m, worker_f, student, vendor, rider, resident)
 
 
+UMBRELLA = (('navy', '#27365a', 255), ('green', '#2f6b52', 255), ('clear', '#d5e3e8', 120), ('grey', '#4a4f57', 255))
+
+
+def umbrella(c, a):
+    """편 우산. 원점이 손잡이를 쥔 손이고 살 여덟 개가 완만하게 처진다."""
+    m = Mesh(f'umbrella_{[u[1] for u in UMBRELLA].index(c)}', 5); m.bone('all', (0, 0, 0))
+    m.box('all', (0, 9, 0), (.7, 22, .7), solid('#8d959b')); m.box('all', (0, -1, 0), (1.2, 4, 1.2), solid('#2a2624')); m.box('all', (0, -3, .9), (1.2, .9, 2.4), solid('#2a2624')); m.box('all', (0, 21.4, 0), (.5, 2, .5), solid('#8d959b'))
+    ring = [(0, 20.4), (6.4, 19.2), (11.4, 16.6), (14.2, 13.4)]; P = lambda r, y, i: (r * math.cos(i * math.pi / 4), y, r * math.sin(i * math.pi / 4))
+    for i in range(8):
+        for k in range(3):
+            tone = (.1, .03, -.05)[k] + (.05 if i in (4, 5) else -.06 if i in (0, 1) else 0)
+            def f(p, tone=tone, k=k, under=False): p.fill(lum(c, tone - (.16 if under else 0))); p.r(0, 0, 1, p.h, lum(c, tone - .14)); k == 2 and p.r(0, p.h - 1, p.w, 1, lum(c, tone + .12))
+            (r0, y0), (r1, y1) = ring[k], ring[k + 1]; q = [P(r0, y0, i + 1), P(r1, y1, i + 1), P(r1, y1, i), P(r0, y0, i)]
+            m.quad('all', q, f, size=(max(3, round(r1 * .77)), 6)); m.quad('all', [(v[0], v[1] - .4, v[2]) for v in (q[3], q[2], q[1], q[0])], lambda p, f=f: f(p, under=True), size=(max(3, round(r1 * .77)), 6))
+    m.paint(paint, W=128)
+    if a < 255:
+        T = m.T; A = np.array(T); cloth = (np.abs(A[..., :3].astype(int) - np.array(rgb(c)[:3])).sum(2) < 190) & (A[..., 3] > 0) & (A[..., 2] > 150) & (A[..., 2] > A[..., 0] + 6); A[cloth, 3] = a; Image.fromarray(A).save(f'{ASSETS}/textures/mob/{m.name}.png')
+    g = f'{ASSETS}/textures/mob/{m.name}_glow.png'; os.path.exists(g) and os.remove(g); m.export(); return m
+
+
 def make(preview=None):
+    for _, c, a in UMBRELLA: umbrella(c, a)
     Path(GUI, 'face').mkdir(parents=True, exist_ok=True)
     for i, f in enumerate(ALL):
         for v in range(3 if i > 4 else 1):

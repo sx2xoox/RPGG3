@@ -100,7 +100,7 @@ public final class Purse {
 		}
 		money -= Market.price(g);
 		sold |= 1 << i;
-		return new Gear(to.nextId++, g.slot(), g.gun(), g.level(), g.grade(), g.roll(), g.lines(), g.unique(), 0, false);
+		return new Gear(to.nextId++, g.slot(), g.arm(), g.level(), g.grade(), g.roll(), g.lines(), g.unique(), 0, false);
 	}
 
 	public boolean buy(Market.Good g, int n, Loadout to) {

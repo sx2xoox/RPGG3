@@ -29,7 +29,7 @@ public record Site(String id, String ko, AABB inside, Vec3 door, Vec3 start, flo
 
 	/** 서로를 부르는 초기화가 엇갈리지 않게 처음 쓸 때 모은다. */
 	private static final class All {
-		static final List<Site> LIST = List.of(Ruin.SITE, Mall.SITE);
+		static final List<Site> LIST = List.of(Ruin.SITE, Mall.SITE, Tunnel.SITE, Sky.SITE);
 	}
 
 	public static List<Site> all() {
@@ -39,11 +39,16 @@ public record Site(String id, String ko, AABB inside, Vec3 door, Vec3 start, flo
 	/** 이 자리를 품은 곳. 밖이면 null. */
 	public static Site at(Vec3 p) {
 		for (Site s : all()) {
-			if (s.inside.contains(p)) {
+			if (s.holds(p)) {
 				return s;
 			}
 		}
 		return null;
+	}
+
+	/** 안에 있는가. 백화점 행사장은 지붕보다 높이 솟아 있다. */
+	public boolean holds(Vec3 p) {
+		return inside.contains(p) || this == Mall.SITE && Mall.HALL.contains(p);
 	}
 
 	/** 아직 들어간 것으로 치지 않는 안쪽: 폐역 셔터 바깥 계단. */

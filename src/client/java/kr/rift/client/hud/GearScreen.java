@@ -77,6 +77,10 @@ public final class GearScreen extends RiftScreen {
 		return tex(g.art() + (small ? "_s" : ""));
 	}
 
+	static Identifier art(kr.rift.gear.Arm a) {
+		return tex(a.name().toLowerCase(Locale.ROOT));
+	}
+
 	static Identifier art(Slot s, boolean small) {
 		return tex(s.name().toLowerCase(Locale.ROOT) + (small ? "_s" : ""));
 	}
@@ -283,8 +287,8 @@ public final class GearScreen extends RiftScreen {
 		d.image(HALO, mid - 150, 216, 300, 170, 0x48000000 | g.grade().color);
 		d.image(art(g, false), mid - 131, 228, 262, 146, 0xFFFFFFFF);
 
-		// 총의 종류가 다르면 한 발의 피해를 견주는 것은 뜻이 없다
-		boolean same = g.gun() == (on == null ? g.slot() == Slot.RIFLE ? kr.rift.gear.Gun.RIFLE : null : on.gun());
+		// 종류가 다르면 한 방의 피해를 견주는 것은 뜻이 없다
+		boolean same = g.arm() == (on == null ? kr.rift.gear.Arm.basic(g.slot()) : on.arm());
 		int now = Math.round(on == null ? g.slot().base : on.main()), main = Math.round(g.main());
 		d.text(g.slot().stat, x, 402, 16, false, DIM);
 		float mw = d.width(g.slot().stat, 16, false) + 10;

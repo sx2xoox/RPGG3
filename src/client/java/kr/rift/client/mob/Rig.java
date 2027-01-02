@@ -110,6 +110,15 @@ public final class Rig {
 		void draw(PoseStack at, java.util.function.BiConsumer<PoseStack.Pose, VertexConsumer> solid, java.util.function.BiConsumer<PoseStack.Pose, VertexConsumer> glow);
 	}
 
+	/** 빛깔 없이 윤곽만. */
+	public void shade(PoseStack stack, Pose pose, int overlay, Sink sink) {
+		dark = true;
+		draw(stack, pose, 0, overlay, -1, sink);
+		dark = false;
+	}
+
+	private boolean dark;
+
 	/** 원점은 발밑, 단위는 블록. */
 	public void draw(PoseStack stack, Pose pose, int light, int overlay, int glowColor, Sink sink) {
 		stack.pushPose();
@@ -136,7 +145,8 @@ public final class Rig {
 			stack.pushPose();
 			stack.translate(b.x - px + pose.v[k + 3], b.y - py + pose.v[k + 4], b.z - pz + pose.v[k + 5]);
 			stack.rotate(new Quaternionf().rotationZYX(pose.v[k + 2] * d, pose.v[k + 1] * d, pose.v[k] * d));
-			sink.draw(stack, (p, out) -> emit(b.quads, p, out, light, overlay, -1, false), (p, out) -> emit(b.quads, p, out, 0xF000F0, overlay, glowColor, true));
+			int body = dark ? 0xFF1C2832 : -1;
+			sink.draw(stack, (p, out) -> emit(b.quads, p, out, light, overlay, body, false), (p, out) -> emit(b.quads, p, out, 0xF000F0, overlay, glowColor, true));
 			children(i, stack, pose, light, overlay, glowColor, sink);
 			stack.popPose();
 		}
@@ -147,7 +157,7 @@ public final class Rig {
 			if (glowOnly && q[i + 23] == 0) {
 				continue;
 			}
-			int lit = q[i + 23] == 2 ? 0xF000F0 : light;
+			int lit = q[i + 23] == 2 || color == 0xFF1C2832 ? 0xF000F0 : light;
 			for (int v = 0; v < 4; v++) {
 				int k = i + v * 5;
 				out.addVertex(p, q[k], q[k + 1], q[k + 2]).setColor(color).setUv(q[k + 3], q[k + 4]).setOverlay(overlay).setLight(lit).setNormal(p, q[i + 20], q[i + 21], q[i + 22]);

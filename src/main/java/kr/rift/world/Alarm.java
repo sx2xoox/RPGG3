@@ -236,6 +236,7 @@ public final class Alarm {
 		alive.removeIf(m -> !m.isAlive());
 		if (state == GIANT && titan != null && !titan.isAlive() && titan.deathTime >= titan.deathLength() - 10) {
 			tell(level, "균열이 닫혔습니다. 수고하셨어요.");
+			in.forEach(p -> kr.rift.codex.Codex.note(p, "siege"));
 			close(level, false);
 			return;
 		}

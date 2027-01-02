@@ -48,8 +48,14 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("menu", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("alarm", 11, 66, 11, 135, -12, 13600),
 		new Shot("guns", 6.5, 65, 30.5, 180, 0, 6000),
+		new Shot("codex", 9.5, 65, 9.5, 135, 2, 15500),
+		new Shot("rain", 9.5, 65, 9.5, 135, 2, 15500),
 		new Shot("mall_look", 251.5, 65, 205.5, 0, 0, 5000),
 		new Shot("mall_run", 251.5, 65, 198.5, 0, 0, 5000),
+		new Shot("sky_look", -1590.5, 66, -1670.5, 135, 0, 5000),
+		new Shot("sky_run", -1590.5, 66, -1670.5, 135, 0, 5000),
+		new Shot("tunnel_look", 2222.5, 65, -191.5, -90, 0, 5000),
+		new Shot("tunnel_run", 2222.5, 65, -191.5, -90, 0, 5000),
 		new Shot("raid_out", 311.5, 65, 185.5, 90, 0, 12900),
 		new Shot("raid_boss", 311.5, 65, 185.5, 90, 0, 12900),
 		new Shot("raid_fail", 311.5, 65, 185.5, 90, 0, 12900),
@@ -269,10 +275,18 @@ public final class Shots implements FabricClientGameTest {
 					Alarms.run(ctx, game);
 					continue;
 				}
+				if (s.name.equals("codex")) {
+					Codexes.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("rain")) {
+					Rains.run(ctx, game);
+					continue;
+				}
 				if (s.name.equals("guns")) {
 					Guns.run(ctx, game);
 				}
-				if (s.name.startsWith("raid") || s.name.startsWith("mall")) {
+				if (s.name.startsWith("raid") || s.name.startsWith("mall") || s.name.startsWith("tunnel") || s.name.startsWith("sky")) {
 					Raids.run(ctx, game, s.name);
 					continue;
 				}

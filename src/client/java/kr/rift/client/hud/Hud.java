@@ -157,7 +157,7 @@ public final class Hud {
 		Boss boss = mc.level.getEntitiesOfClass(Boss.class, p.getBoundingBox().inflate(84), LivingEntity::isAlive).stream().filter(b -> b.distanceTo(p) < (b instanceof kr.rift.mob.Titan ? 84 : 64)).findFirst().orElse(null);
 		if (boss != null) {
 			float x = W / 2F - 210, y = 46 + down, f = boss.getHealth() / boss.getMaxHealth();
-			if (Siege.on()) {
+			if (Siege.on() || kr.rift.client.fx.Tear.aloft()) {
 				// 밝은 하늘 위에서도 읽힌다
 				d.panel(x - 14, y - 20, 448, 44, 2, 0xC8141B22, 0xC8141B22, 0x5098A8B4);
 			}

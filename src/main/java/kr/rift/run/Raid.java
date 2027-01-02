@@ -23,6 +23,7 @@ import kr.rift.world.Canvas;
 import kr.rift.world.CityGenerator;
 import kr.rift.world.Nest;
 import kr.rift.world.Site;
+import kr.rift.world.Sky;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -221,11 +222,16 @@ public final class Raid {
 				pack(level, run, team, lair.mobs(), at);
 			}
 		}
-		if (!site.boss().isEmpty() && run.boss == null && team.stream().anyMatch(p -> near(p, site.arena(), 17))) {
+		if (!site.boss().isEmpty() && run.boss == null && run.lit.cardinality() == site.breakers().size() && team.stream().anyMatch(p -> near(p, site.arena(), 17))) {
 			run.boss = spawn(level, run, team, site.boss(), site.arena());
 			var hp = run.boss.getAttribute(Attributes.MAX_HEALTH);
 			hp.setBaseValue(hp.getBaseValue() * (1 + 0.6 * (team.stream().filter(p -> near(p, site.arena(), 48)).count() - 1)));
 			run.boss.setHealth(run.boss.getMaxHealth());
+			if (run.boss instanceof kr.rift.mob.Manager m) {
+				m.rise();
+			} else if (run.boss instanceof kr.rift.mob.Archon a) {
+				a.rise();
+			}
 			Combat.fx(run.boss, Packets.FX_SLAM, site.arena(), site.arena(), 9);
 		}
 	}
@@ -272,7 +278,11 @@ public final class Raid {
 			}
 			Run run = RUNS.get(site);
 			boolean late = run != null && run.left < CLOSED;
-			String go = site.ko() + "으로 들어가기";
+			if (site == Sky.SITE && Armory.of(p).stage < Sky.STAGE) {
+				hold(live, site, "침식 " + Sky.STAGE + "단계에 이르면 석판이 움직입니다", 0);
+				return;
+			}
+			String go = site.ko() + by(site.ko()) + (site == Sky.SITE ? " 올라가기" : " 들어가기");
 			hold(live, site, late ? "곧 출구가 닫혀 지금은 들어갈 수 없습니다" : run == null ? go : go + " · 남은 시간 " + clock(run.left), late ? 0 : ENTER);
 			if (!late && live.hold >= ENTER) {
 				enter(level, p, site);
@@ -281,15 +291,19 @@ public final class Raid {
 			return;
 		}
 		Run run = of(p.getUUID());
-		if (run == null || !run.site.inside().contains(p.position())) {
-			fail(p, run == null ? "그곳을 벗어남" : run.site.ko() + "을 벗어남");
+		if (run != null && run.site == Sky.SITE && Sky.lost(p.position())) {
+			back(level, p);
+			return;
+		}
+		if (run == null || !run.site.holds(p.position())) {
+			fail(p, run == null ? "그곳을 벗어남" : run.site.ko() + object(run.site.ko()) + " 벗어남");
 			return;
 		}
 		Site site = run.site;
 		for (int i = 0; i < site.exits().size(); i++) {
 			Site.Exit e = site.exits().get(i);
 			if (run.exits.get(i) && e.zone().contains(p.position())) {
-				hold(live, e, e.name() + "로 나가는 중", LEAVE);
+				hold(live, e, e.name() + by(e.name()) + " 나가는 중", LEAVE);
 				if (live.hold >= LEAVE) {
 					succeed(p, run, e);
 				}
@@ -386,6 +400,12 @@ public final class Raid {
 			tell(level, run, "전기가 들어온 배전반 " + run.lit.cardinality() + "/" + all.size());
 			return;
 		}
+		if (!run.site.boss().isEmpty()) {
+			power(level, run.site, true);
+			tell(level, run, "4층 행사장에 불이 들어왔습니다");
+			return;
+		}
+		power(level, run.site, true);
 		open(level, run, 2);
 		tell(level, run, run.site.exits().get(2).name() + subject(run.site.exits().get(2).name()) + " 움직입니다");
 		for (ServerPlayer p : team) {
@@ -393,7 +413,26 @@ public final class Raid {
 		}
 	}
 
-	private static String subject(String s) {
+	/** 네거리에서 떨어지면 체력 일부를 잃고 처음 자리로 돌아온다. */
+	private static void back(ServerLevel level, ServerPlayer p) {
+		p.setDeltaMovement(Vec3.ZERO);
+		p.fallDistance = 0;
+		p.teleportTo(level, Sky.START.x, Sky.START.y, Sky.START.z, Set.of(), Sky.SITE.startYaw(), 0, true);
+		p.setHealth(Math.max(1, p.getHealth() - p.getMaxHealth() * 0.2F));
+		tip(p, "떨어졌습니다. 교차로가 다시 끌어올렸습니다");
+	}
+
+	private static String object(String s) {
+		return (s.charAt(s.length() - 1) - '가') % 28 > 0 ? "을" : "를";
+	}
+
+	/** 으로/로. */
+	public static String by(String s) {
+		int end = (s.charAt(s.length() - 1) - '가') % 28;
+		return end > 0 && end != 8 ? "으로" : "로";
+	}
+
+	public static String subject(String s) {
 		return (s.charAt(s.length() - 1) - '가') % 28 > 0 ? "이" : "가";
 	}
 
@@ -421,6 +460,7 @@ public final class Raid {
 	/** 문과 상자를 처음 모습으로. 지난 판이나 갑자기 꺼진 서버가 남긴 것도 여기서 치운다. */
 	private static void ready(ServerLevel level, Site site) {
 		level.getEntitiesOfClass(RiftMob.class, site.inside()).forEach(Entity::discard);
+		power(level, site, false);
 		for (Site.Box b : site.boxes()) {
 			put(level, b.pos(), b.kind(), b.facing());
 		}
@@ -429,6 +469,15 @@ public final class Raid {
 		}
 		for (Site.Exit e : site.exits()) {
 			put(level, e.seal(), e.shut(), e.facing());
+		}
+	}
+
+	/** 배전반을 모두 올렸을 때 그곳에 들어오는 전기. */
+	private static void power(ServerLevel level, Site site, boolean on) {
+		if (site == kr.rift.world.Mall.SITE) {
+			kr.rift.world.Mall.hallLights(level, on);
+		} else if (site == kr.rift.world.Tunnel.SITE) {
+			kr.rift.world.Tunnel.power(level, on);
 		}
 	}
 

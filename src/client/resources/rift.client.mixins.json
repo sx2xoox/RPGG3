@@ -1,5 +1,5 @@
 {"required":true,"package":"kr.rift.client.mixin","compatibilityLevel":"JAVA_25","client":["AvatarRendererMixin","CameraMixin",
-    "ScopeMixin",
+    "ScopeMixin", "HandsMixin",
     "ClientLevelMixin",
     "MouseHandlerMixin","DisconnectAccess","LevelLoadingAccess","LoadingOverlayMixin","ScreenMixin",
     "WorldOpenFlowsMixin","GameRendererMixin","GuiMixin","LivingEntityMixin","LivingEntityRendererMixin","PlayerModelMixin"],"injectors":{"defaultRequire":1}}

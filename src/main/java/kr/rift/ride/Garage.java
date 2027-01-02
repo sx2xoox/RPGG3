@@ -53,7 +53,7 @@ public final class Garage {
 	public static void sync(ServerPlayer p) {
 		p.setAttached(PURSE, of(p));
 		if (ServerPlayNetworking.canSend(p, Packets.Wallet.TYPE)) {
-			ServerPlayNetworking.send(p, new Packets.Wallet(of(p)));
+			ServerPlayNetworking.send(p, new Packets.Wallet(Packets.still(Purse.CODEC, of(p))));
 		}
 	}
 

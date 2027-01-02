@@ -6,10 +6,12 @@ import kr.rift.mob.Colossus;
 import kr.rift.mob.Crawler;
 import kr.rift.mob.Dozer;
 import kr.rift.mob.Dynamo;
+import kr.rift.mob.Archon;
 import kr.rift.mob.Boss;
 import kr.rift.mob.Hound;
 import kr.rift.mob.Jelly;
 import kr.rift.mob.LastTrain;
+import kr.rift.mob.Manager;
 import kr.rift.mob.Wreck;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.Sentinel;
@@ -377,6 +379,216 @@ public final class Motions {
 			default -> { }
 		}
 		p.turn("jaw", -jaw, 0, 0).turn("spin_r", 0, 0, spin).turn("spin_l", 0, 0, -spin);
+	}
+
+	/** 지배인. 무릎을 굽히고 긴 팔을 늘어뜨린 채 걷는다. 손톱은 치기 직전에만 자란다. */
+	/** 군주. 떠 있는 몸은 늘 천천히 흔들리고, 날개와 고리는 몸보다 조금 늦게 따라온다. */
+	public static void archon(Rig.Pose p, State s) {
+		float t = s.at, slow = s.age * 0.05F, bob = sin(slow), beat = sin(s.age * 0.09F), spin = s.age * 1.1F, flap = 5 * beat, fold = 0, spread = 0, sun = 1 + 0.04F * sin(s.age * 0.3F), ring = 0, drop = 0;
+		p.move("hips", 0, 3 * bob, 0).turn("torso", -4 + bob, 0, 0).turn("head", 4 - s.pitch * 0.4F, -s.look * 0.6F, 0).turn("tail", 5 * sin(slow - 0.8F), 0, 2 * sin(slow * 0.7F));
+		for (int i = 0; i < 2; i++) {
+			String n = i == 0 ? "r" : "l";
+			float k = i == 0 ? 1 : -1;
+			p.turn("au_" + n, 6 + 2 * sin(slow - 0.5F), 0, (6 + 2 * bob) * k).turn("al_" + n, 14 + 3 * sin(slow - 0.9F), 0, 0).turn("hand_" + n, -6 + 5 * sin(slow - 1.3F), 0, 0);
+		}
+		switch (s.action) {
+			case Archon.RISE -> {
+				// 날개로 몸을 감싼 채 틈에서 내려와 한 번에 펼친다
+				float fall = 1 - ease(t, 0, Archon.RISE_HIT - 4), wide = ease(t, Archon.RISE_HIT - 6, Archon.RISE_HIT + 3) * (1 - ease(t, 88, Archon.RISE_END));
+				fold = 1 - ease(t, Archon.RISE_HIT - 8, Archon.RISE_HIT);
+				spread = wide;
+				p.move("hips", 0, 420 * fall * fall, 0).turn("torso", -22 * fold + 18 * wide, 0, 0).turn("head", -26 * fold + 14 * wide, 0, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 44 * fold - 14 * wide, 0, (-8 * fold + 46 * wide) * k).turn("al_" + n, 58 * fold, 0, 0);
+				}
+				spin += 260 * ease(t, Archon.RISE_HIT - 6, Archon.RISE_END);
+			}
+			case Archon.PALM -> {
+				float a = windup(t, Archon.PALM_HIT), b = blow(t, Archon.PALM_HIT, s.phase == 2 ? Archon.PALM_AGAIN + 2 : Archon.PALM_END - 8), c = 0, d = 0;
+				if (s.phase == 2) {
+					c = ease(t, Archon.PALM_HIT + 4, Archon.PALM_AGAIN - 4) * (1 - ease(t, Archon.PALM_AGAIN - 3, Archon.PALM_AGAIN));
+					d = blow(t, Archon.PALM_AGAIN, Archon.PALM_END + 8);
+				}
+				p.turn("torso", 12 * (a + c) - 34 * (b + d), -26 * a + 30 * b + 26 * c - 30 * d, 0).turn("head", 10 * (b + d), 14 * a - 16 * b - 14 * c + 16 * d, 0).move("hips", 0, 7 * (a + c) - 20 * (b + d), -10 * (b + d));
+				p.turn("au_r", 128 * a + 72 * b, 0, 26 * a - 14 * b).turn("al_r", 34 * a - 10 * b, 0, 0).turn("hand_r", 46 * a + 30 * b, 0, 0).turn("au_l", 128 * c + 72 * d - 16 * b, 0, -26 * c + 14 * d - 16 * b).turn("al_l", 34 * c - 10 * d, 0, 0).turn("hand_l", 46 * c + 30 * d, 0, 0);
+				spread = 0.5F * (a + c);
+			}
+			case Archon.FEATHERS -> {
+				float a = ease(t, 4, Archon.FEATHERS_ON - 4) * (1 - ease(t, Archon.FEATHERS_OFF, Archon.FEATHERS_END)), kick = a * Math.max(0, sin(t * 1.05F));
+				spread = a + 0.25F * kick;
+				p.turn("torso", 16 * a, 0, 0).turn("head", 8 * a, 0, 0).move("hips", 0, 10 * a, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 16 * a, 0, 52 * k * a).turn("al_" + n, 24 * a, 0, 0).turn("hand_" + n, -34 * a, 0, 0);
+				}
+			}
+			case Archon.BEAM -> {
+				// 두 손으로 가슴의 태양을 감싸 모았다가 젖히며 연다. 긋고 나면 열이 식을 때까지 늘어진다
+				float a = ease(t, 0, 16) * (1 - ease(t, Archon.BEAM_ON - 6, Archon.BEAM_ON)), b = ease(t, Archon.BEAM_ON - 6, Archon.BEAM_ON) * (1 - ease(t, Archon.BEAM_OFF, Archon.BEAM_OFF + 10)), c = ease(t, Archon.BEAM_OFF, Archon.BEAM_OFF + 12) * (1 - ease(t, Archon.BEAM_END - 14, Archon.BEAM_END)), w = sin(t * 2.3F) * b;
+				p.turn("torso", -14 * a - 12 * b - 20 * c, w * 0.5F, 0).turn("head", -12 * a + 14 * b - 20 * c, 0, 0).move("hips", 0, -8 * c, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 46 * a - 24 * b + 10 * c, 0, (-16 * a + 54 * b - 2 * c) * k).turn("al_" + n, 74 * a + 10 * b - 8 * c, 0, 0).turn("hand_" + n, 20 * a - 30 * b, 0, 0);
+				}
+				sun += 0.35F * a + 0.55F * b + 0.2F * c + 0.1F * w;
+				spread = 0.8F * b;
+				fold = 0.35F * c;
+				spin += t * 7 * Math.max(a, b);
+			}
+			case Archon.DIVE -> {
+				float a = ease(t, 6, Archon.DIVE_LOCK) * (1 - ease(t, Archon.DIVE_OUT, Archon.DIVE_OUT + 12)), b = ease(t, Archon.DIVE_GO - 6, Archon.DIVE_GO + 2) * (1 - ease(t, Archon.DIVE_OUT - 2, Archon.DIVE_OUT + 10));
+				fold = a;
+				p.turn("hips", -18 * a - 44 * b, 0, 0).turn("head", 16 * a + 30 * b, 0, 0).turn("tail", -14 * b, 0, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 26 * a + 96 * b, 0, (-6 * a + 14 * b) * k).turn("al_" + n, 44 * a - 36 * b, 0, 0).turn("hand_" + n, 20 * a + 30 * b, 0, 0);
+				}
+			}
+			case Archon.HALO -> {
+				float a = ease(t, 0, Archon.HALO_HIT - 6) * (1 - ease(t, Archon.HALO_HIT - 5, Archon.HALO_HIT)), b = ease(t, Archon.HALO_HIT - 4, Archon.HALO_HIT) * (1 - ease(t, 60, Archon.HALO_END));
+				p.turn("torso", 12 * a - 16 * b, 0, 0).turn("head", 8 * a + 8 * b, 0, 0).move("hips", 0, 12 * a - 10 * b, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 90 * a + 10 * b, 0, (40 * a + 20 * b) * k).turn("al_" + n, 30 * a - 8 * b, 0, 0).turn("hand_" + n, 40 * a + 24 * b, 0, 0);
+				}
+				ring = a;
+				drop = b;
+				spin += t * 16 * Math.max(a, b);
+				spread = 0.6F * a;
+			}
+			case Archon.STAGGER -> {
+				float k = ease(t, 0, 8) * (1 - ease(t, Archon.STAGGER_END - 18, Archon.STAGGER_END)), w = sin(t * 0.24F) * k;
+				p.turn("torso", -30 * k, 5 * w, 6 * w).turn("head", -26 * k, 8 * w, 0).move("hips", 0, -14 * k, 0);
+				for (String n : new String[] {"r", "l"}) {
+					p.turn("au_" + n, 34 * k, 0, 0).turn("al_" + n, -12 * k, 0, 0).turn("hand_" + n, 10 * k + 6 * w, 0, 0);
+				}
+				fold = 0.55F * k;
+				drop = 0.8F * k;
+				sun += 0.3F * k + 0.1F * sin(t * 0.9F) * k;
+			}
+			case Boss.BREAK -> {
+				float a = ease(t, 0, 26) * (1 - ease(t, Archon.BREAK_HIT - 4, Archon.BREAK_HIT)), b = ease(t, Archon.BREAK_HIT - 4, Archon.BREAK_HIT) * (1 - ease(t, 58, Archon.BREAK_END)), w = sin(t * 2.7F) * (a + 0.4F * b);
+				fold = a;
+				spread = 1.2F * b;
+				p.turn("torso", -32 * a + 26 * b, w, 0).turn("head", -18 * a + 22 * b, 0, w).move("hips", w, -12 * a + 8 * b, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 50 * a - 16 * b, 0, (-12 * a + 62 * b) * k).turn("al_" + n, 62 * a, 0, 0);
+				}
+				sun += 0.3F * a + 0.6F * b;
+				spin += t * 9;
+			}
+			default -> {
+			}
+		}
+		if (s.death > 0) {
+			float d = ease(s.death, 0, 0.5F);
+			fold = Math.max(fold, 0.7F * d);
+			drop = Math.max(drop, d);
+			p.move("hips", 0, -26 * d, 0).turn("torso", -34 * d, 0, 12 * d).turn("head", -28 * d, 0, 0).turn("au_r", 30 * d, 0, 0).turn("au_l", 18 * d, 0, -20 * d);
+		}
+		for (int i = 0; i < 2; i++) {
+			String n = i == 0 ? "r" : "l";
+			float k = i == 0 ? 1 : -1;
+			p.turn("wing_" + n, 0, (flap + 62 * fold - 12 * spread) * k, (-24 * fold + 12 * spread + 3 * beat) * k).turn("tip_" + n, 0, (flap * 0.6F + 30 * fold) * k, (-46 * fold + 9 * spread + 2 * sin(s.age * 0.09F - 0.6F)) * k);
+			p.turn("hoop_" + n, 3 * sin(slow + i), 0, 3 * sin(slow * 1.3F) * k).move("hoop_" + n, 0, 2 * sin(slow - 1), 0);
+		}
+		p.turn("belt", 3 * sin(slow * 0.8F), spin, 3 * sin(slow * 0.9F + 1)).move("belt", 0, 2 * sin(slow - 0.6F) + 26 * ring - 52 * drop, 0).turn("core", 0, 0, s.age * 1.6F).move("core", 0, 0, -12 * (sun - 1));
+	}
+
+	public static void manager(Rig.Pose p, State s) {
+		float breath = sin(s.age * 0.06F), t = s.at, jaw = 4 + 3 * breath, nail = 0, crown = 0;
+		stomp(p, s.step * 0.3F, s.pace, 26, 4);
+		p.turn("torso", -12 + breath * 1.5F, 0, 0).turn("head", 12 - s.pitch * 0.4F - breath, -s.look * 0.6F, 0).move("hips", 0, -5, 0);
+		for (int i = 0; i < 2; i++) {
+			String n = i == 0 ? "r" : "l";
+			float k = i == 0 ? 1 : -1;
+			p.turn("au_" + n, 12, 0, (9 + breath) * k).turn("al_" + n, 26, 0, -8 * k).turn("hand_" + n, -10, 0, 0).turn("lu_" + n, 15, 0, 7 * k).turn("ll_" + n, -26, 0, -4 * k).turn("lf_" + n, 11, 0, -3 * k);
+		}
+		switch (s.action) {
+			case Manager.RISE -> {
+				// 천장에서 떨어져 한 무릎으로 내려앉았다가 일어나 포효한다
+				float fall = 1 - ease(t, 0, Manager.RISE_HIT), low = 1 - ease(t, 24, 42), roar = ease(t, 40, 46) * (1 - ease(t, 54, Manager.RISE_END));
+				p.move("hips", 0, 150 * fall * fall - 20 * low, 0).turn("torso", -34 * low + 22 * roar, 0, 0).turn("head", 10 * low + 16 * roar, 0, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("lu_" + n, 50 * low, 0, 0).turn("ll_" + n, -66 * low, 0, 0).turn("lf_" + n, 14 * low, 0, 0).turn("au_" + n, 24 * low - 24 * roar, 0, 44 * k * roar);
+				}
+				jaw += 30 * roar;
+				nail = roar;
+			}
+			case Manager.CLAW -> {
+				float a = windup(t, Manager.CLAW_HIT), b = blow(t, Manager.CLAW_HIT, Manager.CLAW_END);
+				p.turn("torso", 12 * a - 32 * b, -34 * a + 30 * b, 8 * b).turn("head", 4 * a + 22 * b, 22 * a - 20 * b, 0).move("hips", 0, 3 * a - 15 * b, 5 * a - 7 * b);
+				p.turn("au_r", 148 * a + 52 * b, 0, 16 * a - 12 * b).turn("al_r", 30 * a - 18 * b, 0, 0).turn("hand_r", 20 * a + 16 * b, 0, 0).turn("au_l", -26 * a - 30 * b, 0, -22 * a - 34 * b).turn("al_l", 18 * b, 0, 0);
+				p.turn("lu_r", -14 * a + 4 * b, 0, 0).turn("lu_l", 14 * a + 34 * b, 0, 0).turn("ll_l", -10 * a - 30 * b, 0, 0).turn("ll_r", -26 * b, 0, 0);
+				jaw += 24 * a + 10 * b;
+				nail = Math.max(ease(t, 6, 16), 0) * (1 - ease(t, 40, Manager.CLAW_END));
+			}
+			case Manager.SWEEP -> {
+				float a = windup(t, Manager.SWEEP_HIT), hold = s.phase == 2 ? Manager.SWEEP_BACK : 34, b = ease(t, Manager.SWEEP_HIT - 3, Manager.SWEEP_HIT) * (1 - ease(t, hold - 3, s.phase == 2 ? hold : Manager.SWEEP_END)), c = s.phase == 2 ? blow(t, hold, Manager.SWEEP_END) : 0;
+				p.turn("torso", -8 * a - 12 * b - 12 * c, -44 * a + 54 * b - 54 * c, 0).turn("head", 0, 24 * a - 30 * b + 30 * c, 0).move("hips", 0, -3 * a - 6 * (b + c), 0);
+				p.turn("au_r", 46 * a + 60 * b - 10 * c, 0, 62 * a + 8 * b + 20 * c).turn("al_r", 18 * a, 0, 0).turn("au_l", -12 * b + 64 * c, 0, -18 * b - 30 * c).turn("lu_l", 12 * a, 0, 0).turn("lu_r", 14 * b, 0, 0);
+				nail = ease(t, 4, 14) * (1 - ease(t, 44, Manager.SWEEP_END));
+			}
+			case Manager.LAMPS -> {
+				// 두 팔을 벌려 들고 왕관을 울린다. 가슴이 훤히 열린다
+				float a = ease(t, 4, Manager.LAMPS_ON) * (1 - ease(t, Manager.LAMPS_OFF, Manager.LAMPS_END)), beat = Math.max(0, sin(s.age * 0.5F)) * a;
+				p.turn("torso", 24 * a + 2 * beat, 0, 0).turn("head", 12 * a + 5 * beat, 0, 0).move("hips", 0, 3 * a, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 84 * a + 6 * beat, 0, 46 * k * a).turn("al_" + n, 26 * a, 0, 0).turn("hand_" + n, -30 * a, 0, 0);
+				}
+				jaw += 24 * a;
+				crown = a;
+			}
+			case Manager.LEAP -> {
+				float a = ease(t, 0, Manager.LEAP_GO - 2) * (1 - ease(t, Manager.LEAP_GO - 1, Manager.LEAP_GO + 3)), air = ease(t, Manager.LEAP_GO, Manager.LEAP_GO + 6) * (1 - ease(t, Manager.LEAP_HIT - 3, Manager.LEAP_HIT)), b = blow(t, Manager.LEAP_HIT, Manager.LEAP_END);
+				p.move("hips", 0, -18 * a - 18 * b, 0).turn("torso", -24 * a + 14 * air - 26 * b, 0, 0).turn("head", 14 * a + 18 * b, 0, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, -46 * a + 140 * air + 50 * b, 0, (14 * a - 4 * air) * k).turn("al_" + n, 20 * air - 16 * b, 0, 0).turn("lu_" + n, 44 * a + (i == 0 ? 40 : 10) * air + 46 * b, 0, 0).turn("ll_" + n, -58 * a - 50 * air - 62 * b, 0, 0).turn("lf_" + n, 14 * a + 14 * b, 0, 0);
+				}
+				nail = ease(t, 10, 20) * (1 - ease(t, 54, Manager.LEAP_END));
+				jaw += 24 * air;
+			}
+			case Manager.STAGGER -> {
+				float k = ease(t, 0, 6) * (1 - ease(t, Manager.STAGGER_END - 16, Manager.STAGGER_END)), w = sin(t * 0.3F) * k;
+				p.turn("torso", -26 * k, 6 * w, 8 * w).turn("head", -22 * k, 9 * w, -7 * w).move("hips", 3 * w, -19 * k, 4 * k).turn("au_r", 46 * k, 0, 0).turn("au_l", 14 * k, 0, -12 * k);
+				p.turn("lu_r", 46 * k, 0, 0).turn("ll_r", -64 * k, 0, 0).turn("lu_l", 16 * k, 0, 0).turn("ll_l", -52 * k, 0, 0).turn("crown", 0, 0, 14 * k);
+				jaw += 20 * k;
+			}
+			case Boss.BREAK -> {
+				float a = ease(t, 0, 24) * (1 - ease(t, Manager.BREAK_HIT - 4, Manager.BREAK_HIT)), b = ease(t, Manager.BREAK_HIT - 4, Manager.BREAK_HIT) * (1 - ease(t, 52, Manager.BREAK_END)), w = sin(t * 2.7F) * (a + 0.4F * b);
+				p.turn("torso", -30 * a + 30 * b, w * 1.4F, 0).turn("head", -16 * a + 22 * b, 0, w).move("hips", w, -14 * a, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = i == 0 ? "r" : "l";
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 60 * a - 10 * b, 0, -12 * k * a + 62 * k * b).turn("al_" + n, 50 * a, 0, 0).turn("lu_" + n, 26 * a, 0, 0).turn("ll_" + n, -36 * a, 0, 0);
+				}
+				jaw += 38 * b;
+				nail = b;
+				crown = b;
+			}
+			default -> {
+			}
+		}
+		if (s.death > 0) {
+			float d = ease(s.death, 0, 0.5F);
+			p.move("hips", 0, -26 * d, 0).turn("torso", -30 * d, 0, 10 * d).turn("head", -26 * d, 0, 0).turn("lu_r", 46 * d, 0, 0).turn("ll_r", -70 * d, 0, 0).turn("lu_l", 46 * d, 0, 0).turn("ll_l", -70 * d, 0, 0).move("crown", 0, -8 * d, -30 * d);
+		}
+		p.turn("jaw", -jaw, 0, 0).move("crown", 0, breath * 1.2F + 9 * crown, 0).turn("crown", 0, s.age * (0.5F + 9 * crown), 0);
+		p.move("nail_r", 0, 17 * (1 - nail), 2 * (1 - nail)).move("nail_l", 0, 17 * (1 - nail), 2 * (1 - nail));
 	}
 
 	/** 떠 있는 동안 갓이 기울고 촉수가 물결친다. 떨어뜨리기 직전에 촉수를 오므렸다가 활짝 편다. */

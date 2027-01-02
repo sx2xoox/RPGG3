@@ -27,6 +27,10 @@ public final class Mall {
 	static final double CX = 252, CZ = 224, RX = 14, RZ = 12;
 	static final int ROOF = GROUND + 24, TOP = 3;
 	public static final AABB INSIDE = new AABB(X0 + 1, 50, Z0 + 1, X1, ROOF + 0.9, Z1);
+	/** 4층 행사장. 이 위로는 지붕을 한 층 반 높인다. */
+	static final int HX0 = 231, HX1 = 272, HZ0 = 231, HTOP = ROOF + 8;
+	public static final AABB HALL = new AABB(HX0 + 1, ROOF, HZ0 + 1, HX1, HTOP - 1, Z1);
+	public static final Vec3 ARENA = new Vec3(251.5, GROUND + 19, 238.5);
 	public static final Vec3 DOOR = new Vec3(251.5, GROUND + 1, 199.8), START = new Vec3(251.5, GROUND + 1, 205.5), MOUTH = new Vec3(251.5, GROUND + 1, 198.5);
 
 	private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
@@ -70,12 +74,12 @@ public final class Mall {
 		lair(235.5, 0, 232, "hound", "hound"), lair(268, 0, 216, "hound"),
 		lair(268, 1, 214, "crawler"), lair(244, 1, 238, "hound", "hound"), lair(236, 1, 222, "dynamo"),
 		lair(235.5, 2, 234, "crawler", "hound"), lair(260, 2, 209.5, "hound", "hound"),
-		lair(240, 3, 238, "dynamo", "hound"), lair(258, 3, 209.5, "crawler"), lair(268, 3, 232, "hound", "hound"));
+		lair(236, 3, 226, "dynamo", "hound"), lair(258, 3, 209.5, "crawler"), lair(268, 3, 232, "hound", "hound"));
 
 	public static final List<Breaker> BREAKERS = List.of(
 		power(274, -1, 219, S, 267, 231, "hound", "hound", "crawler"), power(228, 1, 244, N, 236, 234, "dynamo", "hound", "hound"), power(245, 3, 203, S, 257, 209.5, "crawler", "hound", "dynamo"));
 
-	public static final Site SITE = new Site("mall", "백화점", INSIDE, DOOR, START, 0, MOUTH, 180, "", START, EXITS, BOXES, LAIRS, BREAKERS);
+	public static final Site SITE = new Site("mall", "백화점", INSIDE, DOOR, START, 0, MOUTH, 180, "manager", ARENA, EXITS, BOXES, LAIRS, BREAKERS);
 
 	private Mall() {
 	}
@@ -107,7 +111,7 @@ public final class Mall {
 	}
 
 	static boolean hole(int k, int x, int z) {
-		if (x < 233 || x > 270 || z < 208 || z > 239) {
+		if (x < 233 || x > 270 || z < 208 || z > 239 || k == TOP && z >= HZ0) {
 			return false;
 		}
 		double d = well(x, z, RX, RZ);
@@ -182,6 +186,7 @@ public final class Mall {
 		scaffold(c);
 		doors(c);
 		roof(c);
+		hall(c);
 		facade(c);
 		crystals(c);
 		light(c);
@@ -268,7 +273,9 @@ public final class Mall {
 			// 1층 가운데 칸은 정문과 남문의 통로다
 			if (k != 0 || b != 3) {
 				bay(c, k, b, a, e, 207, N);
-				bay(c, k, 10 + b, a, e, 240, S);
+				if (k != TOP) {
+					bay(c, k, 10 + b, a, e, 240, S);
+				}
 			}
 		}
 		if (k >= 0) {
@@ -418,7 +425,7 @@ public final class Mall {
 		}
 		// 계단 쪽의 비상구 표시등
 		c.prop(233, f + 4, 213, "mall_exit", E);
-		c.prop(270, f + 4, 234, "mall_exit", W);
+		c.prop(270, f + 4, k == TOP ? 230 : 234, "mall_exit", W);
 		c.prop(229, f + 4, 209, "mall_exit", S);
 		c.prop(275, f + 4, 238, "mall_exit", N);
 		if (k >= 0) {
@@ -570,11 +577,69 @@ public final class Mall {
 		c.prop(232, ROOF + 1, 207, "water_tank_blue", N);
 		for (int x = 266; x <= 272; x += 3) {
 			c.prop(x, ROOF + 1, 208, "ac_unit", N);
-			c.prop(x, ROOF + 1, 238, "ac_unit", S);
 		}
-		fill(c, 229, ROOF + 1, 234, 234, ROOF + 3, 240, "mall_stone");
-		fill(c, 228, ROOF + 4, 233, 235, ROOF + 4, 241, "concrete");
-		c.prop(235, ROOF + 2, 237, "old_door", E);
+		fill(c, 230, ROOF + 1, 215, 235, ROOF + 3, 221, "mall_stone");
+		fill(c, 229, ROOF + 4, 214, 236, ROOF + 4, 222, "concrete");
+		c.prop(233, ROOF + 2, 222, "old_door", S);
+	}
+
+	/** 4층 남쪽을 차지한 행사장. 천장이 높고, 상설 할인전을 하던 집기가 벽으로 밀려나 있다. */
+	private static void hall(Canvas c) {
+		int f = floor(TOP);
+		each(c, HX0, HZ0, HX1, Z1, (x, z) -> {
+			boolean edge = x == HX0 || x == HX1 || z == HZ0 || z == Z1;
+			for (int y = ROOF - 1; y < HTOP; y++) {
+				if (!edge) {
+					c.set(x, y, z, z == Z1 - 1 ? Canvas.block(wall(x + z, y)) : Blocks.AIR.defaultBlockState());
+				} else if (y >= ROOF || z == HZ0) {
+					int u = z == HZ0 || z == Z1 ? x - HX0 : z - HZ0;
+					boolean pier = u % 7 < 2;
+					// 위쪽에 띠창을 둘러 낮에는 빛이 비껴든다
+					if (!pier && y >= ROOF + 3 && y <= ROOF + 5 && (x > HX0 && x < HX1 || z > HZ0 && z < Z1)) {
+						c.prop(x, y, z, Zones.noise(u / 3.0, y / 2.0 + z, 695) > 0.55 ? "old_window" : "window_dark_frame", z == HZ0 ? N : z == Z1 ? S : x == HX0 ? W : E);
+						continue;
+					}
+					c.set(x, y, z, y == ROOF - 1 ? fascia(x + z, TOP) : pier ? "mall_stone_b" : "mall_stone");
+				}
+			}
+			c.set(x, HTOP - 1, z, edge ? "mall_fascia" : Zones.noise(x / 5.0, z / 5.0, 696) > 0.62 ? "old_ceiling_b" : "old_ceiling");
+			c.set(x, HTOP, z, "concrete");
+			if (edge) {
+				c.set(x, HTOP + 1, z, "mall_fascia");
+			}
+		});
+		// 기둥 머리마다 결정과 죽은 등
+		for (int x = 236; x <= 268; x += 8) {
+			c.prop(x, HTOP - 2, 238, "old_lamp_off", N);
+			c.prop(x + 3, HTOP - 2, x % 16 == 12 ? 235 : 242, "old_cable_" + x / 8 % 2, E);
+		}
+		for (int[] p : new int[][] {{234, 234}, {246, 241}, {259, 234}, {269, 242}}) {
+			c.prop(p[0], HTOP - 3, p[1], "crystal_drop", any(p[0]));
+		}
+		c.prop(251, f + 8, Z1 - 2, "mall_event", N);
+		// 집기는 남쪽 벽과 양 끝으로 밀려 있다
+		String[] goods = {"mall_rack_a", "mall_dummy_a", "mall_case", "old_boxes", "mall_dummy_b", "mall_rack_b"};
+		for (int x = 233; x <= 270; x++) {
+			int h = hash(x, 244, 697);
+			if (x != 236 && x != 237 && x != 238 && x != 257 && x != 258 && x != 259 && (x < 246 || x > 256) && h % 5 < 3) {
+				c.prop(x, f + 1, 244, goods[(h >> 4) % goods.length], N);
+			}
+		}
+		c.prop(232, f + 1, 240, "crystal_ground", E);
+		c.prop(270, f + 1, 242, "crystal_spire", W);
+		for (int x = 235; x <= 268; x += 11) {
+			c.set(x, f + 7, 238, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 9));
+		}
+	}
+
+	/** 배전반 셋을 모두 올리면 행사장의 등이 켜진다. */
+	public static void hallLights(net.minecraft.world.level.Level level, boolean on) {
+		for (int x = 236; x <= 268; x += 8) {
+			level.setBlock(new BlockPos(x, HTOP - 2, 238), Canvas.block(on ? "old_lamp" : "old_lamp_off").setValue(kr.rift.block.PropBlock.FACING, N), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+		}
+		for (int x = 235; x <= 268; x += 11) {
+			level.setBlock(new BlockPos(x, floor(TOP) + 7, 238), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, on ? 15 : 9), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+		}
 	}
 
 	private static void facade(Canvas c) {

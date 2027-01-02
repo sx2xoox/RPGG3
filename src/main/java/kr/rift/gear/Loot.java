@@ -33,8 +33,9 @@ public final class Loot {
 			case "crawler", "dynamo" -> 3;
 			case "dozer" -> 7;
 			case "colossus" -> 25;
-			case "lasttrain" -> 32;
+			case "lasttrain", "manager" -> 32;
 			case "wreck", "titan" -> 40;
+			case "archon" -> 70;
 			default -> 0;
 		} * (4 + level) / 5;
 	}
@@ -42,7 +43,7 @@ public final class Loot {
 	/** 한 사람 몫. 장비는 사람마다 따로 굴려 서로 다툴 일이 없다. */
 	public static List<Gear> drop(Loadout to, String mob, int level, RandomGenerator r) {
 		List<Gear> out = new ArrayList<>();
-		if (mob.equals("colossus") || mob.equals("lasttrain") || mob.equals("wreck") || mob.equals("titan")) {
+		if (mob.equals("colossus") || mob.equals("lasttrain") || mob.equals("wreck") || mob.equals("titan") || mob.equals("manager") || mob.equals("archon")) {
 			boolean sure = to.dry >= PITY;
 			for (int i = 0; i < 4; i++) {
 				out.add(roll(to.nextId++, level, sure && i == 0 ? Grade.LEGEND : i == 0 ? grade(BOSS, r) : grade(MOB, r), r));
@@ -67,19 +68,25 @@ public final class Loot {
 	}
 
 	public static Gear roll(int id, Slot slot, int level, Grade grade, RandomGenerator r) {
-		return roll(id, slot, slot != Slot.RIFLE ? null : Gun.values()[Math.max(0, r.nextInt(4) - 1)], level, grade, r);
+		return roll(id, slot, kind(slot, r), level, grade, r);
 	}
 
-	public static Gear roll(int id, Slot slot, Gun gun, int level, Grade grade, RandomGenerator r) {
-		List<Affix> pool = new ArrayList<>(Arrays.stream(Affix.values()).filter(a -> a.fits(slot, gun)).toList());
+	/** 지급품과 같은 종류가 절반, 나머지가 절반. */
+	private static Arm kind(Slot slot, RandomGenerator r) {
+		Arm[] all = Arm.of(slot);
+		return all.length == 0 ? null : all[Math.max(0, r.nextInt(all.length + 1) - 1)];
+	}
+
+	public static Gear roll(int id, Slot slot, Arm arm, int level, Grade grade, RandomGenerator r) {
+		List<Affix> pool = new ArrayList<>(Arrays.stream(Affix.values()).filter(a -> a.fits(slot, arm)).toList());
 		List<Gear.Line> lines = new ArrayList<>();
 		for (int i = 0; i < grade.affixes(); i++) {
 			Collections.swap(pool, i, i + r.nextInt(pool.size() - i));
 			Affix a = pool.get(i);
 			lines.add(new Gear.Line(a, a.lo + r.nextInt(a.hi - a.lo + 1)));
 		}
-		List<Unique> u = Arrays.stream(Unique.values()).filter(x -> x.slot == slot && (x.gun == null || x.gun == gun)).toList();
-		return new Gear(id, slot, gun, level, grade, r.nextFloat(), List.copyOf(lines), grade == Grade.LEGEND ? u.get(r.nextInt(u.size())) : null, 0, false);
+		List<Unique> u = Arrays.stream(Unique.values()).filter(x -> x.slot == slot && (x.arm == null || x.arm == arm)).toList();
+		return new Gear(id, slot, arm, level, grade, r.nextFloat(), List.copyOf(lines), grade == Grade.LEGEND ? u.get(r.nextInt(u.size())) : null, 0, false);
 	}
 
 	private Loot() {

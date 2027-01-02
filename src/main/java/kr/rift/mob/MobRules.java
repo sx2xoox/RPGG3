@@ -48,6 +48,16 @@ public final class MobRules {
 		return open ? 1.7F : 0.75F;
 	}
 
+	/** 지배인: 팔을 든 동안 드러난 가슴의 화로와, 늘 달아올라 있는 등뼈. */
+	public static float manager(float angle, boolean open, boolean stagger) {
+		return angle < 75 && open ? 1.8F : stagger ? 1.5F : angle > 130 ? 1.4F : 1;
+	}
+
+	/** 군주: 갑주가 열 가운데 넷을 막는다. 태양이 열린 동안 앞에서 쏘면 크게 들어간다. */
+	public static float archon(float angle, boolean open, boolean stagger) {
+		return angle < 80 && open ? 1.8F : stagger ? 1.5F : 0.6F;
+	}
+
 	/** before 에서 now 로 도는 사슬이 이번 틱에 지나간 각인가. 어느 쪽으로 돌아도 된다. */
 	public static boolean swept(float angle, float before, float now) {
 		return now > before ? angle > before && angle <= now : angle < before && angle >= now;

@@ -175,4 +175,29 @@ class FighterTest {
 		double blade = Fighter.BLADE / (double) Fighter.BLADE_INTERVAL * 20;
 		assertTrue(blade > rifle && blade < rifle * 2, "소총 " + rifle + " 블레이드 " + blade);
 	}
+
+	private static double sustained(kr.rift.gear.Edge e) {
+		return e.power * Fighter.BLADE / e.interval * 20;
+	}
+
+	/** 균형: 멀리 닿거나 여럿을 묶는 무기는 한 적에게 블레이드보다 조금 약하다. */
+	@Test
+	void edgesTradeOff() {
+		double blade = sustained(kr.rift.gear.Edge.BLADE), hammer = sustained(kr.rift.gear.Edge.HAMMER), halberd = sustained(kr.rift.gear.Edge.HALBERD) * (2 + kr.rift.gear.Edge.THRUST) / 3;
+		assertTrue(hammer > blade * 0.88 && hammer < blade * 0.98, hammer + " / " + blade);
+		assertTrue(halberd > blade * 0.85 && halberd < blade * 0.98, halberd + " / " + blade);
+		assertTrue(kr.rift.gear.Edge.HEAVE * 2 < kr.rift.gear.Edge.HAMMER.interval, "다 내려친 뒤에 다음을 휘두른다");
+	}
+
+	@Test
+	void heavyEdgesSwingSlower() {
+		Fighter f = new Fighter();
+		f.equip(new kr.rift.gear.Stats(java.util.Map.of(kr.rift.gear.Slot.BLADE, new kr.rift.gear.Gear(1, kr.rift.gear.Slot.BLADE, kr.rift.gear.Edge.HAMMER, 1, kr.rift.gear.Grade.COMMON, 0.5F, java.util.List.of(), null, 0, false)), new kr.rift.grow.Growth()));
+		assertEquals(kr.rift.gear.Edge.HAMMER.power * Fighter.BLADE, f.stats.main(kr.rift.gear.Slot.BLADE), 0.01);
+		assertTrue(f.slash());
+		run(f, 21);
+		assertFalse(f.slash());
+		run(f, 1);
+		assertTrue(f.slash());
+	}
 }
