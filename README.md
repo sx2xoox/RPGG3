@@ -17,6 +17,20 @@
 
 ![새마루백화점](docs/shots/mall.png)
 
+![군주](docs/shots/archon.png)
+
+![하늘 교차로](docs/shots/sky.png)
+
+![갈마재터널](docs/shots/tunnel.png)
+
+![도감](docs/shots/codex.png)
+
+![비 오는 밤](docs/shots/rain.png)
+
+![지배인](docs/shots/manager.png)
+
+![중력 해머](docs/shots/edge.png)
+
 ![레일 저격총](docs/shots/guns.png)
 
 ![폐역의 깊은 곳](docs/shots/ruin_deep.png)
@@ -54,9 +68,9 @@
 ## 지금 되는 것
 
 - 도시 생성기 `rift:city`: 5,000×5,000 안에 도심, 아파트 단지, 시장 골목, 한강과 다리, 공단, 항만, 외곽 산지
-- 커스텀 블록 600여 종, 전봇대 사이 전선
+- 커스텀 블록 690여 종, 전봇대 사이 전선
 - 무기 8종(마탄 소총, 레일 저격총, 펄스 유탄발사기, 마력 블레이드, 중력 해머, 아크 할버드, 전술 드론, 중력 건틀릿), 스킬 6종, 마나 · 과부하 (판정은 전부 서버)
-- 몬스터 12종: 결정 사냥개, 떠도는 가로등, 방벽 거인, 선로지네, 떠돌이 변전기, 장갑 굴착기, 등불해파리, 보스 교차로의 거인과 막차, 좌초선, 바위거인, 지배인(각각 2페이즈). 모델 · 움직임 · AI 모두 전용
+- 몬스터 13종: 결정 사냥개, 떠도는 가로등, 방벽 거인, 선로지네, 떠돌이 변전기, 장갑 굴착기, 등불해파리, 보스 교차로의 거인과 막차, 좌초선, 바위거인, 지배인, 군주(각각 2페이즈). 모델 · 움직임 · AI 모두 전용
 - 침식 거리(시작 지점에서 동남동 약 115m): 갈라진 건물과 도로, 결정. 들어가면 침식체 무리 셋과 보스가 차례로 나오고, 사람 수에 따라 늘어난다. 끝나면 3분 쉰다. 깰 때마다 다음 침식 단계가 열려 적과 장비가 10%씩 강해진다
 - 폐역(시작 지점에서 동남동 약 360m, 레이더에 경고 표시): 셔터 앞에 서 있으면 들어간다. 대합실, 승강장, 무너진 터널, 기계실, 깊은 곳까지 이어진 지하에서 상자 23개를 뒤지고 12분 안에 나와야 한다
   - 출구 셋 가운데 처음에는 하나만 열려 있고, 2분 남으면 2번과 4번이 모두 열린다. 환기구 승강기는 보스 막차를 쓰러뜨려야 움직인다. 열린 출구에 4초 서 있으면 나온다
@@ -65,10 +79,14 @@
 - 항만 야적장의 좌초선(레이더에 경고 표시): 경적기를 오른쪽 단추로 누르면 일어선다. 사슬은 뛰어넘거나 컨테이너 뒤로 피하고, 숨어만 있으면 크레인이 집게를 떨어뜨린다. 등의 결정과 불을 뿜을 때 열리는 가슴이 약점이다. 쓰러뜨리면 5분 쉰다
 - 도시 침식 경보: 30~50분에 한 번, 2단계를 연 사람이 있으면 도심의 사거리 하나가 하늘과 함께 갈라진다. 30초 전에 온 도시에 알린다. 침식체가 세 차례 나오고 마지막에 길 끝에서 바위거인이 일어선다. 가슴의 핵이 열린 동안이 쏠 때다. 끝나면 도로와 건물은 원래대로 돌아온다
 - 새마루백화점: 폐역처럼 12분 안에 나와야 하는 두 번째 던전. 에스컬레이터로 이어진 4개 층을 뒤지고, 비상 배전반 세 개를 올리면 4층 행사장에 불이 들어오고 보스 지배인이 깨어난다. 쓰러뜨리면 화물 승강기가 움직인다. 샹들리에를 떨어뜨리는 동안 가슴의 핵이 열린다
+- 갈마재터널(동쪽 산지, 레이더에 경고 표시): 요금소를 지나 들어가는 세 번째 던전. 가운데가 내려앉아 아래 동굴로 이어진다. 비상 배전반 세 개를 올리면 환기탑 승강기가 움직인다
+- 하늘 교차로(북서쪽 산지, 침식 5단계부터): 길모퉁이의 석판을 타고 오르는 마지막 싸움터. 떨어지면 체력을 잃고 처음 자리로 끌려 올라온다. 군주는 바닥에 빛을 긋는 동안과 내리꽂힌 뒤에 가슴의 태양이 열린다. 2페이즈에는 번개가 겹친다
+- 비: 비 오는 밤에는 젖은 도로에 간판과 가로등이 비치고, 시민이 우산을 쓴다
+- 도감과 업적(L): 몬스터 13종, 장비 20종, 물고기 12종을 모은다. 표본을 돌려 보고 약점과 나오는 곳을 읽는다. 업적 26개를 이루면 돈을 받고 조사원 등급이 오른다
 - 거리: 시민이 보도와 횡단보도를 걷고, 차가 신호를 지키며 다닌다. 침식체가 나타나면 달아난다
-- 전리품: 장비 칸 6개, 등급 5개, 옵션 12종, 전설 고유 효과 12종. 사람마다 자기 몫이 따로 떨어지고 월드에 저장된다
+- 전리품: 장비 칸 6개, 등급 5개, 옵션 12종, 전설 고유 효과 14종. 사람마다 자기 몫이 따로 떨어지고 월드에 저장된다
 - 장비 화면: 낀 장비와 비교, 장착(두 번 누르기), 강화, 분해, 잠금(오른쪽 단추), 일반·고급 한꺼번에 분해
-- 메신저(Tab): 다섯 사람이 연락해 오고, 답장을 골라 의뢰를 받고 보고한다. 이야기 의뢰 18개, 되풀이되는 부탁 14개. 대본은 `quest/Script.java` 에 있다
+- 메신저(Tab): 다섯 사람이 연락해 오고, 답장을 골라 의뢰를 받고 보고한다. 이야기 의뢰 23개, 되풀이되는 부탁 18개. 대본은 `quest/Script.java` 에 있다
 - 와이어(C): 52m 안의 벽이나 지붕에 걸어 끌려간다. 옥상 턱에 걸면 위로 올라서고, 점프나 C 로 놓는다. 와이어로 떠 있는 동안에는 떨어져도 다치지 않는다
 - 탈것(H 로 부르고 돌려보냄): 마력 바이크, 마력 세단, 야전 SUV. Q 가속, Space 제동, 들이받으면 피해를 준다. 자동차에는 네 명까지 탄다
 - 지하철: 1호선과 2호선, 역 16곳. 출입구로 걸어 내려가 스크린도어가 열리면 타고, Shift 를 누르면 다음 역에서 내린다. 열차는 시간표대로 다니고 승강장 화면에 남은 시간이 나온다. 출입구는 레이더와 의뢰 지도에 노선 번호로 표시된다
@@ -87,7 +105,7 @@
 - 결계 E 를 켜면 왼손에 방패가 펴진다. 켠 직후(0.4초)에 맞으면 피해 없이 받아치고 마나 절반을 돌려받는다
 - 전투 소리: 마인크래프트 원본 소리를 겹쳐 쓴다. `tools/assets/sounds.py` 에서 바꾼다
 - 쓰러졌을 때와 폐역에서 나왔을 때도 원래 화면 대신 직접 그린 화면이 나온다
-- 전용 HUD 와 전용 키: 질주 Q · 결계 E · 장전 R · 전격탄 F · 과부하 방출 X · 근접 V · 주운 장비 바로 장착 G · 장비 화면 I · 메신저 Tab · 와이어 C · 탈것 H · 상점 B · 성장 K · 전체 지도 M · 응급 키트 5 · 예비 탄창 6 · 마력 전지 7
+- 전용 HUD 와 전용 키: 질주 Q · 결계 E · 장전 R · 전격탄 F · 과부하 방출 X · 근접 V · 주운 장비 바로 장착 G · 장비 화면 I · 메신저 Tab · 와이어 C · 탈것 H · 상점 B · 성장 K · 도감 L · 전체 지도 M · 응급 키트 5 · 예비 탄창 6 · 마력 전지 7
 
 ## 런처
 
@@ -114,7 +132,7 @@ cd launcher && npm ci && npm start
 세계 유형에서 도시를 고른다. 서바이벌로 들어가면 무기를 받고, 화면 오른쪽 위 안내를 따라가면 침식 거리가 나온다. 이미 만든 월드에는 거리가 생기지 않으니 새로 만든다.
 `/rift train` 을 치면 무기와 표적 셋이 나온다.
 `/rift ride bike` (`sedan` `suv`) 는 탈것을, `/rift money 1000000` 은 돈을 준다.
-`/rift spawn hound 3` 처럼 치면 몬스터가 나온다 (`hound` `sentinel` `bulwark` `crawler` `dynamo` `dozer` `jelly` `colossus` `lasttrain` `wreck` `titan`). 크리에이티브에서는 공격하지 않는다.
+`/rift spawn hound 3` 처럼 치면 몬스터가 나온다 (`hound` `sentinel` `bulwark` `crawler` `dynamo` `dozer` `jelly` `colossus` `lasttrain` `wreck` `titan` `manager` `archon`). 크리에이티브에서는 공격하지 않는다.
 `/rift alarm` 은 가까운 사거리에 침식 경보를 울리고 (`/rift alarm 100` 은 5초 뒤), `/rift alarm stop` 은 끝낸다.
 전용 서버는 `server.properties` 에 `level-type=rift\:city` 를 넣는다.
 
@@ -125,7 +143,7 @@ cd launcher && npm ci && npm start
 ```
 
 ```bash
-./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss,below,below_crawler,below_dynamo,below_dozer,below_lasttrain,raid_out,raid_boss,raid_fail,nest,loot,arms,quest,ride,wire,shop,metro,subway,menu,crew,craft,fish,parcel,dock,title,grow,map,home,outfit,street,guns,mall_look,mall_run,alarm
+./gradlew runClientGameTest -Pshots=fight,hunt_hound,hunt_sentinel,hunt_bulwark,boss,below,below_crawler,below_dynamo,below_dozer,below_lasttrain,raid_out,raid_boss,raid_fail,nest,loot,arms,quest,ride,wire,shop,metro,subway,menu,crew,craft,fish,parcel,dock,title,grow,map,home,outfit,street,guns,mall_look,mall_run,tunnel_look,tunnel_run,sky_look,sky_run,rain,codex,alarm
 ```
 
 두 번째는 실제 클라이언트를 띄워 키 입력으로 싸우며 상태를 검사하고 `build/run/clientGameTest/screenshots` 에 화면을 남긴다.

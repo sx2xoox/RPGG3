@@ -13,7 +13,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 final class Codexes {
 	static void run(ClientGameTestContext ctx, TestSingleplayerContext game) {
 		Shots.check(ctx, "지급품은 처음부터 실려 있다", () -> ClientState.notes.gear() == 2 && ClientState.notes.found() == 2);
-		ctx.runOnClient(mc -> mc.gui.setScreen(new CodexScreen()));
+		ctx.getInput().pressKey(kr.rift.client.Keys.CODEX);
+		ctx.waitTicks(2);
+		Shots.check(ctx, "L 키로 도감이 열린다", () -> net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof CodexScreen);
 		ctx.waitTicks(6);
 		Shots.snapNow(ctx, "codex_new");
 		game.getServer().runOnServer(s -> {

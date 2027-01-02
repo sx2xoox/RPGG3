@@ -12,6 +12,7 @@ import kr.rift.client.fx.Line;
 import kr.rift.client.fx.Rods;
 import kr.rift.fish.Fishing;
 import kr.rift.block.RiftBlocks;
+import kr.rift.client.hud.CodexScreen;
 import kr.rift.client.hud.CraftScreen;
 import kr.rift.client.hud.CrewScreen;
 import kr.rift.client.hud.Finds;
@@ -63,6 +64,8 @@ public final class Keys {
 	public static final KeyMapping YES = key("yes", InputConstants.KEY_Y), NO = key("no", InputConstants.KEY_N);
 
 	public static final KeyMapping GROW = key("grow", InputConstants.KEY_K);
+	/** 도감과 업적. */
+	public static final KeyMapping CODEX = key("codex", InputConstants.KEY_L);
 
 	public static final KeyMapping MAP = key("map", InputConstants.KEY_M);
 
@@ -83,7 +86,7 @@ public final class Keys {
 	/** 이 모드가 쓰는 키 전부. 설정 화면에 나오는 순서다. */
 	public static List<KeyMapping> all() {
 		List<KeyMapping> out = new java.util.ArrayList<>(List.of(SKILLS));
-		out.addAll(List.of(RELOAD, EQUIP, GEAR, GROW, MAP, MESSENGER, SHOP, PARTY, RIDE, YES, NO));
+		out.addAll(List.of(RELOAD, EQUIP, GEAR, GROW, CODEX, MAP, MESSENGER, SHOP, PARTY, RIDE, YES, NO));
 		out.addAll(List.of(GOODS));
 		return out;
 	}
@@ -183,6 +186,9 @@ public final class Keys {
 		}
 		while (GROW.consumeClick()) {
 			mc.gui.setScreen(new GrowScreen());
+		}
+		while (CODEX.consumeClick()) {
+			mc.gui.setScreen(new CodexScreen());
 		}
 		while (MAP.consumeClick()) {
 			mc.gui.setScreen(new MapScreen());
