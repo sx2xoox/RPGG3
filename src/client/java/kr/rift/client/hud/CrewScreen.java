@@ -149,18 +149,6 @@ public final class CrewScreen extends RiftScreen {
 		d.right(Market.won(ClientState.purse.money), RIGHT - w - 18, 53, 14, false, DIM);
 	}
 
-	private void face(UUID id, float x, float y, float size, int color) {
-		PlayerInfo i = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(id);
-		d.panel(x, y, size, size, 4, 0xFF1B2731, 0xFF1B2731, 0x607890A0);
-		Identifier skin = (i != null ? i.getSkin() : net.minecraft.client.resources.DefaultPlayerSkin.get(id)).body().texturePath();
-		float in = 4, s = size - 8;
-		d.part(skin, x + in, y + in, s, s, 8 / 64F, 8 / 64F, 16 / 64F, 16 / 64F);
-		d.part(skin, x + in, y + in, s, s, 40 / 64F, 8 / 64F, 48 / 64F, 16 / 64F);
-		if (color != 0) {
-			d.fill(x + in, y + in, x + in + s, y + in + s, color);
-		}
-	}
-
 	private void party() {
 		List<Packets.Mate> mates = ClientState.crew;
 		frame(X1, 323, "파티", mates.isEmpty() ? "없음" : mates.size() + " / " + Crew.MOST);

@@ -5,9 +5,21 @@ for d in ('models', 'textures', 'blockstates', 'items', 'lang', 'font', 'mob'):
     shutil.rmtree(f'{kit.ASSETS}/{d}', ignore_errors=True)
 import importlib, time
 TOOK = []
-for m in ('materials', 'signs', 'props', 'weapons', 'gear', 'hud', 'mobs', 'erosion', 'districts', 'rides', 'shop', 'relics', 'metro', 'ruin', 'ruinmobs', 'workshop', 'fishing', 'wreck', 'front', 'perks', 'worldmap', 'home', 'outfits', 'suits', 'mall', 'people', 'traffic', 'alarm', 'bosses', 'archon', 'elites', 'fair', 'tunnel', 'park', 'boats', 'codex', 'sounds'):
+# 그림만 만들고 블록 목록은 건드리지 않는 오래 걸리는 것들. 따로 떼어 함께 돌린다
+import multiprocessing
+CTX = multiprocessing.get_context('fork'); APART = {'gear', 'front', 'shop', 'worldmap', 'relics'}; JOBS = []
+def apart(m):
+    n = len(kit.blocks), len(kit.ERR); importlib.import_module(m).make()
+    assert n == (len(kit.blocks), len(kit.ERR)), f'{m} 은 블록을 더하므로 따로 돌릴 수 없다'
+for m in ('materials', 'signs', 'props', 'weapons', 'gear', 'hud', 'mobs', 'erosion', 'districts', 'rides', 'shop', 'relics', 'metro', 'ruin', 'ruinmobs', 'workshop', 'fishing', 'wreck', 'front', 'perks', 'worldmap', 'home', 'outfits', 'suits', 'mall', 'people', 'traffic', 'alarm', 'bosses', 'archon', 'elites', 'fair', 'tunnel', 'park', 'boats', 'codex', 'weekly', 'sounds'):
     if os.path.exists(f'{os.path.dirname(os.path.abspath(__file__))}/{m}.py'):
-        t = time.time(); importlib.import_module(m).make(); TOOK.append((round(time.time() - t, 1), m))
+        mod = importlib.import_module(m)
+        if m in APART:
+            p = CTX.Process(target=apart, args=(m,)); p.start(); JOBS.append((m, p)); continue
+        t = time.time(); mod.make(); TOOK.append((round(time.time() - t, 1), m))
+for m, p in JOBS:
+    p.join()
+    if p.exitcode: raise SystemExit(f'{m} 이(가) 멈췄다')
 kit.finish()
 print(len(kit.blocks), 'blocks'); print('오래 걸린 것', sorted(TOOK)[-12:])
 if kit.ERR:

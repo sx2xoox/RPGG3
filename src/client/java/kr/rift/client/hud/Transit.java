@@ -110,7 +110,7 @@ final class Transit {
 		float mid = W / 2F, y = 44;
 		String name = Ferry.PIERS.get(k).name();
 		float w = d.width(name, 16, true);
-		d.panel(mid - 110, y - 28, 220, 104, 6, 0xA0141B22, 0xA0141B22, 0x40B8C8D4);
+		d.panel(mid - 158, y - 28, 316, 104, 6, 0xA0141B22, 0xA0141B22, 0x40B8C8D4);
 		wave(d, mid - w / 2 - 17, y - 6);
 		d.text(name, mid - w / 2 + 3, y, 16, true, Hud.TEXT);
 		for (int row = 0; row < 2; row++) {

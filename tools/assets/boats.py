@@ -1,6 +1,7 @@
 """한강의 배: 마력 제트스키, 2층 유람선, 선착장 시설. 앞은 -z, 단위 1/16 블록. 유람선은 y=0 이 물높이다."""
 from kit import *
 from mesh import *
+from hud import V
 import fair, os, park, rides
 
 fair.FLAT.update({'hullw': '#c9ced1', 'hulld': '#2c3a4c', 'keel': '#8e3a30', 'plank': '#8a6a4b', 'railw': '#d3d7d9', 'seatw': '#7d5a3c', 'ring': '#d9673a', 'mast': '#aeb4b8', 'dark': '#26282d', 'roof': '#a9b0b4', 'ropec': '#a58a5c', 'booth_w': '#b4b2a8', 'shutter': '#8b8f8e', 'tirec': '#2c2f33'})
@@ -56,6 +57,15 @@ def painter(mat, w, h, r, phase, **o):
         R(d, 0, 0, w, h, '#1f2a33'); R(d, 0, 0, w, h // 4, '#2f404c'); d.polygon([(w // 3, 0), (w // 2, 0), (w // 4, h), (w // 8, h)], fill=rgb('#3d5360')); return b, g
     if mat == 'panel_l':      # 난간 밑에 늘어선 작은 등
         for z in (d, e): R(z, 0, 0, w, h, '#f2b765'); R(z, 1, 0, w - 2, h // 2, '#ffe2a6')
+        return b, g
+    if mat in ('dark', 'tirec', 'mast', 'seatw', 'railw', 'grey', 'keel', 'roof', 'shutter', 'booth_w', 'ring', 'ropec', 'hullw', 'hulld') and (w * h <= 60 or mat not in ('hullw', 'hulld')):
+        c = fair.FLAT[mat]; R(d, 0, 0, w, h, c)      # 얼룩 없이 윗날과 아랫단만 나눈다
+        if h >= 4: R(d, 0, 0, w, 0, lum(c, .16)); R(d, 0, h - 1, w, h, lum(c, -.2))
+        if h >= 14 and mat == 'booth_w':
+            R(d, 0, h * 3 // 4, w, h - 2, lum(c, -.13)); R(d, 0, h * 3 // 4, w, h * 3 // 4, lum(c, -.3))
+            for x in range(20, w - 6, 20): R(d, x, 1, x, h - 2, lum(c, -.1))
+        if mat == 'shutter':
+            for y in range(2, h - 1, 3): R(d, 0, y, w, y, lum(c, -.2))
         return b, g
     if mat in ('hullw', 'hulld') and w * h > 60:
         c = fair.FLAT[mat]; R(d, 0, 0, w, h, c); R(d, 0, 0, w, 0, lum(c, .2)); R(d, 0, h * 3 // 4, w, h, lum(c, -.1)); R(d, 0, h - 1, w, h, lum(c, -.25))
@@ -159,14 +169,19 @@ def booth():
 
 
 def tire():
-    m = Mesh('pier_tire', 213); m.bone('root', (0, 0, 0)); b = 'root'; c = np.array((0, -2, 6))
-    for k in range(14):
-        a, q = math.tau * k / 14, math.tau * (k + 1) / 14; f = lambda t, R: c + (math.cos(t) * R, math.sin(t) * R, 0); m.limb(b, f(a, 9.5), f(q, 9.5), (6, 6.4), (6, 6.4), 'tirec', skip='top bottom'); m.box(b, f((a + q) / 2, 12.6), (4, 1.4, 7), 'dark', r=(0, 0, math.degrees((a + q) / 2) - 90))
-    for s in (1, -1): m.limb(b, (s * 5, 6, 6), (s * 2, 19, 9), (1.6, 1.6), (1.6, 1.6), 'ropec')
+    m = Mesh('pier_tire', 213); m.bone('root', (0, 0, 0)); b = 'root'; c = np.array((0, 3, 6))
+    P = lambda k, R, z: tuple(c + (math.cos(math.tau * k / 16) * R, math.sin(math.tau * k / 16) * R, z))
+    for k in range(16):      # 바닥면, 옆면 두 장, 안쪽
+        q = k + 1
+        m.quad(b, (P(q, 13, -3), P(k, 13, -3), P(k, 13, 3), P(q, 13, 3)), 'tirec', size=(12, 10)); m.quad(b, (P(k, 6.5, -3), P(q, 6.5, -3), P(q, 6.5, 3), P(k, 6.5, 3)), 'dark')
+        for z, f in ((-3, 1), (3, -1)):
+            for r0, r1, mat in ((6.5, 8.5, 'tirec'), (8.5, 11, 'dark'), (11, 13, 'tirec')): Q = (P(q, r1, z), P(q, r0, z), P(k, r0, z), P(k, r1, z)); m.quad(b, Q[::f], mat)
+    for s in (1, -1): m.limb(b, (s * 5, 11, 6), (s * 2, 19, 9), (1.6, 1.6), (1.6, 1.6), 'ropec')
     return m
 
 
 def props():
+    v = V(); v.poly((14, 66), (114, 66), (98, 96), (30, 96)); v.poly((34, 42), (92, 42), (98, 60), (30, 60)); v.line((62, 38), (62, 18), w=7); v.line((16, 110), (40, 104), (64, 110), (88, 104), (112, 110), w=6); v.save('ferry')
     t = Tex(8, c='#ffffff'); t.r(0, 7, 8, 1, '#dfeaea'); t.r(7, 0, 1, 8, '#e8f0f0'); t.save('fx/foam')
     for n, ko, c, hot, lit in (('pier_light_cyan', '물빛 경계등', '#3fa9b4', '#a8f4f0', 11), ('pier_light_amber', '주황 경계등', '#d08a3c', '#ffe0a0', 11)):
         t = Tex(16, c=c); t.r(0, 0, 16, 2, lum(c, .25)); t.r(4, 2, 8, 12, hot); t.r(0, 14, 16, 2, lum(c, -.25)); t.save('block/' + n)

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class PlayerMixin {
 	@Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
 	private void rift$seated(CallbackInfoReturnable<Boolean> out) {
-		if (((Player) (Object) this).getVehicle() instanceof MetroSeat) {
+		if (((Player) (Object) this).getVehicle() instanceof MetroSeat || ((Player) (Object) this).getVehicle() instanceof kr.rift.ride.FerrySeat) {
 			out.setReturnValue(false);
 		}
 	}

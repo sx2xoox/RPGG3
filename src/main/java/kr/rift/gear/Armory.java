@@ -87,6 +87,8 @@ public final class Armory {
 		Combat.hold(p, s);
 		p.getAttribute(Attributes.MAX_HEALTH).addOrUpdateTransientModifier(new AttributeModifier(Rift.id("gear"), s.health() / Combat.HP_SCALE, AttributeModifier.Operation.ADD_VALUE));
 		p.getAttribute(Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(new AttributeModifier(Rift.id("legs"), s.value(Perk.LEGS) / 100, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+		// 물 위의 제트스키나 난간 너머의 사람에게도 손이 닿게 한다
+		p.getAttribute(Attributes.ENTITY_INTERACTION_RANGE).addOrUpdateTransientModifier(new AttributeModifier(Rift.id("reach"), 1.5, AttributeModifier.Operation.ADD_VALUE));
 		p.setHealth(Math.min(p.getHealth(), p.getMaxHealth()));
 		Training.sync(p);
 		if (ServerPlayNetworking.canSend(p, Packets.Kit.TYPE)) {

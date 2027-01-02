@@ -62,6 +62,8 @@ public final class Raid {
 		int left = LIMIT, empty;
 		/** 들어온 사람마다 이미 연 상자. */
 		final Map<UUID, BitSet> in = new HashMap<>();
+		/** 들어온 때의 남은 시간. */
+		final Map<UUID, Integer> since = new HashMap<>();
 		final BitSet lairs = new BitSet(), exits = new BitSet(), lit = new BitSet();
 		final List<RiftMob> mobs = new ArrayList<>();
 		RiftMob boss;
@@ -452,6 +454,7 @@ public final class Raid {
 		}
 		Combat.armIfEmpty(p);
 		run.in.put(p.getUUID(), new BitSet());
+		run.since.put(p.getUUID(), run.left);
 		p.setAttached(HAUL, new Haul(true, List.of()));
 		p.stopRiding();
 		p.teleportTo(level, site.start().x, site.start().y, site.start().z, Set.of(), site.startYaw(), 0, true);
@@ -517,6 +520,7 @@ public final class Raid {
 		p.teleportTo((ServerLevel) p.level(), e.out().x, e.out().y, e.out().z, Set.of(), e.yaw(), 0, true);
 		result(p, new Packets.Outcome(true, "", left, all));
 		Contracts.extracted(p, run.site);
+		kr.rift.week.Weekly.escaped(p, run.since.getOrDefault(p.getUUID(), LIMIT) - run.left, run.left);
 	}
 
 	private static void fail(ServerPlayer p, String why) {

@@ -49,6 +49,7 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("alarm", 11, 66, 11, 135, -12, 13600),
 		new Shot("guns", 6.5, 65, 30.5, 180, 0, 6000),
 		new Shot("codex", 9.5, 65, 9.5, 135, 2, 15500),
+		new Shot("weekly", 9.5, 65, 9.5, 135, 2, 15500),
 		new Shot("rain", 9.5, 65, 9.5, 135, 2, 15500),
 		new Shot("mall_look", 251.5, 65, 205.5, 0, 0, 5000),
 		new Shot("mall_run", 251.5, 65, 198.5, 0, 0, 5000),
@@ -287,6 +288,10 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.equals("codex")) {
 					Codexes.run(ctx, game);
+					continue;
+				}
+				if (s.name.equals("weekly")) {
+					Weeks.run(ctx, game);
 					continue;
 				}
 				if (s.name.equals("rain")) {

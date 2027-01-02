@@ -371,6 +371,7 @@ public final class Contracts {
 
 	/** 공방에서 하나 만들었다. */
 	public static void crafted(ServerPlayer who) {
+		kr.rift.week.Weekly.note(who, "craft");
 		count(who, Goal.Type.CRAFT);
 	}
 

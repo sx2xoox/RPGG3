@@ -85,6 +85,10 @@ public final class Effects {
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Doors.TYPE, (p, ctx) -> ctx.client().gui.setScreen(new kr.rift.client.hud.DoorScreen(p.list())));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Known.TYPE, (p, ctx) -> ClientState.stations = java.util.Set.copyOf(p.stations()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Notes.TYPE, (p, ctx) -> ClientState.notes = p.book());
+		ClientPlayNetworking.registerGlobalReceiver(Packets.WeekInfo.TYPE, (p, ctx) -> {
+			ClientState.week = p.sheet();
+			ClientState.weekAt = System.currentTimeMillis();
+		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Grown.TYPE, (p, ctx) -> ClientState.grown(p.growth()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Got.TYPE, (p, ctx) -> {
 			Finds.got(p);

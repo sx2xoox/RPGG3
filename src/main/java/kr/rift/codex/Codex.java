@@ -44,6 +44,7 @@ public final class Codex {
 	public static void note(ServerPlayer p, String key) {
 		tell(p, of(p).add(key, 1));
 		sync(p);
+		kr.rift.week.Weekly.note(p, key);
 	}
 
 	/** 가진 장비 가운데 처음 보는 것을 적는다. */

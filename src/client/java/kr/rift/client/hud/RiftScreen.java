@@ -61,7 +61,7 @@ abstract class RiftScreen extends Screen {
 		d.fill(x, 39, x + 1, 56, LINE);
 		d.fill(X1, 70, RIGHT, 71, LINE);
 		x += 15;
-		for (String tab : new String[] {"메신저", "장비", "성장", "도감", "지도", "상점", "파티", "배달"}) {
+		for (String tab : new String[] {"메신저", "장비", "성장", "도감", "주간", "지도", "상점", "파티", "배달"}) {
 			boolean on = tab.equals(here);
 			float w = d.width(tab, 18, true);
 			d.text(tab, x, 54, 18, true, on ? TEXT : over(x - 8, 34, w + 16, 34) ? DIM : FAINT);
@@ -73,6 +73,7 @@ abstract class RiftScreen extends Screen {
 						case "장비" -> new GearScreen();
 						case "성장" -> new GrowScreen();
 						case "도감" -> new CodexScreen();
+						case "주간" -> new WeekScreen();
 						case "지도" -> new MapScreen();
 						case "상점" -> new ShopScreen();
 						case "배달" -> new DeliveryScreen();
@@ -130,6 +131,19 @@ abstract class RiftScreen extends Screen {
 		}
 		out.add(line);
 		return out;
+	}
+
+	/** 그 사람의 얼굴. */
+	protected void face(java.util.UUID id, float x, float y, float size, int color) {
+		net.minecraft.client.multiplayer.PlayerInfo i = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(id);
+		d.panel(x, y, size, size, 4, 0xFF1B2731, 0xFF1B2731, 0x607890A0);
+		net.minecraft.resources.Identifier skin = (i != null ? i.getSkin() : net.minecraft.client.resources.DefaultPlayerSkin.get(id)).body().texturePath();
+		float in = 4, s = size - 8;
+		d.part(skin, x + in, y + in, s, s, 8 / 64F, 8 / 64F, 16 / 64F, 16 / 64F);
+		d.part(skin, x + in, y + in, s, s, 40 / 64F, 8 / 64F, 48 / 64F, 16 / 64F);
+		if (color != 0) {
+			d.fill(x + in, y + in, x + in + s, y + in + s, color);
+		}
 	}
 
 	/** 판 네 귀퉁이의 꺾인 선. */

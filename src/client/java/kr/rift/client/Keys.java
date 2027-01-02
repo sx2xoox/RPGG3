@@ -67,6 +67,9 @@ public final class Keys {
 	/** 도감과 업적. */
 	public static final KeyMapping CODEX = key("codex", InputConstants.KEY_L);
 
+	/** 주간 의뢰와 순위. */
+	public static final KeyMapping WEEK = key("week", InputConstants.KEY_J);
+
 	public static final KeyMapping MAP = key("map", InputConstants.KEY_M);
 
 	public static final KeyMapping RIDE = key("ride", InputConstants.KEY_H);
@@ -86,7 +89,7 @@ public final class Keys {
 	/** 이 모드가 쓰는 키 전부. 설정 화면에 나오는 순서다. */
 	public static List<KeyMapping> all() {
 		List<KeyMapping> out = new java.util.ArrayList<>(List.of(SKILLS));
-		out.addAll(List.of(RELOAD, EQUIP, GEAR, GROW, CODEX, MAP, MESSENGER, SHOP, PARTY, RIDE, YES, NO));
+		out.addAll(List.of(RELOAD, EQUIP, GEAR, GROW, CODEX, WEEK, MAP, MESSENGER, SHOP, PARTY, RIDE, YES, NO));
 		out.addAll(List.of(GOODS));
 		return out;
 	}
@@ -189,6 +192,9 @@ public final class Keys {
 		}
 		while (CODEX.consumeClick()) {
 			mc.gui.setScreen(new CodexScreen());
+		}
+		while (WEEK.consumeClick()) {
+			mc.gui.setScreen(new kr.rift.client.hud.WeekScreen());
 		}
 		while (MAP.consumeClick()) {
 			mc.gui.setScreen(new MapScreen());

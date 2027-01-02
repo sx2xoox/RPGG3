@@ -90,6 +90,9 @@ public final class ClientState {
 	/** 레벨이 오르면 화면 가운데 위에 알린다. */
 	/** 나의 도감. */
 	public static kr.rift.codex.Notebook notes = new kr.rift.codex.Notebook();
+	/** 이번 주 기록과 그것을 받은 때(벽시계 밀리초). */
+	public static kr.rift.week.Sheet week = kr.rift.week.Sheet.EMPTY;
+	public static long weekAt;
 
 	public static void grown(Growth g) {
 		Training.mine = g;

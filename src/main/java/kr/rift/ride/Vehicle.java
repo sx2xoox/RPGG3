@@ -351,8 +351,8 @@ public final class Vehicle extends Entity {
 		if (ride.boat()) {
 			// 가까운 부두나 둔치가 있으면 그 위에, 없으면 물에 내린다
 			Vec3 best = null;
-			for (int dx = -3; dx <= 3; dx++) {
-				for (int dz = -3; dz <= 3; dz++) {
+			for (int dx = -4; dx <= 4; dx++) {
+				for (int dz = -4; dz <= 4; dz++) {
 					for (int dy = 0; dy <= 5; dy++) {
 						Vec3 at = new Vec3(Mth.floor(getX()) + dx + 0.5, Mth.floor(getY()) + dy * 0.5, Mth.floor(getZ()) + dz + 0.5);
 						AABB box = e.getDimensions(Pose.STANDING).makeBoundingBox(at);
@@ -426,5 +426,11 @@ public final class Vehicle extends Entity {
 
 	@Override
 	protected void addAdditionalSaveData(ValueOutput out) {
+	}
+
+	/** 물 위에 떨어져 있어 뭍에서 손이 잘 닿지 않는 것은 넉넉하게 잡힌다. */
+	@Override
+	public float getPickRadius() {
+		return ride.boat() ? 1 : super.getPickRadius();
 	}
 }

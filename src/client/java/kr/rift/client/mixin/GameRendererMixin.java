@@ -15,7 +15,7 @@ abstract class GameRendererMixin {
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
 	private void rift$lower(CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && (mc.player.getVehicle() instanceof MetroSeat || CraftScreen.up() || kr.rift.client.ClientState.scope > 0.5F)) {
+		if (mc.player != null && (mc.player.getVehicle() instanceof MetroSeat || mc.player.getVehicle() instanceof kr.rift.ride.FerrySeat || CraftScreen.up() || kr.rift.client.ClientState.scope > 0.5F)) {
 			ci.cancel();
 		}
 	}

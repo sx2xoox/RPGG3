@@ -115,6 +115,28 @@ public final class Packets {
 		}
 	}
 
+	/** 주간 의뢰: 0 새로 고침, 1 마친 의뢰의 보상 받기. */
+	public record WeekAct(int op) implements CustomPacketPayload {
+		public static final Type<WeekAct> TYPE = new Type<>(Rift.id("week_act"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, WeekAct> CODEC = CustomPacketPayload.codec((p, b) -> b.writeVarInt(p.op), b -> new WeekAct(b.readVarInt()));
+
+		@Override
+		public Type<WeekAct> type() {
+			return TYPE;
+		}
+	}
+
+	/** 이번 주의 내 기록과 순위표. */
+	public record WeekInfo(kr.rift.week.Sheet sheet) implements CustomPacketPayload {
+		public static final Type<WeekInfo> TYPE = new Type<>(Rift.id("week_info"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, WeekInfo> CODEC = ByteBufCodecs.fromCodecWithRegistries(kr.rift.week.Sheet.CODEC).map(WeekInfo::new, WeekInfo::sheet);
+
+		@Override
+		public Type<WeekInfo> type() {
+			return TYPE;
+		}
+	}
+
 	/** 도감. */
 	public record Notes(kr.rift.codex.Notebook book) implements CustomPacketPayload {
 		public static final Type<Notes> TYPE = new Type<>(Rift.id("notes"));
@@ -608,6 +630,8 @@ public final class Packets {
 		PayloadTypeRegistry.serverboundPlay().register(Train.TYPE, Train.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Claim.TYPE, Claim.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Notes.TYPE, Notes.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(WeekAct.TYPE, WeekAct.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(WeekInfo.TYPE, WeekInfo.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Go.TYPE, Go.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Known.TYPE, Known.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Grown.TYPE, Grown.CODEC);

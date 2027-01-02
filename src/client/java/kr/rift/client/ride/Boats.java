@@ -110,17 +110,17 @@ public final class Boats {
 			}
 			float a = v.getYRot() * Mth.DEG_TO_RAD;
 			Vec3 f = new Vec3(-Mth.sin(a), 0, Mth.cos(a)), r = new Vec3(-f.z, 0, f.x), from = new Vec3(v.getX(), TOP, v.getZ());
-			trail(v.getId(), from.subtract(f.scale(1.3)), r, Math.min(1, fast * 1.25F), 0.62F, 0.55);
+			trail(v.getId(), from.subtract(f.scale(1.3)), r, Math.min(1, fast * 1.25F), 0.62F, 0.22);
 			if (me.distanceTo(from) > 90) {
 				continue;
 			}
 			// 뱃머리 양옆으로 가르는 물과 추진기 뒤로 솟는 물
-			for (int k = 0; k < 5 * fast + 1; k++) {
+			for (int k = 0; k < 11 * fast + 1; k++) {
 				int s = RNG.nextBoolean() ? 1 : -1;
 				Vec3 at = from.add(f.scale(1.25 - RNG.nextDouble() * 1.6)).add(r.scale(s * (0.55 + RNG.nextDouble() * 0.25)));
-				drop(at, f.scale(v.speed * (0.25 + RNG.nextDouble() * 0.25)).add(r.scale(s * (0.07 + RNG.nextDouble() * 0.17) * fast)).add(0, (0.1 + RNG.nextDouble() * 0.2) * fast, 0), fast);
+				drop(at, f.scale(v.speed * (0.25 + RNG.nextDouble() * 0.25)).add(r.scale(s * (0.07 + RNG.nextDouble() * 0.17) * fast)).add(0, (0.1 + RNG.nextDouble() * 0.3) * fast, 0), fast);
 			}
-			for (int k = 0; k < 6 * fast; k++) {
+			for (int k = 0; k < 13 * fast; k++) {
 				Vec3 at = from.subtract(f.scale(1.7 + RNG.nextDouble() * 0.5)).add(r.scale((RNG.nextDouble() - 0.5) * 0.9));
 				drop(at, f.scale(-0.05 - RNG.nextDouble() * 0.16).add(r.scale((RNG.nextDouble() - 0.5) * 0.2)).add(0, (0.13 + RNG.nextDouble() * 0.28) * fast, 0), fast);
 			}
@@ -140,7 +140,7 @@ public final class Boats {
 			if (b.speed() > 0.08) {
 				float a = b.yaw() * Mth.DEG_TO_RAD, p = (float) (b.speed() / 0.85);
 				Vec3 f = new Vec3(-Mth.sin(a), 0, Mth.cos(a)), r = new Vec3(-f.z, 0, f.x);
-				trail(-1 - i, new Vec3(b.at().x, TOP, b.at().z).subtract(f.scale(10.4)), r, p * 0.85F, 2.6F, 0.75);
+				trail(-1 - i, new Vec3(b.at().x, TOP, b.at().z).subtract(f.scale(10.4)), r, p * 0.85F, 2.6F, 0.5);
 				if (far < 90 && RNG.nextFloat() < p) {
 					int s = RNG.nextBoolean() ? 1 : -1;
 					drop(new Vec3(b.at().x, TOP, b.at().z).add(f.scale(8.5)).add(r.scale(s * 2.7)), f.scale(0.1).add(r.scale(s * 0.09)).add(0, 0.13 * p, 0), p);
@@ -150,9 +150,9 @@ public final class Boats {
 	}
 
 	private static void drop(Vec3 at, Vec3 go, float power) {
-		if (DROPS.size() < 420) {
+		if (DROPS.size() < 900) {
 			int k = RNG.nextInt(10);
-			DROPS.add(new Drop(at, go, 0.05F + RNG.nextFloat() * 0.09F * Math.min(1, power + 0.3F), k < 5 ? 0xF4FCFC : k < 8 ? 0xBDEBEC : 0x7FDDE2, 16 + RNG.nextInt(14)));
+			DROPS.add(new Drop(at, go, 0.022F + RNG.nextFloat() * RNG.nextFloat() * 0.07F * Math.min(1, power + 0.3F), k < 5 ? 0xF4FCFC : k < 8 ? 0xBDEBEC : 0x7FDDE2, 16 + RNG.nextInt(14)));
 		}
 	}
 
@@ -235,41 +235,39 @@ public final class Boats {
 		return (h ^ h >>> 16) & 0x7fffffff;
 	}
 
-	/** 한 마디의 물거품: 양옆으로 벌어지는 두 줄과 가운데의 잔거품. */
+	/** 포말 한 칸의 크기(블록). 모두 이 격자에 맞춰 놓여 잘게 부서진 한 덩어리로 보인다. */
+	private static final double GRAIN = 0.125;
+
+	/** 한 마디의 물거품: 가운데는 추진기가 휘저은 잔거품, 양옆으로는 벌어지며 흩어지는 물마루. */
 	private static void foam(PoseStack.Pose pose, VertexConsumer out, Wash w, Vec3 cam, float partial, int light) {
 		float t = (w.age + partial) / KEEP, fade = (1 - t) * w.power;
 		if (fade <= 0.02F) {
 			return;
 		}
 		double open = w.wide * (1 + t * 2.3);
-		for (int s = -1; s <= 1; s += 2) {
-			for (int k = 0; k < 3; k++) {
-				int h = mix(w.seed, s * 5 + k);
-				if (h % 100 > 128 * (1 - t) - k * 16) {
-					continue;
-				}
-				double u = open - k * w.wide * 0.24 + (h / 100 % 10 - 5) * 0.022 * w.wide, size = (0.13 + h / 1000 % 10 * 0.016) * Math.sqrt(w.wide + 0.5);
-				tile(pose, out, w.at.add(w.side.scale(s * u)).subtract(cam), w.side, size, alpha(fade * (k == 0 ? 0.95F : 0.6F)) | (k == 0 ? 0xF4FCFC : 0xBFE9EA), light);
-			}
-		}
-		// 추진기가 휘저은 가운데 물
-		for (int k = 0; k < 4; k++) {
-			int h = mix(w.seed, 40 + k);
-			if (t > 0.55F || h % 100 > 105 * (1 - t * 1.8)) {
+		Vec3 along = new Vec3(-w.side.z, 0, w.side.x);
+		int edge = w.wide > 1 ? 9 : 5, mid = w.wide > 1 ? 16 : 7;
+		for (int k = 0; k < edge * 2 + mid; k++) {
+			int h = mix(w.seed, k), h2 = mix(h, 17);
+			boolean rim = k < edge * 2;
+			// 늦게까지 남는 칸과 먼저 꺼지는 칸이 섞인다
+			float life = (h % 1000) / 1000F, left = rim ? 1 - t * 1.15F : 1 - t * 1.9F;
+			if (life > left) {
 				continue;
 			}
-			double u = (k - 1.5 + (h / 100 % 10 - 5) * 0.07) * w.wide * 0.34;
-			tile(pose, out, w.at.add(w.side.scale(u)).subtract(cam), w.side, (0.14 + h / 1000 % 10 * 0.014) * Math.sqrt(w.wide + 0.5), alpha(fade * (1 - t * 1.6F) * 0.9F) | (h % 3 == 0 ? 0x8FE0E4 : 0xE9F8F8), light);
+			double a = (h2 % 1000) / 1000.0, u = rim ? (k % 2 == 0 ? 1 : -1) * open * (1 - a * a * 0.42) : (a * 2 - 1) * w.wide * (0.72 + t * 0.5), f = ((h2 / 1000 % 1000) / 1000.0 - 0.5) * w.wide * 0.9;
+			Vec3 at = w.at.add(w.side.scale(u)).add(along.scale(f));
+			int wideX = 1 + h2 % 3, wideZ = 1 + h2 / 7 % 3, pick = h / 1000 % 10;
+			int rgb = rim ? pick < 6 ? 0xF1FBFB : 0xB9E6E8 : pick < 4 ? 0xEAF8F8 : pick < 8 ? 0x9FDDE1 : 0x5FC6CE;
+			double x = Math.floor(at.x / GRAIN) * GRAIN, z = Math.floor(at.z / GRAIN) * GRAIN, y = at.y + (h2 % 5) * 0.004;
+			int c = alpha(Math.min(1, (left - life) * 5) * (0.35F + 0.6F * fade)) | rgb;
+			double x1 = x + wideX * GRAIN, z1 = z + wideZ * GRAIN;
+			put(pose, out, new Vec3[] {new Vec3(x - cam.x, y - cam.y, z - cam.z), new Vec3(x - cam.x, y - cam.y, z1 - cam.z), new Vec3(x1 - cam.x, y - cam.y, z1 - cam.z), new Vec3(x1 - cam.x, y - cam.y, z - cam.z)}, c, light, 0, 1, 0);
 		}
 	}
 
 	private static int alpha(float a) {
 		return Math.round(Math.clamp(a, 0, 1) * 255) << 24;
-	}
-
-	private static void tile(PoseStack.Pose pose, VertexConsumer out, Vec3 c, Vec3 side, double r, int color, int light) {
-		Vec3 a = side.scale(r), b = new Vec3(-side.z, 0, side.x).scale(r);
-		put(pose, out, new Vec3[] {c.subtract(a).subtract(b), c.subtract(a).add(b), c.add(a).add(b), c.add(a).subtract(b)}, color, light, 0, 1, 0);
 	}
 
 	private static void cube(PoseStack.Pose pose, VertexConsumer out, Vec3 c, float r, int rgb, int light) {

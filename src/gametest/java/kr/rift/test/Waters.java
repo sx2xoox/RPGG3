@@ -51,6 +51,18 @@ final class Waters {
 		});
 	}
 
+	/** 타고 있는 것을 사람째 북쪽을 보게 옮긴다. */
+	private void place(double x, double z) {
+		game.getServer().runOnServer(s -> me(s).getVehicle().teleportTo(s.overworld(), x, Ferry.SURFACE - 0.24, z, Set.of(), 180, 0, true));
+		ctx.waitTicks(8);
+		ctx.runOnClient(mc -> {
+			Vehicle v = Vehicle.driven(mc.player);
+			v.speed = 0;
+			v.setYRot(180);
+			mc.player.setYRot(180);
+		});
+	}
+
 	void ski() {
 		var in = ctx.getInput();
 		Ferry.Pier p = Ferry.PIERS.get(2);
@@ -115,21 +127,12 @@ final class Waters {
 		ctx.waitTicks(80);
 		in.releaseKey(InputConstants.KEY_SPACE);
 		// 부두를 들이받아도 뚫고 들어가지 않는다
-		ctx.runOnClient(mc -> {
-			Vehicle v = Vehicle.driven(mc.player);
-			v.setYRot(180);
-			v.setPos(p.x() - 6, v.getY(), p.edge() + 24);
-			mc.player.setYRot(180);
-		});
+		place(p.x() - 6, p.edge() + 24);
 		in.holdKey(InputConstants.KEY_W);
 		ctx.waitTicks(45);
 		in.releaseKey(InputConstants.KEY_W);
 		Mobs.until(ctx, game, "부두 앞에서 멈춘다", 5, q -> q.getZ() > p.edge() + 1 && Vehicle.driven(q) != null);
-		ctx.runOnClient(mc -> {
-			Vehicle v = Vehicle.driven(mc.player);
-			v.setPos(p.x() - 6, v.getY(), p.edge() + 3);
-			v.speed = 0;
-		});
+		place(p.x() - 6, p.edge() + 3);
 		ctx.waitTicks(20);
 		in.holdKey(InputConstants.KEY_LSHIFT);
 		Mobs.until(ctx, game, "부두 위로 내린다", 8, q -> !q.isPassenger() && q.getY() > 61.4);
@@ -176,7 +179,7 @@ final class Waters {
 		ctx.waitTicks(60);
 		turn(60, 12);
 		Shots.snapNow(ctx, "water_sail");
-		in.pressKey(InputConstants.KEY_LSHIFT);
+		in.holdKeyFor(InputConstants.KEY_LSHIFT, 4);
 		Mobs.until(ctx, game, "내리겠다고 알린다", 4, q -> ((FerrySeat) q.getVehicle()).want());
 		dock(3, 1);
 		Mobs.until(ctx, game, "다음 선착장에 내린다", 140, q -> !q.isPassenger() && q.position().distanceTo(Ferry.PIERS.get(3).quay()) < 2);

@@ -11,7 +11,9 @@ import kr.rift.world.Dock;
 import kr.rift.world.Nest;
 import kr.rift.world.Places;
 import kr.rift.world.Ruin;
+import kr.rift.world.Ferry;
 import kr.rift.world.Mall;
+import kr.rift.world.Park;
 import kr.rift.world.Sky;
 import kr.rift.world.Tunnel;
 import kr.rift.world.Site;
@@ -180,6 +182,17 @@ public final class Script {
 			.thanks("도구함은 계속 쓰셔도 됩니다. 자리는 아침보다 저녁이 좋습니다.")
 			.pay(40, Grade.FINE).plan(p -> List.of(new Goal(Goal.Type.FISH, "한강에서 낚시하기", List.of(), 3, List.of()), talk("오경수 반장에게 알리기")));
 
+		Ferry.Pier far = Ferry.PIERS.getLast();
+		new Draft("rv3", Contact.RIVER, "다시 다니는 유람선", new Place(far.name(), far.x(), 62, far.edge() - 4)).after("rv2")
+			.say("유람선이 이번 주부터 다시 다닙니다. 선착장 여섯 곳에 섭니다.", "그런데 물안개 선착장 쪽 안내판 시간이 맞는지 확인한 사람이 없습니다. 저는 뱃멀미가 있어서요.", "배를 타고 끝까지 한번 가 봐 주시겠습니까? 걸어가셔도 되긴 합니다.")
+			.accept("바람도 쐴 겸 다녀올게요.", "배다리에 서 계시면 됩니다. 뱃삯은 2천 원입니다.")
+			.ask("자리는 어디가 좋아요?", "위층 앞자리입니다. 해 질 때 타시면 더 좋고요. 사진으로만 봤습니다.")
+			.ask("더 빠른 건 없어요?", "상점에 제트스키가 들어왔답니다. 물가에서만 부를 수 있습니다. 과속은 모른 척하겠습니다.")
+			.report("시간표가 딱 맞던데요.", "다행입니다. 민원이 하나 줄었습니다.")
+			.report("경치가 좋았어요.", "그렇습니까. 멀미약을 사 둘 걸 그랬습니다.")
+			.thanks("선착장에서 낚시하시면 안 됩니다. 이건 꼭 말씀드려야 해서요.")
+			.pay(38, Grade.FINE).plan(p -> List.of(go(p), talk("오경수 반장에게 알리기")));
+
 		new Draft("mj3", Contact.MINJAE, "배달이 밀렸어요", market).after("mj2")
 			.say("큰일이에요. 배달 기사님 세 분이 한꺼번에 쉬신대요.", "앱에 주문이 쌓여서 별점이 떨어지고 있어요. 지금 삼 점 팔이에요.", "메신저 옆에 배달 칸 열어 드렸어요. 하나만 맡아 주시면 안 될까요?")
 			.accept("하나 가져다줄게요.", "짐 싣고 부딪히면 상해요. 케이크는 진짜 조심해 주세요.")
@@ -304,6 +317,33 @@ public final class Script {
 			.ask("직접 가시지 그래요?", "무릎이 둘 다 파업 중이야.")
 			.report("다녀왔습니다.", "어디 봅시다. 흠, 나쁘지 않아.").report("시계는 못 찾았어요.", "그럼 단골이 또 오겠군. 나쁘지 않아.")
 			.pay(44, Grade.FINE).plan(p -> List.of(go(p), escape(p, Mall.SITE), talk("차명길 사장에게 알리기")));
+		Place park = new Place("무지개동산", (int) Park.MOUTH.x, Y, (int) Park.MOUTH.z);
+		new Draft("mk4", Contact.MARKET, "밤마다 나오는 폐장 방송", park).after("mk3", "sc1").stage(2)
+			.say("북쪽에 무지개동산이라고 있었잖아요. 놀이공원 문 닫은 지 삼 년 됐지.", "요 며칠 밤마다 거기서 폐장 방송이 나온대요. 전기도 끊긴 데서.", "우리 조합에 거기서 솜사탕 팔던 양반이 있는데, 무서워서 짐을 못 찾으러 가요.")
+			.accept("제가 가 볼게요.", "표 끊으라는 소리가 들려도 끊지 마요. 창구에 사람이 있을 리가 없으니까.")
+			.ask("짐이 뭔데요?", "솜사탕 기계. 이십 년을 돌렸다는데 그걸 어떻게 버려요.")
+			.ask("안은 어떻대요?", "광장 땅이 갈라졌대요. 관람차 쪽은 구름다리로만 건너가고.")
+			.report("방송은 녹음이더라고요.", "그럼 그걸 누가 틀어요? 아니다, 말하지 마요. 나 오늘 혼자 자야 돼.")
+			.report("기계는 못 들고 나왔어요.", "그 큰 걸 어떻게 들고 와요. 사람이 나왔으면 됐지.")
+			.thanks("그 양반이 설탕은 아직 넉넉하대요. 언제 한번 들르래요.")
+			.pay(84, Grade.RARE).plan(p -> List.of(go(p), escape(p, Park.SITE), talk("박순자 회장에게 알리기")));
+
+		new Draft("hq_park", Contact.HQ, "표 받는 사람", park).after("mk4").stage(3)
+			.say("무지개동산 광장 계측기가 밤 열 시마다 끝까지 올라가요. 딱 폐장 시간에요.", "안에 비상 배전반이 세 개 있어요. 다 올리면 직원 통로 문이 열리는데, 그때 광장에서 뭐가 일어서요.", "예전 직원분께 여쭤보니까 매표원 자리 쪽이래요.")
+			.accept("배전반부터 올리겠습니다.", "관람차가 돌기 시작하면 광장 가운데는 비우세요.")
+			.ask("어떻게 상대하면 됩니까?", "말이 달려 나올 길은 바닥에 먼저 보여요. 비켜서고 나서 쏘세요.", "관람차가 도는 동안은 등이 비어요.")
+			.ask("배전반은 어디 있어요?", "관람차 기계실, 청룡열차 승강장, 회전목마 옆이에요.")
+			.report("광장이 조용해졌습니다.", "방금 열 시였는데 방송이 안 나왔어요. 이 시간에 퇴근하는 거 처음이에요.")
+			.report("표를 한 장 받아 왔습니다.", "뒷면에 날짜가 오늘이네요. 이건 안 본 걸로 할게요.")
+			.thanks("입장료는 청구하셔도 돼요. 처리해 드릴게요.")
+			.pay(130, Grade.EPIC).plan(p -> List.of(go(p), escape(p, Park.SITE), talk("상황실에 알리기")));
+
+		new Draft("sc_park", Contact.SCRAP, "놀이공원 부품", park).again().after("mk4")
+			.say("회전목마 말 한 마리에 얼마 하는지 아시오. 상태 좋으면 차 한 대 값이야.", "말은 무거우니 두고, 기계실 쪽 부품이나 챙겨 오시오.")
+			.accept("기계실부터 보고 올게요.", "관람차 밑으로는 다니지 마시오. 볼트가 삼 년째 안 조여졌으니까.")
+			.ask("말은 정말 안 사세요?", "들고 나올 수 있으면 사지. 자네 말고 말한테 하는 얘기요.")
+			.report("부품 챙겨 왔습니다.", "베어링이 살아 있네. 이런 건 이제 안 나와.").report("말이 쳐다보던데요.", "그럼 그 말은 안 사겠소.")
+			.pay(50, Grade.FINE).plan(p -> List.of(go(p), escape(p, Park.SITE), talk("차명길 사장에게 알리기")));
 		Place tunnel = new Place("갈마재터널", (int) Tunnel.MOUTH.x, Y, (int) Tunnel.MOUTH.z);
 		new Draft("hq_tunnel", Contact.HQ, "1,240미터", tunnel).after("sc1")
 			.say("동쪽 끝 갈마재터널 아시죠. 천장이 내려앉고 나서 이 년째 막혀 있어요.", "그런데 어젯밤 안쪽 비상전화가 울렸어요. 받으니까 바람 소리만 나고요.", "들어가서 전화기 상태만 보고 나와 주세요. 입구 철망 옆으로 사람 하나는 지나가요.")

@@ -47,7 +47,7 @@ public final class MapScreen extends RiftScreen {
 	private static final String[] RISK = {"", "안전", "낮음", "보통", "높음", "매우 높음"};
 
 	private enum Layer {
-		ZONE("구역"), METRO("지하철 노선"), JOB("의뢰"), BOSS("보스"), GO("빠른 이동");
+		ZONE("구역"), METRO("지하철과 유람선"), JOB("의뢰"), BOSS("보스"), GO("빠른 이동");
 
 		final String ko;
 
@@ -187,6 +187,9 @@ public final class MapScreen extends RiftScreen {
 		out.add(new Mark(Layer.BOSS, kr.rift.world.Park.MOUTH.x, kr.rift.world.Park.MOUTH.z, "무지개동산", null, -1, 4, "문 닫은 놀이공원입니다. 12분 안에 나와야 합니다. 비상 배전반 세 개를 올리면 관람차 앞 광장에서 매표원이 일어섭니다."));
 		out.add(new Mark(Layer.BOSS, Sky.MOUTH.x, Sky.MOUTH.z, "하늘 교차로", null, -1, 5, "북서쪽 산지 위로 네거리가 통째로 떠올라 있습니다. 침식 " + Sky.STAGE + "단계부터 길모퉁이의 석판을 타고 올라갑니다. 그 위에 군주가 있습니다."));
 		out.add(new Mark(Layer.BOSS, Dock.CENTER.x, Dock.CENTER.z, "좌초선", null, -1, 5, "항만 부두에 얹힌 화물선입니다. 경적을 울리면 깨어납니다. 여럿이 가는 것이 좋습니다."));
+		for (kr.rift.world.Ferry.Pier p : kr.rift.world.Ferry.PIERS) {
+			out.add(new Mark(Layer.METRO, p.x(), p.edge() - 6, p.name(), null, -1, 0, "한강 유람선이 섭니다. 배다리 앞에 서 있으면 탑니다. 뱃삯은 " + String.format("%,d", kr.rift.world.Ferry.FARE) + "원입니다."));
+		}
 		if (Siege.on()) {
 			out.add(new Mark(Layer.BOSS, Siege.site().x, Siege.site().z, "도시 침식 경보", null, -1, 2, Siege.name() + "에서 균열이 열렸습니다. 침식체가 세 차례 나오고, 마지막에 바위거인이 길 끝에 섭니다."));
 		}
@@ -424,6 +427,10 @@ public final class MapScreen extends RiftScreen {
 		if (m.station == HOME) {
 			d.icon(Hud.icon("dot"), x - 15, y - 15, 30, 0xC010181F);
 			d.icon(Hud.icon("home"), x - 10, y - 10, 20, hot ? 0xFFFFFFFF : 0xFFE4E9EC);
+		} else if (m.kind == Layer.METRO) {
+			d.icon(Hud.icon("dot"), x - 12, y - 12, 24, 0xFF10181F);
+			d.icon(Hud.icon("dot"), x - 10.5F, y - 10.5F, 21, 0xFF3F9FAE);
+			d.icon(Hud.icon("ferry"), x - 7, y - 7, 14, 0xFFFFFFFF);
 		} else if (m.kind == Layer.JOB) {
 			boolean tracked = ClientState.mail.tracked == m.who;
 			d.icon(Hud.icon("diamond"), x - 12, y - 12, 24, 0xFF10181F);
@@ -438,7 +445,7 @@ public final class MapScreen extends RiftScreen {
 		if (hot || m.station == HOME || named(m.kind) && scale < 5.2F) {
 			float w = d.width(m.name, 12, false), lx = x + 16;
 			d.panel(lx, y - 9, w + 12, 18, 2, CHIP, CHIP, 0);
-			d.text(m.name, lx + 6, y + 4.5F, 12, false, m.kind == Layer.JOB || m.station == HOME ? TEXT : m.risk > 3 ? 0xFFF3978E : 0xFFF6C07A);
+			d.text(m.name, lx + 6, y + 4.5F, 12, false, m.kind == Layer.JOB || m.kind == Layer.METRO || m.station == HOME ? TEXT : m.risk > 3 ? 0xFFF3978E : 0xFFF6C07A);
 		}
 	}
 
