@@ -242,6 +242,10 @@ public final class Hud {
 			float dx = (float) (Siege.site().x - px), dz = (float) (Siege.site().z - pz), k = (float) Math.min(1, (range - 4) / Math.max(1, Math.hypot(dx, dz)));
 			d.icon(icon("warn"), cx + rx(dx, dz, sin, cos) * k * r / range - 8, cy + ry(dx, dz, sin, cos) * k * r / range - 8, 16, HP);
 		}
+		if (Prey.on()) {
+			float dx = (float) (Prey.site().x - px), dz = (float) (Prey.site().z - pz), k = (float) Math.min(1, (range - 4) / Math.max(1, Math.hypot(dx, dz)));
+			d.icon(icon("warn"), cx + rx(dx, dz, sin, cos) * k * r / range - 7, cy + ry(dx, dz, sin, cos) * k * r / range - 7, 14, HEAT);
+		}
 		if (!below) {
 			float dx = (float) (Dock.HORN.getX() + 0.5 - px), dz = (float) (Dock.HORN.getZ() + 0.5 - pz);
 			if (dx * dx + dz * dz < (range - 4) * (range - 4)) {

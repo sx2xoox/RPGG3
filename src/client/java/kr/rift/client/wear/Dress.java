@@ -20,7 +20,7 @@ public final class Dress {
 	private final RenderType solid, glow;
 
 	private Dress(Outfit o) {
-		String name = "outfit_" + o.ordinal();
+		String name = o.art;
 		rig = new Rig(name);
 		solid = RenderTypes.entityCutout(Rift.id("textures/mob/" + name + ".png"));
 		glow = RenderTypes.eyes(Rift.id("textures/mob/" + name + "_glow.png"));

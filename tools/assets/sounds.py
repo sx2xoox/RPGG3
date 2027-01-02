@@ -41,6 +41,27 @@ S = {
     'mob.sentinel.lock': [('block/copper_bulb/toggle', 1, 1.8)],
     'mob.bulwark.4': [('mob/ravager/idle#8', .8, .6), ('block/heavy_core/step#4', .8, .6)],
     'mob.bulwark.5': [('mob/ravager/roar#4', .6, .7)],
+    'mob.teller.4': [('mob/warden/roar_#5', .8, .65), ('tile/piston/in', .9, .5)],
+    'mob.teller.5': [('mob/ravager/roar#4', .8, .6), ('block/chain/break#4', .8, .6)],
+    'mob.teller.6': [('mob/horse/idle#3', 1, .7), ('block/beacon/activate', .6, .6)],
+    'mob.teller.7': [('minecart/base', .9, .7), ('block/chain/step#6', 1, .5)],
+    'mob.teller.8': [('mob/ghast/fireball4', 1, .5), ('mob/warden/roar_#5', .6, .7)],
+    'mob.teller.9': [('mob/warden/roar_#5', 1, .5), ('item/trident/thunder#2', 1, .6)],
+    'mob.teller.10': [('item/trident/thunder#2', 1, .6), ('item/armor/equip_netherite#4', 1, .4)],
+    'mob.teller.11': [('block/beacon/deactivate', 1, .5), ('block/chain/break#4', 1, .5)],
+    'mob.hound_elite.4': [('mob/ravager/idle#8', .9, .9), ('block/chain/step#6', .8, .7)],
+    'mob.hound_elite.5': [('mob/ravager/bite#3', .9, .8), ('tile/piston/in', .6, .9)],
+    'mob.hound_elite.6': [('block/respawn_anchor/charge#3', .9, .9), ('block/amethyst/resonate#4', .9, .8)],
+    'mob.hound_elite.7': [('mob/ravager/roar#4', .9, .85), ('block/chain/break#4', .6, .7)],
+    'mob.sentinel_elite.4': [('block/iron_door/open#4', .8, .6), ('block/chain/step#6', .9, .6)],
+    'mob.sentinel_elite.5': [('block/beacon/activate', .9, .8), ('block/copper_bulb/toggle', .9, .5)],
+    'mob.sentinel_elite.6': [('block/deepslate/break#4', .9, .5), ('block/heavy_core/step#4', .8, .5)],
+    'mob.sentinel_elite.7': [('block/deepslate/break#4', 1, .6), ('mob/ravager/roar#4', .5, 1.2)],
+    'mob.bulwark_elite.4': [('mob/ravager/roar#4', .8, .6), ('block/heavy_core/step#4', .9, .5)],
+    'mob.bulwark_elite.5': [('mob/ravager/idle#8', .9, .6), ('block/deepslate/break#4', .6, .6)],
+    'mob.bulwark_elite.6': [('mob/ravager/roar#4', .8, .5), ('block/heavy_core/step#4', 1, .5)],
+    'mob.bulwark_elite.7': [('block/deepslate/break#4', 1, .5), ('tile/piston/in', .8, .5)],
+    'mob.bulwark_elite.8': [('item/armor/equip_netherite#4', 1, .5), ('random/explode#4', .4, .7)],
     'mob.colossus.4': [('mob/warden/agitated_#6', .8, .8), ('block/chain/break#4', .8, .5)],
     'mob.colossus.5': [('block/chain/break#4', 1, .5), ('mob/warden/agitated_#6', .6, 1.1)],
     'mob.colossus.6': [('mob/warden/roar_#5', .6, .8)],
@@ -133,6 +154,8 @@ S = {
     'train_out': [('item/elytra/elytra_loop', .3, .6), ('block/beacon/activate', .3, .6)],
     'train_open': [('block/iron_door/open#4', .5, .7), ('random/fizz', .15, 1.4)],
     'train_chime': [('note/icechime', .5, 1.2), ('note/icechime', .4, .95)],
+    'ferry_horn': [('item/goat_horn/call1', .5, .5)],
+    'ferry_bell': [('block/bell/bell_use01', .6, .8)],
     'train_run': [('minecart/inside', .9, 1)],
     # 상점
     'buy': [('item/bundle/drop_contents#3', .8, 1), ('item/armor/equip_leather#6', .5, 1.2)],
@@ -160,7 +183,7 @@ S = {
     'tick': [('random/wood_click', .25, 1.7)],
     'equip': [('item/armor/equip_netherite#4', .9, 1), ('item/crossbow/loading_end', .5, .9)],
 }
-FAR = {'siren', 'tear', 'thunder', 'train_in', 'train_out', 'train_open', 'train_chime', 'shot', 'shot_hot', 'rail', 'lob', 'blast', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
+FAR = {'ferry_horn', 'ferry_bell', 'siren', 'tear', 'thunder', 'train_in', 'train_out', 'train_open', 'train_chime', 'shot', 'shot_hot', 'rail', 'lob', 'blast', 'shock', 'burst', 'ray', 'slam', 'shatter', 'bolt', 'drop.4'}
 
 
 def make():
@@ -173,5 +196,5 @@ def make():
             base, _, n = f.partition('#')
             files = [f'{base}{k}' for k in range(1, int(n) + 1)] if n else [base]
             if have: files = [x for x in files if x in have] or ERR.append(f'없는 소리 {f}') or []
-            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain', 'mob.wreck', 'mob.titan', 'mob.manager', 'mob.archon', 'horn')) else {})} for x in files]}
+            out[name + (f'.{i + 1}x' if i else '')] = {'sounds': [{'name': x, 'volume': vol, 'pitch': pitch, **({'attenuation_distance': 40} if name in FAR or name.startswith(('mob.colossus', 'mob.lasttrain', 'mob.wreck', 'mob.titan', 'mob.manager', 'mob.archon', 'mob.teller', 'mob.hound_elite', 'mob.sentinel_elite', 'mob.bulwark_elite', 'horn')) else {})} for x in files]}
     save_json(f'{ASSETS}/sounds.json', out)

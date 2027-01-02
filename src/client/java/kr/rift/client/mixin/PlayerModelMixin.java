@@ -1,7 +1,6 @@
 package kr.rift.client.mixin;
 
 import kr.rift.client.ride.Riding;
-import kr.rift.ride.Ride;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -16,7 +15,7 @@ abstract class PlayerModelMixin {
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("TAIL"))
 	private void rift$ride(AvatarRenderState s, CallbackInfo ci) {
 		Riding.Seat seat = s.getData(Riding.SEAT);
-		if (seat == null || seat.ride() != Ride.BIKE) {
+		if (seat == null || !seat.ride().open()) {
 			return;
 		}
 		HumanoidModel<?> m = (HumanoidModel<?>) (Object) this;

@@ -44,6 +44,7 @@ public final class Rift implements ModInitializer {
 		kr.rift.street.Street.register();
 		kr.rift.world.Dock.register();
 		kr.rift.world.Alarm.register();
+		kr.rift.world.Hunt.register();
 		Armory.register();
 		kr.rift.grow.Training.register();
 		kr.rift.codex.Codex.register();
@@ -51,6 +52,7 @@ public final class Rift implements ModInitializer {
 		Garage.register();
 		Shop.register();
 		Commute.register();
+		kr.rift.ride.FerrySeat.register();
 		kr.rift.ride.Travel.register();
 		kr.rift.home.Home.register();
 		kr.rift.wear.Outfit.register();

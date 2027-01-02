@@ -3,14 +3,15 @@ sys.path.insert(0, os.path.dirname(__file__))
 import kit
 for d in ('models', 'textures', 'blockstates', 'items', 'lang', 'font', 'mob'):
     shutil.rmtree(f'{kit.ASSETS}/{d}', ignore_errors=True)
-import importlib
-for m in ('materials', 'signs', 'props', 'weapons', 'gear', 'hud', 'mobs', 'erosion', 'districts', 'rides', 'shop', 'relics', 'metro', 'ruin', 'ruinmobs', 'workshop', 'fishing', 'wreck', 'front', 'perks', 'worldmap', 'home', 'outfits', 'mall', 'people', 'traffic', 'alarm', 'bosses', 'archon', 'tunnel', 'codex', 'sounds'):
+import importlib, time
+TOOK = []
+for m in ('materials', 'signs', 'props', 'weapons', 'gear', 'hud', 'mobs', 'erosion', 'districts', 'rides', 'shop', 'relics', 'metro', 'ruin', 'ruinmobs', 'workshop', 'fishing', 'wreck', 'front', 'perks', 'worldmap', 'home', 'outfits', 'suits', 'mall', 'people', 'traffic', 'alarm', 'bosses', 'archon', 'elites', 'fair', 'tunnel', 'park', 'boats', 'codex', 'sounds'):
     if os.path.exists(f'{os.path.dirname(os.path.abspath(__file__))}/{m}.py'):
-        importlib.import_module(m).make()
+        t = time.time(); importlib.import_module(m).make(); TOOK.append((round(time.time() - t, 1), m))
 kit.finish()
-print(len(kit.blocks), 'blocks')
+print(len(kit.blocks), 'blocks'); print('오래 걸린 것', sorted(TOOK)[-12:])
 if kit.ERR:
-    raise SystemExit(f'범위를 벗어난 모델 요소 {len(kit.ERR)}개')
+    raise SystemExit(f'잘못된 것 {len(kit.ERR)}개: {kit.ERR}')
 
 # 통째로 투명한 그림은 게임에서 조용히 안 보이기만 하므로 여기서 잡는다
 import glob

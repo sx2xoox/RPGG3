@@ -64,6 +64,16 @@ public final class Shots implements FabricClientGameTest {
 		new Shot("below_dynamo", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("below_dozer", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("below_lasttrain", 22, 65, 0.5, 90, 0, 12900),
+		new Shot("water_ski", -250, 66, 760, 180, 0, 12700),
+		new Shot("water_ferry_run", -250, 66, 760, 180, 0, 12700),
+		new Shot("park_look", 684.5, 65, -711.5, 180, 0, 13100),
+		new Shot("park_run", 684.5, 65, -707.5, 180, 0, 13100),
+		new Shot("elite_look", 0.5, 65, 15, 180, -8, 13100),
+		new Shot("elite_hunt", 0.5, 65, 13, 180, -4, 13100),
+		new Shot("elite_alpha", 18, 65, 0.5, 90, 0, 13100),
+		new Shot("elite_lamp", 18, 65, 0.5, 90, 0, 13100),
+		new Shot("elite_golem", 18, 65, 0.5, 90, 0, 13100),
+		new Shot("elite_teller", 18, 65, 0.5, 90, 0, 13100),
 		new Shot("hunt_hound", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("hunt_sentinel", 18, 65, 0.5, 90, 0, 12900),
 		new Shot("hunt_bulwark", 18, 65, 0.5, 90, 0, 12900),
@@ -286,7 +296,15 @@ public final class Shots implements FabricClientGameTest {
 				if (s.name.equals("guns")) {
 					Guns.run(ctx, game);
 				}
-				if (s.name.startsWith("raid") || s.name.startsWith("mall") || s.name.startsWith("tunnel") || s.name.startsWith("sky")) {
+				if (s.name.startsWith("water")) {
+					Waters w = new Waters(ctx, game);
+					if (s.name.equals("water_ski")) {
+						w.ski();
+					} else {
+						w.ferry();
+					}
+				}
+				if (s.name.startsWith("raid") || s.name.startsWith("mall") || s.name.startsWith("tunnel") || s.name.startsWith("sky") || s.name.startsWith("park")) {
 					Raids.run(ctx, game, s.name);
 					continue;
 				}
@@ -296,6 +314,10 @@ public final class Shots implements FabricClientGameTest {
 				}
 				if (s.name.startsWith("below_")) {
 					Mobs.below(ctx, game, s.name);
+					continue;
+				}
+				if (s.name.startsWith("elite_")) {
+					Elites.run(ctx, game, s.name);
 					continue;
 				}
 				if (s.name.startsWith("hunt") || s.name.equals("boss")) {

@@ -107,6 +107,7 @@ public final class CityPlan {
 		Subway.build(c);
 		Ruin.build(c);
 		Tunnel.build(c);
+		Park.build(c);
 		Sky.build(c);
 	}
 
@@ -158,6 +159,7 @@ public final class CityPlan {
 				switch (l.zone()) {
 					case OLDTOWN -> Oldtown.column(c, l, x, z);
 					case APT -> Apartments.column(c, l, x, z);
+					case PARK -> Park.column(c, x, z);
 					case INDUSTRY -> Harbor.plantColumn(c, l, x, z);
 					default -> {
 						int in = Math.floorMod(z, PZ);

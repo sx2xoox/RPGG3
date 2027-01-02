@@ -50,7 +50,7 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 	public void extractRenderState(MeshBlock.Entity be, State s, float partial, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
 		BlockEntityRenderer.super.extractRenderState(be, s, partial, camera, crumbling);
 		s.mesh = ((MeshBlock) be.getBlockState().getBlock()).mesh;
-		if (LARGE.contains(s.mesh)) {
+		if (LARGE.contains(s.mesh) || s.mesh.startsWith("park_")) {
 			// 뿌리 칸은 물속이나 기초 안이라 어둡다. 큰 구조물은 하늘빛을 그대로 받는다
 			s.lightCoords = 15 << 20;
 		}
@@ -82,6 +82,30 @@ public final class MeshRenderer implements BlockEntityRenderer<MeshBlock.Entity,
 		}
 		if (s.mesh.startsWith("sky_rock")) {
 			pose.move("rock", 0, Mth.sin(s.age * 0.017F) * 9, 0).turn("rock", Mth.sin(s.age * 0.011F) * 12, s.age * 0.12F, Mth.sin(s.age * 0.008F) * 8);
+		}
+		if (s.mesh.equals("park_wheel")) {
+			for (int i = 0; i < 16; i++) {
+				if (i != 5) {
+					pose.turn("g" + i, 0, 0, Mth.sin(s.age * 0.023F + i * 1.7F) * 5);
+				}
+			}
+		}
+		if (s.mesh.equals("park_carousel")) {
+			pose.turn("spin", 0, s.age * 0.3F % 360, 0);
+			for (int i = 0; i < 16; i++) {
+				pose.move("h" + i, 0, Mth.sin(s.age * 0.04F + i * 2.4F) * 5, 0);
+			}
+		}
+		if (s.mesh.equals("park_lantern") || s.mesh.equals("park_carousel")) {
+			// 전구와 등불 둘레의 따뜻한 빛
+			boolean lamp = s.mesh.equals("park_lantern");
+			float r = lamp ? 2.6F : 11;
+			stack.pushPose();
+			stack.translate(0.5F, lamp ? 5.1F : 4.6F, 0.5F);
+			stack.rotate(camera.orientation);
+			stack.translate(0, 0, lamp ? 0.5 : 0);
+			out.submitCustomGeometry(stack, Halo.TYPE, (p, b) -> Halo.draw(p, b, Vec3.ZERO, new Vec3(r, 0, 0), new Vec3(0, lamp ? r : 5, 0), 0xFFA850, lamp ? 0.42F : 0.2F));
+			stack.popPose();
 		}
 		int g = Math.round(232 + 23 * Mth.sin(s.age * 0.045F));
 		stack.pushPose();

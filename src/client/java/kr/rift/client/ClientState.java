@@ -73,6 +73,7 @@ public final class ClientState {
 
 	/** 도시 침식 경보의 지금. */
 	public static Packets.Alarm alarm = Packets.Alarm.NONE;
+	public static Packets.Hunt hunt = Packets.Hunt.NONE;
 
 	/** 피격 때 화면 가장자리 붉기. */
 	public static float hurt;
@@ -122,7 +123,8 @@ public final class ClientState {
 	/** 새 탈것이 생기면 부르는 법을 알린다. */
 	public static void purse(Purse p, boolean first) {
 		if (!first && p.rides.size() > purse.rides.size()) {
-			tip(p.last.ko + (p.last == Ride.SEDAN ? "이" : "가") + " 생겼습니다 · " + Keys.RIDE.getTranslatedKeyMessage().getString().toUpperCase() + " 키로 부르기", true);
+			Ride r = p.rides.stream().filter(o -> !purse.rides.contains(o)).findFirst().orElse(p.last);
+			tip(r.ko + (r == Ride.SEDAN ? "이" : "가") + " 생겼습니다 · " + (r.boat() ? "물가에서 " : "") + Keys.RIDE.getTranslatedKeyMessage().getString().toUpperCase() + " 키로 부르기", true);
 		}
 		if (!first && p.money > purse.money) {
 			Finds.money(p.money - purse.money);

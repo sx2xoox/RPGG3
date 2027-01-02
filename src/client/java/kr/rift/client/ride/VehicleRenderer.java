@@ -45,7 +45,7 @@ public final class VehicleRenderer extends EntityRenderer<Vehicle, VehicleRender
 		rig = RIGS.computeIfAbsent(ride, r -> new Rig(r.id()));
 		solid = RenderTypes.entityCutout(Rift.id("textures/mob/" + ride.id() + ".png"));
 		glow = RenderTypes.eyes(Rift.id("textures/mob/" + ride.id() + "_glow.png"));
-		shadowRadius = ride == Ride.BIKE ? 0.7F : 1.6F;
+		shadowRadius = ride.boat() ? 0 : ride == Ride.BIKE ? 0.7F : 1.6F;
 	}
 
 	@Override
@@ -77,13 +77,13 @@ public final class VehicleRenderer extends EntityRenderer<Vehicle, VehicleRender
 		stack.pushPose();
 		stack.rotate(Axis.YP.rotationDegrees(180 - s.yaw));
 		stack.rotate(Axis.XP.rotationDegrees(s.pitch));
-		stack.rotate(Axis.ZP.rotationDegrees(ride == Ride.BIKE ? -s.lean : 0));
+		stack.rotate(Axis.ZP.rotationDegrees(ride.open() ? -s.lean : 0));
 		stack.scale(ride.scale, ride.scale, ride.scale);
 		Rig.Pose pose = rig.pose();
 		float r = ride == Ride.SUV ? 6.8F / 16 : 5.5F / 16, spin = -s.rolled / ride.scale / r * Mth.RAD_TO_DEG % 360;
 		if (ride == Ride.BIKE) {
 			pose.turn("fork", 0, -s.steer * 0.6F, 0).turn("front", spin, 0, 0).turn("back", spin, 0, 0);
-		} else {
+		} else if (!ride.boat()) {
 			// 차체만 기울고 바퀴는 땅에 붙어 있다
 			pose.turn("body", 0, 0, -s.lean * 0.16F);
 			for (String w : new String[] {"fl", "fr", "bl", "br"}) {
@@ -116,8 +116,9 @@ public final class VehicleRenderer extends EntityRenderer<Vehicle, VehicleRender
 			case BIKE -> new Vec3[] {new Vec3(3.05 / 16, 15 / 16.0, 15.4 / 16), new Vec3(-3.05 / 16, 15 / 16.0, 15.4 / 16)};
 			case SEDAN -> new Vec3[] {new Vec3(14.2 / 16, 16.2 / 16, 27.2 / 16), new Vec3(-14.2 / 16, 16.2 / 16, 27.2 / 16)};
 			case SUV -> new Vec3[] {new Vec3(4 / 16.0, 17 / 16.0, 39 / 16.0), new Vec3(-4 / 16.0, 17 / 16.0, 39 / 16.0)};
+			case JETSKI -> new Vec3[] {new Vec3(0, 17.1 / 16, 30.3 / 16)};
 		};
-		float len = (0.25F + s.power * 1.15F) * (0.9F + 0.12F * Mth.sin(s.age * 2.7F)), wide = ride == Ride.BIKE ? 0.09F : 0.11F;
+		float len = (0.25F + s.power * 1.15F) * (0.9F + 0.12F * Mth.sin(s.age * 2.7F)), wide = ride == Ride.BIKE ? 0.09F : ride.boat() ? 0.16F : 0.11F;
 		if (ride == Ride.SUV && !s.boost) {
 			len = 0;
 		}

@@ -111,6 +111,9 @@ public final class Armory {
 			Training.gain(p, Market.bounty(name, m.stage) / 400);
 			Workshop.drop(p, name);
 			kr.rift.codex.Codex.note(p, "kill." + name);
+			if (m instanceof kr.rift.mob.Elite) {
+				kr.rift.codex.Codex.note(p, "hunt");
+			}
 		}
 	}
 

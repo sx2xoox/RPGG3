@@ -106,7 +106,7 @@ public final class Riding {
 			x = v.getX();
 			y = v.getY();
 			z = v.getZ();
-			float f = Math.min(1.4F, Math.abs(v.speed) / v.ride.top), low = v.ride == Ride.BIKE ? 1.15F : v.ride == Ride.SEDAN ? 0.85F : 0.65F;
+			float f = Math.min(1.4F, Math.abs(v.speed) / v.ride.top), low = v.ride.open() ? v.ride.boat() ? 1 : 1.15F : v.ride == Ride.SEDAN ? 0.85F : 0.65F;
 			float loud = wind ? Math.max(0, f - 0.3F) * 0.7F : 0.35F + f * 0.5F;
 			volume += (loud - volume) * 0.25F;
 			float want = wind ? 0.8F + f * 0.3F : low * (0.7F + f * 0.75F) * (v.boosting() ? 1.15F : 1);

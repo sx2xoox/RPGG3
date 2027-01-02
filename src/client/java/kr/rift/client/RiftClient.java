@@ -53,6 +53,10 @@ public final class RiftClient implements ClientModInitializer {
 		mob(RiftMobs.WRECK, "wreck", Motions::wreck, 4.4F, true);
 		mob(RiftMobs.MANAGER, "manager", Motions::manager, 2.6F, true);
 		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, RiftMobs.ARCHON, ctx -> new RiftMobRenderer<>(ctx, "archon", Motions::archon, 5, false, 1.5F));
+		mob(RiftMobs.TELLER, "teller", Motions::teller, 3.2F, false);
+		mob(RiftMobs.ALPHA, "hound_elite", Motions::alpha, 2, false);
+		mob(RiftMobs.LAMPPOST, "sentinel_elite", Motions::lamppost, 1.6F, false);
+		mob(RiftMobs.GOLEM, "bulwark_elite", Motions::golem, 2.8F, false);
 		mob(RiftMobs.JELLY, "jelly", Motions::jelly, 0.6F, false);
 		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, RiftMobs.TITAN, ctx -> new RiftMobRenderer<>(ctx, "titan", Motions::titan, 7, false, 2.7F));
 		for (Ride r : Ride.values()) {
@@ -61,7 +65,9 @@ public final class RiftClient implements ClientModInitializer {
 		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, kr.rift.street.Street.CAR, kr.rift.client.street.CarRenderer::new);
 		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, kr.rift.street.Street.PERSON, kr.rift.client.street.PersonRenderer::new);
 		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, MetroSeat.TYPE, NoopRenderer::new);
+		EntityRenderers.register((WritableRegistry<EntityRendererProvider<?>>) BuiltInClientRegistries.ENTITY_RENDERER, kr.rift.ride.FerrySeat.TYPE, NoopRenderer::new);
 		Trains.register();
+		kr.rift.client.ride.Boats.register();
 		Keys.register();
 		Effects.register();
 		Hud.register();

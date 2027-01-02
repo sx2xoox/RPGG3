@@ -198,6 +198,7 @@ public final class Alerts {
 			return;
 		}
 		Siege.marks(d, mc, p);
+		Prey.marks(d, mc, p);
 		if (ClientState.pin != null) {
 			if (ClientState.pin.far(p.getX(), p.getZ()) < 8) {
 				ClientState.pin = null;

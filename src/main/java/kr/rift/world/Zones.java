@@ -15,7 +15,7 @@ import java.util.Map;
  */
 public final class Zones {
 	public enum Zone {
-		DOWNTOWN("도심"), OLDTOWN("시장 골목"), APT("아파트 단지"), INDUSTRY("공단"), PORT("항만"), RIVER("한강"), HILL("외곽 산지"), SEA("바다");
+		DOWNTOWN("도심"), OLDTOWN("시장 골목"), APT("아파트 단지"), INDUSTRY("공단"), PORT("항만"), RIVER("한강"), HILL("외곽 산지"), SEA("바다"), PARK("무지개동산");
 
 		public final String label;
 
@@ -77,6 +77,14 @@ public final class Zones {
 				if (!LOTS.containsKey(key(i, j))) {
 					group(i, j);
 				}
+			}
+		}
+		// 놀이공원은 단지 하나를 통째로 쓴다. 이웃 필지는 그대로 둔다
+		Lot park = new Lot(Park.I, Park.J, Park.WI, Park.HJ, Zone.PARK);
+		for (int i = Park.I; i < Park.I + Park.WI; i++) {
+			for (int j = Park.J; j < Park.J + Park.HJ; j++) {
+				MAP[i - I0][j - J0] = Zone.PARK;
+				LOTS.put(key(i, j), park);
 			}
 		}
 	}

@@ -40,7 +40,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** 타고 다니는 바이크와 차. 운전하는 사람의 화면에서 움직임을 계산하고 서버가 확인한다. */
+/** 타고 다니는 바이크와 차, 물 위의 제트스키. 운전하는 사람의 화면에서 움직임을 계산하고 서버가 확인한다. */
 public final class Vehicle extends Entity {
 	private static final Map<Ride, EntityType<Vehicle>> TYPES = new EnumMap<>(Ride.class);
 	private static final EntityDataAccessor<Boolean> BOOST = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.BOOLEAN);
@@ -141,22 +141,48 @@ public final class Vehicle extends Entity {
 		}
 	}
 
+	/** 이 자리의 물 높이. 물이 없으면 NaN. */
+	private double surface() {
+		for (int y = Mth.floor(getY()) + 2; y >= Mth.floor(getY()) - 1; y--) {
+			net.minecraft.core.BlockPos b = net.minecraft.core.BlockPos.containing(getX(), y, getZ());
+			var f = level().getFluidState(b);
+			if (!f.isEmpty()) {
+				return y + f.getHeight(level(), b);
+			}
+		}
+		return Double.NaN;
+	}
+
+	/** 물에 뜨는 힘. 달리면 조금 더 떠오르고 물결에 흔들린다. */
+	private double buoy(double surface) {
+		double want = surface - 0.24 + Math.min(0.16, Math.abs(speed) * 0.09) + 0.045 * Math.sin(tickCount * 0.16) + 0.05 * Math.min(1, Math.abs(speed)) * Math.sin(tickCount * 0.71);
+		return Math.clamp((want - getY()) * 0.32, -0.35, 0.3);
+	}
+
 	private void coast() {
 		Vec3 v = getDeltaMovement();
+		double water = ride.boat() ? surface() : Double.NaN;
+		if (!Double.isNaN(water) && getY() < water + 0.2) {
+			setDeltaMovement(v.x * 0.9, buoy(water), v.z * 0.9);
+			move(MoverType.SELF, getDeltaMovement());
+			return;
+		}
 		setDeltaMovement(v.x * 0.6, onGround() ? -0.08 : v.y - 0.08, v.z * 0.6);
 		move(MoverType.SELF, getDeltaMovement());
 	}
 
 	private void drive(float gas, float side, boolean stop) {
-		boolean ground = onGround();
+		double water = ride.boat() ? surface() : Double.NaN;
+		boolean afloat = !Double.isNaN(water) && getY() < water + 0.25, ground = ride.boat() ? afloat : onGround();
 		if (ground) {
 			speed = ride.push(speed, gas, stop, boosting(), getControllingPassenger() instanceof Player p ? 1 + Training.of(p).value(Perk.DRIVING) / 100 : 1);
 			if (load() == 2) {
 				speed = Math.min(speed, ride.top * (boosting() ? 1.1F : 0.82F));
 			}
 		}
-		if (isInWater()) {
-			speed *= 0.86F;
+		if (ride.boat() ? !afloat && onGround() : isInWater()) {
+			speed = ride.boat() ? Math.clamp(gas * 0.07F, -0.07F, 0.05F) : speed * 0.86F;      // 뭍에 오른 배는 기어서만 물러난다
+			ground |= ride.boat();
 		}
 		float turn = -Math.signum(side) * ride.turn(speed, stop) * (ground ? 1 : 0.35F);
 		turned += (turn - turned) * 0.35F;
@@ -167,7 +193,11 @@ public final class Vehicle extends Entity {
 		Vec3 f = ahead(getYRot()), r = new Vec3(-f.z, 0, f.x), v = getDeltaMovement();
 		double drift = v.dot(r) * (ground ? stop ? 0.94 : ride.slide : 1), fwd = ground ? speed : v.dot(f);
 		Vec3 go = f.scale(fwd).add(r.scale(drift));
-		double fall = ground ? Math.min(v.y, 0) - 0.08 : v.y - 0.08;
+		double fall = afloat ? buoy(water) : ground ? Math.min(v.y, 0) - 0.08 : v.y - 0.08;
+		if (ride.boat() && kr.rift.world.Ferry.hits(getX() + go.x * 2, getZ() + go.z * 2, 1, MetroSeat.clock) && !kr.rift.world.Ferry.hits(getX(), getZ(), 0.5, MetroSeat.clock)) {
+			crash(go);
+			go = Vec3.ZERO;
+		}
 		if (!blocked(position(), getYRot()) && blocked(position().add(go), getYRot())) {
 			crash(go);
 			go = Vec3.ZERO;
@@ -180,7 +210,7 @@ public final class Vehicle extends Entity {
 		if (horizontalCollision && want > 0.12 && got < want * 0.55) {
 			crash(go);
 		} else {
-			setDeltaMovement(go.x, onGround() ? 0 : getDeltaMovement().y, go.z);
+			setDeltaMovement(go.x, onGround() || afloat ? 0 : getDeltaMovement().y, go.z);
 		}
 	}
 
@@ -223,10 +253,15 @@ public final class Vehicle extends Entity {
 			speed += (go - speed) * 0.4F;
 		}
 		rolled += go;
-		float hard = ride == Ride.BIKE ? 7.5F : -1.1F;      // 바이크는 안쪽으로, 차는 바깥쪽으로 기운다
+		float hard = ride == Ride.BIKE ? 7.5F : ride.boat() ? 4.6F : -1.1F;      // 바이크와 제트스키는 안쪽으로, 차는 바깥쪽으로 기운다
 		lean += (Math.clamp(yaw * go * hard, -34, 34) - lean) * 0.25F;
 		steer += (Math.clamp(yaw * (Math.abs(go) < 0.05F ? 0 : 7), -28, 28) - steer) * 0.35F;
 		float slope = moved.horizontalDistance() > 0.05 ? (float) (Math.atan2(moved.y, moved.horizontalDistance()) * Mth.RAD_TO_DEG) * Math.signum(go) : 0;
+		if (ride.boat()) {
+			// 붙을 때 뱃머리가 들리고, 물결을 탈 때 끄덕인다
+			float k = Math.min(1, Math.abs(go) / ride.top);
+			slope = slope * 0.3F + 9 * k * (1.4F - k) + Mth.sin(tickCount * 0.71F) * 1.6F * k;
+		}
 		pitch += (Math.clamp(slope, -28, 28) - pitch) * 0.18F;
 	}
 
@@ -313,6 +348,23 @@ public final class Vehicle extends Entity {
 	public Vec3 getDismountLocationForPassenger(LivingEntity e) {
 		Vec3 f = ahead(getYRot()), left = new Vec3(f.z, 0, -f.x);
 		double side = ride.width / 2 + 0.55, end = ride.reach + ride.width / 2 + 0.6;
+		if (ride.boat()) {
+			// 가까운 부두나 둔치가 있으면 그 위에, 없으면 물에 내린다
+			Vec3 best = null;
+			for (int dx = -3; dx <= 3; dx++) {
+				for (int dz = -3; dz <= 3; dz++) {
+					for (int dy = 0; dy <= 5; dy++) {
+						Vec3 at = new Vec3(Mth.floor(getX()) + dx + 0.5, Mth.floor(getY()) + dy * 0.5, Mth.floor(getZ()) + dz + 0.5);
+						AABB box = e.getDimensions(Pose.STANDING).makeBoundingBox(at);
+						if ((best == null || at.distanceTo(position()) < best.distanceTo(position())) && level().noCollision(e, box) && !level().noCollision(e, box.move(0, -0.1, 0)) && level().getFluidState(net.minecraft.core.BlockPos.containing(at)).isEmpty()) {
+							best = at;
+						}
+					}
+				}
+			}
+			e.setPose(Pose.STANDING);
+			return best != null ? best : position().add(left.scale(side)).add(0, 0.3, 0);
+		}
 		for (Vec3 o : new Vec3[] {left.scale(side), left.scale(-side), f.scale(-end), f.scale(end)}) {
 			for (double y : new double[] {0, 1, -1}) {
 				Vec3 at = position().add(o).add(0, y, 0);

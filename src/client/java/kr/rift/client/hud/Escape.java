@@ -51,9 +51,9 @@ final class Escape {
 		} else if (r.left() * 20 <= Raid.LAST) {
 			Alerts.lines(d, open + Raid.by(open) + " 탈출", "시간이 다 되면 두 개만 남기고 모두 잃습니다", Hud.HP);
 		} else if (r.lit() > 0 && r.lit() < site.breakers().size()) {
-			Alerts.lines(d, "비상 배전반 올리기  " + r.lit() + "/" + site.breakers().size(), site.boss().isEmpty() ? "모두 올리면 " + site.exits().get(2).name() + "가 움직입니다" : "모두 올리면 4층 행사장에 불이 들어옵니다", Hud.HEAT);
+			Alerts.lines(d, "비상 배전반 올리기  " + r.lit() + "/" + site.breakers().size(), site.boss().isEmpty() ? "모두 올리면 " + site.exits().get(2).name() + "가 움직입니다" : "모두 올리면 " + site.hall() + "에 불이 들어옵니다", Hud.HEAT);
 		} else if (r.lit() > 0 && (r.exits() & 4) == 0) {
-			Alerts.lines(d, "4층 행사장으로", "화물 승강기 열쇠를 가진 것이 거기 있습니다", Hud.HEAT);
+			Alerts.lines(d, site.hall() + "으로", site.why(), Hud.HEAT);
 		} else if (site == kr.rift.world.Sky.SITE && (r.exits() & 4) == 0) {
 			Alerts.lines(d, "교차로 가운데로", "다가가면 하늘에서 군주가 내려옵니다", Hud.HEAT);
 		} else if (r.count() == 0) {

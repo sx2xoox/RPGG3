@@ -52,6 +52,7 @@ public final class Market {
 			case BIKE -> 900_000;
 			case SEDAN -> 3_600_000;
 			case SUV -> 4_800_000;
+			case JETSKI -> 2_400_000;
 		};
 	}
 
@@ -75,9 +76,11 @@ public final class Market {
 			case "crawler" -> 14_000;
 			case "dynamo" -> 13_000;
 			case "dozer" -> 34_000;
+			case "hound_elite", "sentinel_elite" -> 110_000;
+			case "bulwark_elite" -> 150_000;
 			case "colossus" -> 320_000;
 			case "lasttrain", "manager" -> 420_000;
-			case "wreck", "titan" -> 520_000;
+			case "wreck", "titan", "teller" -> 520_000;
 			case "archon" -> 900_000;
 			default -> 0;
 		} * (4 + level) / 5;

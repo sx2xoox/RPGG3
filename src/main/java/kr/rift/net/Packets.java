@@ -30,7 +30,7 @@ public final class Packets {
 		/** 해머를 치켜듦, 내려친 자리(to 까지가 반지름), 할버드의 넓은 베기, 찌르기, 찌르기에서 옮겨붙는 전격. */
 		FX_HEAVE = 42, FX_SMASH = 43, FX_REAP = 44, FX_THRUST = 45, FX_ARC = 46,
 		/** 군주: 태양의 빛줄기, hits 틱 동안 떨어지는 깃, 하늘에서 내리꽂는 번개. */
-		FX_SUN = 47, FX_FEATHER = 48, FX_STORM = 49;
+		FX_SUN = 47, FX_FEATHER = 48, FX_STORM = 49, FX_HORSE = 50, FX_CABIN = 51;
 
 	/**
 	 * 지금 모습의 사본. 묶음은 나중에 통신 스레드에서 적히므로, 서버가 계속 고치는 기록을 그대로 넘기면
@@ -339,6 +339,18 @@ public final class Packets {
 		}
 	}
 
+	/** 정예 출현의 지금. kind 는 Hunt.KINDS 의 번호이고 없으면 -1, (i, j) 는 교차로, left 는 사라지기까지 남은 초. */
+	public record Hunt(int kind, int i, int j, int left) implements CustomPacketPayload {
+		public static final Hunt NONE = new Hunt(-1, 0, 0, 0);
+		public static final Type<Hunt> TYPE = new Type<>(Rift.id("hunt"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Hunt> CODEC = CustomPacketPayload.codec((p, b) -> b.writeInt(p.kind).writeInt(p.i).writeInt(p.j).writeInt(p.left), b -> new Hunt(b.readInt(), b.readInt(), b.readInt(), b.readInt()));
+
+		@Override
+		public Type<Hunt> type() {
+			return TYPE;
+		}
+	}
+
 	/** 탈출하는 곳에서의 지금. site 는 그곳의 번호, lit 는 켠 배전반 수, left 는 남은 초, exits 는 열린 출구 비트, what 은 지금 머물러 하고 있는 일. 바뀔 때만 보낸다. */
 	public record Raid(boolean in, int site, int lit, int left, int exits, boolean boss, int count, long value, int hold, int max, String what) implements CustomPacketPayload {
 		public static final Type<Raid> TYPE = new Type<>(Rift.id("raid"));
@@ -582,6 +594,7 @@ public final class Packets {
 		PayloadTypeRegistry.serverboundPlay().register(Stand.TYPE, Stand.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Raid.TYPE, Raid.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Alarm.TYPE, Alarm.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Hunt.TYPE, Hunt.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Found.TYPE, Found.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Outcome.TYPE, Outcome.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Call.TYPE, Call.CODEC);

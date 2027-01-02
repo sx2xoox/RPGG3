@@ -70,6 +70,7 @@ public final class Effects {
 			ClientState.clearSocial();
 			Alerts.clear();
 			ClientState.alarm = Packets.Alarm.NONE;
+			ClientState.hunt = Packets.Hunt.NONE;
 			Tear.clear();
 			Rain.clear();
 			ClientState.mail = new Journal();
@@ -137,6 +138,7 @@ public final class Effects {
 			Sounds.own("tick");
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Alarm.TYPE, (p, ctx) -> ClientState.alarm = p);
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Hunt.TYPE, (p, ctx) -> ClientState.hunt = p);
 		LevelRenderEvents.COLLECT_SUBMITS.register(Tear::draw);
 		LevelRenderEvents.COLLECT_SUBMITS.register(Rain::draw);
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Raid.TYPE, (p, ctx) -> {
@@ -525,6 +527,8 @@ public final class Effects {
 			case Packets.FX_ROCK -> LIVE.add(new Piece(Shape.ROCK, from, to, 1, 1, WHITE, fx.hits()));
 			case Packets.FX_CLAW -> LIVE.add(new Piece(Shape.ROCK, from, to, 2, 1, WHITE, fx.hits()));
 			case Packets.FX_CRATE -> LIVE.add(new Piece(Shape.ROCK, from, to, 3, 1, WHITE, fx.hits()));
+			case Packets.FX_HORSE -> LIVE.add(new Piece(Shape.ROCK, from, to, 6, fx.hits(), WHITE, fx.hits() + 22));
+			case Packets.FX_CABIN -> LIVE.add(new Piece(Shape.ROCK, from, to, 7, 1, WHITE, fx.hits()));
 			case Packets.FX_FEATHER -> LIVE.add(new Piece(Shape.ROCK, from, to, 5, 1, WHITE, fx.hits()));
 			case Packets.FX_STORM -> {
 				bolt(from, to, 0.55, CYAN);
@@ -773,8 +777,12 @@ public final class Effects {
 
 	/** 포물선을 그리며 구르는 콘크리트 덩어리. */
 	private static void rock(LevelSubmitContext ctx, Minecraft mc, Piece p, Vec3 cam, float partial) {
-		String name = p.size0 == 2 ? "claw" : p.size0 == 3 ? "box_blue" : p.size0 == 4 ? "chandelier" : p.size0 == 5 ? "feather" : "debris";
+		String name = p.size0 == 2 ? "claw" : p.size0 == 3 ? "box_blue" : p.size0 == 4 ? "chandelier" : p.size0 == 5 ? "feather" : p.size0 == 6 ? "merry_horse" : p.size0 == 7 ? "merry_cabin" : "debris";
 		Rig rig = HEAVY.computeIfAbsent(name, Rig::new);
+		if (p.size0 == 6) {
+			horse(ctx, mc, p, cam, partial, rig);
+			return;
+		}
 		float t = Math.min(1, (p.age + partial) / p.life);
 		boolean claw = name.equals("claw");      // 집게는 곧장, 점점 빠르게 떨어진다
 		boolean lamp = name.equals("chandelier");      // 줄이 끊겨 잠깐 흔들리다가 떨어진다
@@ -795,6 +803,26 @@ public final class Effects {
 			if (lamp || feather) {
 				ctx.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.eyes(Rift.id("textures/mob/" + name + "_glow.png")), shine::accept);
 			}
+		});
+		stack.popPose();
+	}
+
+	/** 어깨에서 뛰어내린 회전목마의 말. 땅을 박차며 곧장 달리고, 끝에서 땅속으로 꺼진다. */
+	private static void horse(LevelSubmitContext ctx, Minecraft mc, Piece p, Vec3 cam, float partial, Rig rig) {
+		float now = p.age + partial - p.size1, t = Math.clamp(now / (p.life - p.size1), 0, 1), step = now * 0.9F, up = now < 0 ? Math.clamp(-now / p.size1, 0, 1) : 0, sink = Math.max(0, t - 0.88F) / 0.12F;
+		Vec3 way = p.b.subtract(p.a), at = p.a.lerp(p.b, t).add(0, up * 7 + (now > 0 ? Math.abs(net.minecraft.util.Mth.sin(step)) * 0.45 : 0) - sink * 1.6, 0);
+		PoseStack stack = ctx.poseStack();
+		stack.pushPose();
+		stack.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+		stack.rotate(new org.joml.Quaternionf().rotationY((float) Math.atan2(-way.x, -way.z)));
+		Rig.Pose pose = rig.pose().turn("root", net.minecraft.util.Mth.sin(step) * 13 - up * 20, 0, 0);
+		for (String n : new String[] {"r", "l"}) {
+			float k = n.equals("r") ? 0 : 0.5F;
+			pose.turn("f_" + n, net.minecraft.util.Mth.sin(step + k) * 48, 0, 0).turn("h_" + n, net.minecraft.util.Mth.sin(step + 2.4F + k) * 44, 0, 0);
+		}
+		rig.draw(stack, pose, LightCoordsUtil.getLightCoords(mc.level, BlockPos.containing(at.add(0, 1, 0))), OverlayTexture.NO_OVERLAY, -1, (q, body, shine) -> {
+			ctx.submitNodeCollector().submitCustomGeometry(q, RenderTypes.entityCutout(Rift.id("textures/mob/merry_horse.png")), body::accept);
+			ctx.submitNodeCollector().submitCustomGeometry(q, RenderTypes.eyes(Rift.id("textures/mob/merry_horse_glow.png")), shine::accept);
 		});
 		stack.popPose();
 	}

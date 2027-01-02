@@ -155,7 +155,7 @@ final class Streets {
 
 	/** 단지 진입로와 지하철 출입구 자리에는 아무것도 세우지 않는다. */
 	private static boolean blocked(Walk w, boolean ew, int a, int i, int j) {
-		if (Subway.entrance(w.x(a, 0), w.z(a, 0)) || Ruin.entrance(w.x(a, 0), w.z(a, 0)) || Mall.entrance(w.x(a, 0), w.z(a, 0)) || Tunnel.entrance(w.x(a, 0), w.z(a, 0)) || Sky.entrance(w.x(a, 0), w.z(a, 0))) {
+		if (Subway.entrance(w.x(a, 0), w.z(a, 0)) || Ruin.entrance(w.x(a, 0), w.z(a, 0)) || Mall.entrance(w.x(a, 0), w.z(a, 0)) || Tunnel.entrance(w.x(a, 0), w.z(a, 0)) || Sky.entrance(w.x(a, 0), w.z(a, 0)) || Park.entrance(w.x(a, 0), w.z(a, 0))) {
 			return true;
 		}
 		return ew ? Apartments.gateNear(w.x(a, 0), i, j) : a >= 20 && a <= 43 && (Oldtown.isMarket(i - 1, j) && w.side == 0 || Oldtown.isMarket(i, j) && w.side == 1);

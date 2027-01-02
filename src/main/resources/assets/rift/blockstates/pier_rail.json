@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/pier_rail"},"facing=east":{"model":"rift:block/pier_rail","y":90},"facing=south":{"model":"rift:block/pier_rail","y":180},"facing=west":{"model":"rift:block/pier_rail","y":270}}}

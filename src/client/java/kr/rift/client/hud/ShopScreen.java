@@ -72,7 +72,7 @@ public final class ShopScreen extends RiftScreen {
 			}
 			case RIDE -> {
 				for (Ride r : Ride.values()) {
-					out.add(new Item("ride." + r.id(), r.ordinal(), "shop/" + r.id(), r.ko, r == Ride.BIKE ? Grade.RARE.color : r == Ride.SEDAN ? Grade.EPIC.color : RIDE_COLOR, null, Market.price(r), p.rides.contains(r), null, null, r));
+					out.add(new Item("ride." + r.id(), r.ordinal(), "shop/" + r.id(), r.ko, r == Ride.BIKE || r.boat() ? Grade.RARE.color : r == Ride.SEDAN ? Grade.EPIC.color : RIDE_COLOR, null, Market.price(r), p.rides.contains(r), null, null, r));
 				}
 			}
 			case SELL -> ClientState.kit.bag.stream().filter(g -> !g.locked()).sorted(Comparator.comparingInt(Market::resale)).forEach(g -> out.add(gear("bag." + g.id(), g.id(), g, Market.resale(g), false)));

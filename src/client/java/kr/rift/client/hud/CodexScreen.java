@@ -371,6 +371,10 @@ public final class CodexScreen extends RiftScreen {
 			case DYNAMO -> new float[] {4, 5, 2.2F};
 			case BULWARK -> new float[] {4.4F, 4.7F, 2.05F};
 			case DOZER -> new float[] {5, 4, 1.5F};
+			case HOUND_ELITE -> new float[] {6.6F, 6.2F, 2.5F};
+			case SENTINEL_ELITE -> new float[] {9, 11.4F, 5.3F};
+			case BULWARK_ELITE -> new float[] {8.4F, 9.6F, 4.4F};
+			case TELLER -> new float[] {13, 14, 6.4F};
 			case COLOSSUS -> new float[] {9.6F, 11.6F, 5.1F};
 			case TITAN -> new float[] {24, 29, 13};
 			case LASTTRAIN -> new float[] {10.5F, 11.8F, 5.1F};

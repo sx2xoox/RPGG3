@@ -43,6 +43,11 @@ public final class Tear {
 	private static float level, levelO, gap, gapO;
 	/** 하늘 교차로 위에 올라와 있는가. 경보와 상관없이 틈이 벌어져 있다. */
 	private static boolean aloft;
+	/** 무지개동산 안인가. 틈은 없고, 먹구름 속에서 번개가 친다. */
+	private static boolean storm;
+	/** 방금 친 번개가 구름을 비추는 정도와 그 방향. */
+	private static float flash;
+	private static double flashAt;
 
 	public static boolean aloft() {
 		return aloft;
@@ -101,15 +106,21 @@ public final class Tear {
 		boolean under = mc.player != null && kr.rift.world.Tunnel.INSIDE.contains(mc.player.position());
 		cave = Math.clamp(cave + (under ? 0.06F : -0.06F), 0, 1);
 		aloft = mc.player != null && kr.rift.world.Sky.aloft(mc.player.position());
-		float want = aloft ? 1 : switch (a.state()) {
+		storm = mc.player != null && ClientState.raid.in() && kr.rift.world.Park.INSIDE.contains(mc.player.position());
+		float want = aloft || storm ? 1 : switch (a.state()) {
 			case Alarm.WARN -> 0.55F;
 			case Alarm.FIGHT, Alarm.GIANT -> 1;
 			default -> 0;
 		};
 		level += Math.clamp(want - level, -0.008F, want == 1 ? 0.05F : 0.006F);
-		float open = aloft ? 1 : a.state() == Alarm.WARN ? 0.1F : want;
+		float open = aloft ? 1 : storm ? 0 : a.state() == Alarm.WARN ? 0.1F : want;
 		gap += Math.clamp(open - gap, -0.02F, open == 1 ? 0.045F : 0.004F);
 		BOLTS.removeIf(b -> ++b.age[0] >= b.life);
+		flash *= 0.82F;
+		if (storm) {
+			thunder(mc);
+			return;
+		}
 		if (mc.player == null || gap < 0.03F) {
 			return;
 		}
@@ -144,6 +155,67 @@ public final class Tear {
 				Effects.sparks(at, new Vec3(0, 0.6, 0), 12, 1.1, 0xFFA23C);
 			}
 		}
+	}
+
+	/** 공원 북쪽 하늘에서 갈래진 번개가 내리친다. */
+	private static void thunder(Minecraft mc) {
+		if (RNG.nextInt(34) != 0) {
+			return;
+		}
+		double a = Math.toRadians(-90 + (RNG.nextDouble() - 0.5) * (RNG.nextInt(3) == 0 ? 300 : 120)), r = 150 + RNG.nextDouble() * 60;
+		Vec3 from = mc.player.position().add(Math.cos(a) * r, 92 + RNG.nextDouble() * 24, Math.sin(a) * r);
+		strike(from, from.add(RNG.nextGaussian() * 16, -72 - RNG.nextDouble() * 20, RNG.nextGaussian() * 16), 1.15, 11, 3);
+		// 구름을 타고 옆으로 번지는 가지
+		for (int s = -1; s <= 1; s += 2) {
+			strike(from, from.add(-Math.sin(a) * s * (34 + RNG.nextDouble() * 30), -6 - RNG.nextDouble() * 14, Math.cos(a) * s * (34 + RNG.nextDouble() * 30)), 0.7, 9, 2);
+		}
+		flash = 1;
+		flashAt = Math.atan2(from.z - mc.player.getZ(), from.x - mc.player.getX());
+		if (RNG.nextInt(3) == 0) {
+			Sounds.play(mc.player.position().add(from.subtract(mc.player.position()).normalize().scale(13)), "thunder");
+		}
+	}
+
+	private static double noise(double x, double y, int salt) {
+		int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
+		double fx = x - ix, fy = y - iy;
+		fx = fx * fx * (3 - 2 * fx);
+		fy = fy * fy * (3 - 2 * fy);
+		double a = mix(ix, iy, salt) % 1000, b = mix(ix + 1, iy, salt) % 1000, c = mix(ix, iy + 1, salt) % 1000, d = mix(ix + 1, iy + 1, salt) % 1000;
+		return ((a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy) / 1000;
+	}
+
+	private static final int AROUND = 80, UP = 16;
+
+	/** 머리 위를 덮은 먹구름 한 자리의 색. 낮은 쪽은 안개에 잠긴다. */
+	private static int cloud(int i, int j, float time) {
+		double az = Math.TAU * (i % AROUND) / AROUND, el = Math.toRadians(-4 + 94.0 * j / UP), t = 1.5 / (Math.sin(Math.max(0.05, el)) + 0.32), x = Math.cos(az) * t, y = Math.sin(az) * t;
+		double n = noise(x * 2.1 + time, y * 2.1, 41) * 0.62 + noise(x * 5.3 + time * 1.7, y * 5.3, 42) * 0.38, k = Math.clamp((n - 0.3) * 2.2, 0, 1);
+		double low = Math.clamp(1 - (el - 0.06) / 0.5, 0, 1), turn = Math.cos(az - flashAt), lit = flash * Math.pow(Math.max(0, turn), 6) * Math.max(0, 1 - Math.abs(el - 0.45) * 1.6) * (0.35 + k);
+		double r = 15 + 30 * k, g = 24 + 44 * k, b = 33 + 52 * k;
+		r += (20 - r) * low * 0.7 + 60 * lit;
+		g += (42 - g) * low * 0.7 + 150 * lit;
+		b += (55 - b) * low * 0.7 + 160 * lit;
+		return (int) Math.min(255, r) << 16 | (int) Math.min(255, g) << 8 | (int) Math.min(255, b);
+	}
+
+	private static void clouds(LevelSubmitContext ctx, Minecraft mc, float partial) {
+		float k = Mth.lerp(partial, levelO, level), time = (mc.player.tickCount + partial) * 0.0011F;
+		Vec3 cam = ctx.levelState().cameraRenderState.pos;
+		List<Bolt> bolts = List.copyOf(BOLTS);
+		ctx.submitNodeCollector().order(-1).submitCustomGeometry(ctx.poseStack(), FLAT, (pose, out) -> {
+			int alpha = Math.round(255 * k) << 24;
+			for (int j = 0; j < UP; j++) {
+				for (int i = 0; i < AROUND; i++) {
+					for (int q = 0; q < 4; q++) {
+						int a = i + (q == 1 || q == 2 ? 1 : 0), b = j + (q >= 2 ? 1 : 0);
+						double az = Math.TAU * a / AROUND, el = Math.toRadians(-4 + 94.0 * b / UP);
+						corner(pose, out, new Vec3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).scale(300), alpha | cloud(a, b, time));
+					}
+				}
+			}
+			bolts(pose, out, bolts, cam, 1);
+		});
 	}
 
 	/** 갈라진 금에서 튀는 불티. 달아오른 블록이 보이는 자리에서만 튄다. */
@@ -208,6 +280,10 @@ public final class Tear {
 			shut(ctx, mc);
 		}
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false), g = Mth.lerp(partial, gapO, gap);
+		if (storm && mc.player != null) {
+			clouds(ctx, mc, partial);
+			return;
+		}
 		if (g < 0.01F || mc.player == null || ClientState.raid.in() && !aloft) {
 			return;
 		}
@@ -235,18 +311,7 @@ public final class Tear {
 				Halo.draw(pose, out, at.add(n.scale(13)), side.scale(34), side.cross(n).scale(30), 0x3FA9BC, 0.62F * g);
 			}
 			Halo.draw(pose, out, c.subtract(c.normalize().scale(2)), u.scale(34), v.scale(26), 0xE8FFFF, 0.75F * g * beat);
-			for (Bolt b : bolts) {
-				float fade = 1 - b.age[0] / (float) b.life;
-				for (int pass = 0; pass < 2; pass++) {
-					double w = b.width * (pass == 0 ? 2.6 : 0.8) * (0.4 + 0.6 * fade);
-					int col = (int) (255 * fade * (pass == 0 ? 0.38F : 1)) << 24 | (pass == 0 ? 0x4FD5E6 : 0xF2FFFF);
-					for (int i = 0; i + 1 < b.path.size(); i++) {
-						Vec3 p = b.path.get(i).subtract(cam).scale(k), q = b.path.get(i + 1).subtract(cam).scale(k);
-						Vec3 side = q.subtract(p).cross(p).normalize().scale(w * k * (1 - 0.55 * i / b.path.size()));
-						quad(pose, out, col, p.add(side), p.subtract(side), q.subtract(side), q.add(side));
-					}
-				}
-			}
+			bolts(pose, out, bolts, cam, k);
 		});
 		suns(ctx, mc, cam, partial);
 		if (aloft) {
@@ -264,6 +329,21 @@ public final class Tear {
 					Halo.draw(pose, out, p, new Vec3(9 + i % 3 * 2, 0, 0), new Vec3(0, 0, 9 + i % 3 * 2), 0x1D7E8E, 0.17F * g);
 				}
 			});
+		}
+	}
+
+	private static void bolts(PoseStack.Pose pose, VertexConsumer out, List<Bolt> bolts, Vec3 cam, double k) {
+		for (Bolt b : bolts) {
+			float fade = 1 - b.age[0] / (float) b.life;
+			for (int pass = 0; pass < 2; pass++) {
+				double w = b.width * (pass == 0 ? 2.6 : 0.8) * (0.4 + 0.6 * fade);
+				int col = (int) (255 * fade * (pass == 0 ? 0.38F : 1)) << 24 | (pass == 0 ? 0x4FD5E6 : 0xF2FFFF);
+				for (int i = 0; i + 1 < b.path.size(); i++) {
+					Vec3 p = b.path.get(i).subtract(cam).scale(k), q = b.path.get(i + 1).subtract(cam).scale(k);
+					Vec3 side = q.subtract(p).cross(p).normalize().scale(w * k * (1 - 0.55 * i / b.path.size()));
+					quad(pose, out, col, p.add(side), p.subtract(side), q.subtract(side), q.add(side));
+				}
+			}
 		}
 	}
 
@@ -345,7 +425,7 @@ public final class Tear {
 
 	private static float now() {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.player == null || ClientState.raid.in() && !aloft || mc.player.getY() < Roads.Y - 9 ? 0 : Mth.lerp(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false), levelO, level);
+		return mc.player == null || ClientState.raid.in() && !aloft && !storm || mc.player.getY() < Roads.Y - 9 ? 0 : Mth.lerp(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false), levelO, level);
 	}
 
 	private static Vector3fc blend(Vector3fc was, float r, float g, float b) {
@@ -368,11 +448,11 @@ public final class Tear {
 		b.addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_COLOR, (v, t) -> blend(v, 0.5F, 0.76F, 0.9F));
 		b.addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_FACTOR, (v, t) -> Mth.lerp(now(), v, Math.min(v, 0.34F)));
 		// 교차로 위에서는 먼 건물이 안개에 잠기고 땅은 보이지 않는다
-		b.addTimeBasedLayer(EnvironmentAttributes.FOG_START_DISTANCE, (v, t) -> aloft ? Mth.lerp(now(), v, 34F) : v);
-		b.addTimeBasedLayer(EnvironmentAttributes.FOG_END_DISTANCE, (v, t) -> aloft ? Mth.lerp(now(), v, 175F) : v);
+		b.addTimeBasedLayer(EnvironmentAttributes.FOG_START_DISTANCE, (v, t) -> aloft || storm ? Mth.lerp(now(), v, aloft ? 34F : 46F) : v);
+		b.addTimeBasedLayer(EnvironmentAttributes.FOG_END_DISTANCE, (v, t) -> aloft || storm ? Mth.lerp(now(), v, aloft ? 175F : 250F) : v);
 		b.addTimeBasedLayer(EnvironmentAttributes.STAR_BRIGHTNESS, (v, t) -> v * (1 - now()));
 		b.addTimeBasedLayer(EnvironmentAttributes.SUNRISE_SUNSET_COLOR, (v, t) -> now() <= 0 ? v : new Vector4f(v.x(), v.y(), v.z(), v.w() * (1 - now())));
-		b.addTimeBasedLayer(EnvironmentAttributes.CLOUD_COLOR, (v, t) -> now() <= 0 ? v : new Vector4f(Mth.lerp(now(), v.x(), 0.13F), Mth.lerp(now(), v.y(), 0.2F), Mth.lerp(now(), v.z(), 0.26F), v.w()));
+		b.addTimeBasedLayer(EnvironmentAttributes.CLOUD_COLOR, (v, t) -> now() <= 0 ? v : new Vector4f(Mth.lerp(now(), v.x(), 0.13F), Mth.lerp(now(), v.y(), 0.2F), Mth.lerp(now(), v.z(), 0.26F), storm ? 0 : v.w()));
 		// 해와 달은 지평선 아래로 숨긴다
 		b.addTimeBasedLayer(EnvironmentAttributes.SUN_ANGLE, (v, t) -> now() > 0.5F ? 180F : v);
 		b.addTimeBasedLayer(EnvironmentAttributes.MOON_ANGLE, (v, t) -> now() > 0.5F ? 180F : v);

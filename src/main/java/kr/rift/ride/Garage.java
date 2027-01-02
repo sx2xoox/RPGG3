@@ -83,6 +83,12 @@ public final class Garage {
 		if (!p.isAlive() || p.isSpectator() || p.isPassenger()) {
 			return false;
 		}
+		if (which < 0 && purse.rides.contains(Ride.JETSKI)) {
+			// 물가에서는 제트스키를, 뭍에서는 마지막에 타던 것을 부른다
+			Vehicle v = out(p);
+			boolean wet = v != null && v.ride.boat() ? v.distanceTo(p) < NEAR + 4 : moor(p, Vehicle.create(Ride.JETSKI, p.level())) != null;
+			r = wet ? Ride.JETSKI : r == Ride.JETSKI ? purse.rides.stream().filter(o -> !o.boat()).findFirst().orElse(r) : r;
+		}
 		if (kr.rift.world.Site.at(p.position()) != null) {
 			tip(p, "여기서는 탈것을 부를 수 없습니다");
 			return false;
@@ -96,25 +102,58 @@ public final class Garage {
 			tip(p, "다른 사람이 타고 있습니다");
 			return false;
 		}
-		if (old != null && old.ride == r && old.distanceTo(p) < NEAR) {
+		if (old != null && old.ride == r && old.distanceTo(p) < NEAR + (r.boat() ? 4 : 0)) {
 			store(p);
 			return true;
 		}
 		Vehicle v = Vehicle.create(r, p.level());
-		Vec3 at = spot(p, v);
+		Vec3 at = r.boat() ? moor(p, v) : spot(p, v);
 		if (at == null) {
-			tip(p, "세울 자리가 없습니다. 넓은 곳에서 불러 주세요");
+			tip(p, r.boat() ? "제트스키는 물가에서 불러 주세요" : "세울 자리가 없습니다. 넓은 곳에서 불러 주세요");
 			return false;
 		}
 		store(p);
 		v.snapTo(at.x, at.y, at.z, v.getYRot(), 0);
 		p.level().addFreshEntity(v);
 		OUT.put(p.getUUID(), v);
-		if (purse.last != r) {
+		if (purse.last != r && !(r.boat() && purse.rides.size() > 1)) {
 			purse.last = r;
 			sync(p);
 		}
 		return true;
+	}
+
+	/** 가까운 물 위의 빈 자리. 물가에 나란히 띄운다. */
+	private static Vec3 moor(ServerPlayer p, Vehicle v) {
+		ServerLevel level = p.level();
+		for (double d = 1.6; d < 8; d += 0.8) {
+			for (int a : new int[] {0, 30, -30, 60, -60, 90, -90, 135, -135, 180}) {
+				float yaw = (p.getYRot() + a) * Mth.DEG_TO_RAD;
+				Vec3 flat = p.position().add(-Mth.sin(yaw) * d, 0, Mth.cos(yaw) * d);
+				for (int dy = 1; dy >= -3; dy--) {
+					net.minecraft.core.BlockPos b = net.minecraft.core.BlockPos.containing(flat.add(0, dy, 0));
+					var f = level.getFluidState(b);
+					if (f.isEmpty()) {
+						if (!level.getBlockState(b).isAir()) {
+							break;
+						}
+						continue;
+					}
+					Vec3 at = new Vec3(flat.x, b.getY() + f.getHeight(level, b) - 0.24, flat.z);
+					if (!level.getFluidState(b.below()).isEmpty() && !kr.rift.world.Ferry.hits(at.x, at.z, 2, level.getGameTime())) {
+						for (int t : new int[] {90, -90, 0, 45, -45}) {
+							float face = Math.round(p.getYRot() / 45) * 45 + t;
+							if (v.fits(at, face)) {
+								v.setYRot(face);
+								return at;
+							}
+						}
+					}
+					break;
+				}
+			}
+		}
+		return null;
 	}
 
 	/** 바라보는 쪽부터 둘레를 훑어 빈 자리를 찾고 방향을 맞춘다. */

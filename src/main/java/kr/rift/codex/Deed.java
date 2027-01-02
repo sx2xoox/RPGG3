@@ -16,18 +16,20 @@ public enum Deed {
 	BOULDER("길 끝의 바위", "바위거인을 쓰러뜨린다", "kill.titan", false, 1, 250_000),
 	TERMINUS("종점", "막차를 세운다", "kill.lasttrain", false, 1, 250_000),
 	CLOSED("영업 종료", "지배인을 쓰러뜨린다", "kill.manager", false, 1, 250_000),
+	GATE("폐장 안내", "매표원을 쓰러뜨린다", "kill.teller", false, 1, 300_000),
 	ANCHOR("출항 금지", "좌초선을 가라앉힌다", "kill.wreck", false, 1, 300_000),
 	SKY("하늘은 제자리에", "하늘 교차로에서 군주를 쓰러뜨린다", "kill.archon", false, 1, 800_000),
 	RETURN("무사 귀환", "던전에서 한 번 살아 나온다", "raid.", false, 1, 40_000),
 	COMMUTE("출퇴근", "던전에서 스무 번 살아 나온다", "raid.", false, 20, 400_000),
-	ROUTES("세 군데 모두", "폐역, 백화점, 터널에서 살아 나온다", "raid.", true, 3, 200_000),
+	ROUTES("네 군데 모두", "폐역, 백화점, 터널, 놀이공원에서 살아 나온다", "raid.", true, 4, 200_000),
 	BITE("첫 손맛", "한강에서 하나 낚는다", "fish.", false, 1, 20_000),
 	GUIDE("한강 어보", "낚이는 것을 열 종류 기록한다", "fish.", true, 10, 400_000),
 	RACK("무기고", "무기 여섯 종류를 모두 얻는다", "arm.", true, 6, 200_000),
 	NAMED("이름난 물건", "전설 장비를 하나 얻는다", "unique.", true, 1, 100_000),
 	SHELF("빈자리 없는 선반", "전설 장비를 열네 종류 모두 얻는다", "unique.", true, 14, 1_500_000),
 	PARCELS("문 앞에 두었습니다", "배달을 스무 번 마친다", "parcel", false, 20, 200_000),
-	SIREN("경보 해제", "도시 침식 경보를 세 번 막아 낸다", "siege", false, 3, 300_000);
+	SIREN("경보 해제", "도시 침식 경보를 세 번 막아 낸다", "siege", false, 3, 300_000),
+	HUNT("신고 접수 완료", "정예 변이를 열 마리 쓰러뜨린다", "hunt", false, 10, 500_000);
 
 	public final String ko, text, key;
 	public final boolean kinds;

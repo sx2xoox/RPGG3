@@ -6,15 +6,19 @@ import kr.rift.mob.Colossus;
 import kr.rift.mob.Crawler;
 import kr.rift.mob.Dozer;
 import kr.rift.mob.Dynamo;
+import kr.rift.mob.Alpha;
 import kr.rift.mob.Archon;
 import kr.rift.mob.Boss;
+import kr.rift.mob.Golem;
 import kr.rift.mob.Hound;
 import kr.rift.mob.Jelly;
+import kr.rift.mob.Lamppost;
 import kr.rift.mob.LastTrain;
 import kr.rift.mob.Manager;
 import kr.rift.mob.Wreck;
 import kr.rift.mob.RiftMob;
 import kr.rift.mob.Sentinel;
+import kr.rift.mob.Teller;
 import kr.rift.mob.Titan;
 import net.minecraft.util.Mth;
 
@@ -589,6 +593,260 @@ public final class Motions {
 		}
 		p.turn("jaw", -jaw, 0, 0).move("crown", 0, breath * 1.2F + 9 * crown, 0).turn("crown", 0, s.age * (0.5F + 9 * crown), 0);
 		p.move("nail_r", 0, 17 * (1 - nail), 2 * (1 - nail)).move("nail_l", 0, 17 * (1 - nail), 2 * (1 - nail));
+	}
+
+	private static final String[] SIDES = {"r", "l"};
+
+	public static void alpha(Rig.Pose p, State s) {
+		float g = s.step * 0.5F, w = s.pace, breath = sin(s.age * 0.09F), t = s.at, shut = 13 + 2 * breath;
+		for (int i = 0; i < 2; i++) {
+			String n = SIDES[i];
+			float a = g + i * Mth.PI, b = a + Mth.PI * 0.9F;
+			p.turn("fu_" + n, sin(a) * 27 * w, 0, 0).turn("fl_" + n, Math.max(0, sin(a + 1.2F)) * -34 * w, 0, 0).turn("fp_" + n, (Math.max(0, sin(a + 1.2F)) * 20 - sin(a) * 12) * w, 0, 0);
+			p.turn("hu_" + n, sin(b) * 25 * w, 0, 0).turn("hl_" + n, Math.max(0, sin(b + 1)) * 22 * w, 0, 0).turn("hp_" + n, Math.max(0, sin(b + 1)) * -26 * w, 0, 0);
+		}
+		p.move("body", 0, Math.abs(sin(g)) * 2.6F * w + breath * 0.4F, 0).turn("body", sin(g * 2) * 1.8F * w, 0, sin(g) * 1.4F * w).turn("chest", breath * 0.7F, sin(g) * 3 * w, 0);
+		p.turn("neck", breath, -s.look * 0.4F, 0).turn("head", -s.pitch * 0.5F, -s.look * 0.4F, 0);
+		for (int i = 0; i < 5; i++) {
+			p.turn("t" + i, 2 * breath, sin(s.age * 0.07F - i * 0.5F) * 4, sin(s.age * 0.07F - i * 0.6F) * (4 + 4 * w));
+		}
+		switch (s.action) {
+			case Alpha.POUNCE -> {
+				float a = ease(t, 0, Alpha.POUNCE_GO - 4) * (1 - ease(t, Alpha.POUNCE_GO - 1, Alpha.POUNCE_GO + 2)), air = ease(t, Alpha.POUNCE_GO - 1, Alpha.POUNCE_GO + 4) * (1 - ease(t, Alpha.POUNCE_HIT - 3, Alpha.POUNCE_HIT)), pant = ease(t, Alpha.POUNCE_HIT, Alpha.POUNCE_HIT + 6) * (1 - ease(t, Alpha.POUNCE_END - 12, Alpha.POUNCE_END));
+				float hit = blow(t, Alpha.POUNCE_HIT, Alpha.POUNCE_HIT + 20);
+				p.move("body", sin(s.age * 2.2F) * 0.5F * a, -12 * a - 9 * hit - 5 * pant, 9 * a).turn("body", -11 * a + 16 * air - 8 * hit + 5 * pant, 0, 0).turn("neck", 18 * a - 8 * air - 10 * pant, 0, 0).turn("head", 8 * air - 12 * pant + 5 * sin(s.age * 0.45F) * pant, 0, 0);
+				for (String n : SIDES) {
+					p.turn("fu_" + n, 32 * a + 66 * air + 30 * hit + 12 * pant, 0, 0).turn("fl_" + n, -46 * a + 20 * air - 48 * hit - 18 * pant, 0, 0).turn("fp_" + n, 16 * a - 20 * air + 20 * hit + 6 * pant, 0, 0);
+					p.turn("hu_" + n, 26 * a - 48 * air + 18 * hit, 0, 0).turn("hl_" + n, -34 * a + 6 * air - 20 * hit, 0, 0).turn("hp_" + n, 18 * a - 24 * air + 8 * hit, 0, 0);
+				}
+				shut -= 22 * air + 16 * pant + 8 * a;
+			}
+			case Alpha.RAKE -> {
+				float a = windup(t, Alpha.RAKE_HIT), b = blow(t, Alpha.RAKE_HIT, Alpha.RAKE_BACK - 2), c = windup(t - Alpha.RAKE_HIT + 1, Alpha.RAKE_BACK - Alpha.RAKE_HIT) , e = blow(t, Alpha.RAKE_BACK, Alpha.RAKE_END);
+				p.turn("body", 15 * a + 4 * b + 13 * c - 2 * e, -16 * a + 14 * b + 12 * c - 14 * e, 0).turn("neck", -8 * (a + c), 0, 0).move("body", 0, 4 * (a + c), -4 * (b + e));
+				p.turn("fu_r", 78 * a + 34 * b, 0, 22 * a - 26 * b).turn("fl_r", 34 * a - 10 * b, 0, 0).turn("fu_l", 78 * c + 34 * e, 0, -22 * c + 26 * e).turn("fl_l", 34 * c - 10 * e, 0, 0);
+				p.turn("hu_r", -14 * a, 0, 0).turn("hu_l", -14 * c, 0, 0);
+				shut -= 20 * (a + b + c + e);
+			}
+			case Alpha.VOLLEY -> {
+				// 등을 둥글게 말고 결정을 쏘아 올린다
+				float a = ease(t, 0, Alpha.VOLLEY_ON - 2) * (1 - ease(t, Alpha.VOLLEY_END - 12, Alpha.VOLLEY_END)), kick = t > Alpha.VOLLEY_ON && t < Alpha.VOLLEY_ON + 30 ? Math.max(0, 1 - (t - Alpha.VOLLEY_ON) % 5 / 3) : 0;
+				p.move("body", 0, -7 * a - 2.4F * kick, 0).turn("chest", -14 * a, 0, 0).turn("neck", -10 * a, 0, 0).turn("head", -10 * a, 0, 0);
+				for (String n : SIDES) {
+					p.turn("fu_" + n, 28 * a, 0, 0).turn("fl_" + n, -34 * a, 0, 0).turn("fp_" + n, 22 * a, 0, 0).turn("hu_" + n, 18 * a, 0, 0).turn("hl_" + n, -24 * a, 0, 0).turn("hp_" + n, 10 * a, 0, 0);
+				}
+				shut += 4 * a;
+			}
+			case Alpha.HOWL -> {
+				float a = ease(t, 0, 10) * (1 - ease(t, Alpha.HOWL_HIT - 6, Alpha.HOWL_HIT - 1)), b = ease(t, Alpha.HOWL_HIT - 4, Alpha.HOWL_HIT) * (1 - ease(t, Alpha.HOWL_END - 10, Alpha.HOWL_END));
+				p.turn("body", -6 * a + 9 * b, 0, 0).turn("neck", -22 * a + 30 * b, 0, 0).turn("head", -14 * a + 32 * b, 0, sin(t * 2.3F) * 1.6F * b);
+				for (int i = 0; i < 5; i++) {
+					p.turn("t" + i, -7 * b, 0, 0);
+				}
+				shut -= 26 * b;
+			}
+			default -> { }
+		}
+		if (s.death > 0) {
+			float d = ease(s.death, 0, 0.5F);
+			p.move("body", 0, -24 * d, 0).turn("body", -8 * d, 0, 14 * d).turn("neck", -24 * d, 0, 0);
+			for (String n : SIDES) {
+				p.turn("fu_" + n, 50 * d, 0, 0).turn("fl_" + n, -80 * d, 0, 0).turn("hu_" + n, 40 * d, 0, 0).turn("hl_" + n, -60 * d, 0, 0);
+			}
+		}
+		p.turn("jaw", shut, 0, 0);
+	}
+
+	/** 턱 셋이 저마다 다른 쪽을 보므로, 벌리는 축도 그쪽으로 돌린다. */
+	private static void gape(Rig.Pose p, String n, float yaw, float open) {
+		float c = Mth.cos(yaw * Mth.DEG_TO_RAD), d = sin(yaw * Mth.DEG_TO_RAD);
+		p.turn("jaw_" + n, -open * c, 0, open * d).turn("head_" + n, open * 0.35F * c, 0, -open * 0.35F * d);
+	}
+
+	public static void lamppost(Rig.Pose p, State s) {
+		float t = s.at, swing = sin(s.age * 0.05F), under = 0;
+		float[] open = {-12 + 7 * sin(s.age * 0.06F), -10 + 9 * sin(s.age * 0.083F + 2), -12 + 8 * sin(s.age * 0.071F + 4)};
+		p.turn("low", swing * 1.2F, 0, sin(s.age * 0.037F) * 1.6F).turn("pole", sin(s.age * 0.05F - 0.6F) * 1.6F, sin(s.age * 0.03F) * 5, sin(s.age * 0.043F) * 1.4F);
+		p.turn("arm_a", swing * 3, sin(s.age * 0.041F) * 7, sin(s.age * 0.05F + 1) * 3).turn("arm_b", sin(s.age * 0.06F + 2) * 4, sin(s.age * 0.05F) * 9, 0).turn("arm_c", sin(s.age * 0.055F + 1) * 3, sin(s.age * 0.044F + 3) * 8, sin(s.age * 0.06F) * 3);
+		p.turn("lantern", -swing * 5, 0, -sin(s.age * 0.05F + 0.7F) * 7).turn("gem", 0, s.age * 1.4F, 0);
+		switch (s.action) {
+			case Lamppost.BITE -> {
+				float back = ease(t, 0, 10) * (1 - ease(t, 50, Lamppost.BITE_END));
+				p.turn("pole", 9 * back, 0, 0);
+				for (int i = 0; i < 3; i++) {
+					float at = Lamppost.BITES[i], a = ease(t, at - 11, at - 5) * (1 - ease(t, at - 4, at)), b = ease(t, at - 4, at) * (1 - ease(t, at + 2, at + 10)), side = i == 1 ? -1 : 1;
+					// 기둥째 허리를 꺾어 땅을 문다
+					p.turn("low", 7 * a - 24 * b, 0, 0).turn("pole", 12 * a - 62 * b, (-20 * a + 34 * b) * -side, 0);
+					int k = i == 0 ? 0 : i == 1 ? 1 : 2;
+					open[k] += 34 * a - 6 * b;
+				}
+			}
+			case Lamppost.SHOCK -> {
+				float a = ease(t, 0, 16) * (1 - ease(t, Lamppost.SHOCK_END - 14, Lamppost.SHOCK_END)), beat = Math.max(0, sin(t * 0.52F)) * a;
+				p.turn("pole", 8 * a + 1.5F * beat, 0, sin(t * 1.9F) * 0.9F * a).turn("arm_a", 16 * a, 12 * a, 0).turn("arm_b", 18 * a, 0, 0).turn("arm_c", 14 * a, 0, 0).turn("lantern", 6 * beat, 0, 8 * sin(t * 1.3F) * a).turn("gem", 0, t * 14 * a, 0).move("gem", 0, 2 * beat, 0);
+				for (int i = 0; i < 3; i++) {
+					open[i] += 20 * a + 6 * beat;
+				}
+			}
+			case Lamppost.SINK -> under = ease(t, 4, Lamppost.SINK_END);
+			case Lamppost.RISE -> {
+				under = 1 - ease(t, Lamppost.RISE_HIT - 5, Lamppost.RISE_HIT + 2);
+				float b = blow(t, Lamppost.RISE_HIT + 2, Lamppost.RISE_END);
+				p.turn("pole", -8 * b, 0, 0).turn("low", 4 * b, 0, 0);
+				for (int i = 0; i < 3; i++) {
+					open[i] += 26 * b;
+				}
+			}
+			default -> { }
+		}
+		p.move("root", sin(s.age * 3) * (under > 0 && under < 1 ? 0.8F : 0), -215 * under, 0);
+		if (s.death > 0) {
+			float d = ease(s.death, 0, 0.6F);
+			p.turn("low", -22 * d, 0, 8 * d).turn("pole", -44 * d, 0, 12 * d).turn("lantern", 30 * d, 0, 0);
+		}
+		gape(p, "a", -62, open[0]);
+		gape(p, "b", 54, open[1]);
+		gape(p, "c", 48, open[2]);
+	}
+
+	public static void golem(Rig.Pose p, State s) {
+		float breath = sin(s.age * 0.05F), t = s.at;
+		stomp(p, s.step * 0.34F, s.pace, 25, 3);
+		p.turn("torso", -5 + breath * 1.2F, 0, 0).turn("head", 5 - s.pitch * 0.4F - breath, -s.look * 0.5F, 0).turn("au_r", 8, 0, 3 + breath).turn("au_l", 8, 0, -3 - breath).turn("al_r", 12, 0, 0).turn("al_l", 12, 0, 0);
+		switch (s.action) {
+			case Golem.SMASH -> {
+				float a = windup(t, Golem.SMASH_HIT), b = blow(t, Golem.SMASH_HIT, Golem.SMASH_END);
+				p.turn("torso", 22 * a - 38 * b, 0, 0).turn("head", -12 * a + 28 * b, 0, 0).move("hips", 0, 3 * a - 15 * b, 0);
+				p.turn("au_r", 148 * a + 52 * b, 0, -14 * a - 8 * b).turn("al_r", 26 * a + 4 * b, 0, 0).turn("au_l", 148 * a + 52 * b, 0, 14 * a + 8 * b).turn("al_l", 26 * a + 4 * b, 0, 0);
+				for (String n : SIDES) {
+					p.turn("lu_" + n, 42 * b, 0, 0).turn("ll_" + n, -54 * b, 0, 0);
+				}
+			}
+			case Golem.SWING -> {
+				float a = windup(t, Golem.SWING_HIT), b = blow(t, Golem.SWING_HIT, Golem.SWING_END);
+				p.turn("torso", -2 * a - 12 * b, -44 * a + 52 * b, 0).turn("head", 0, 24 * a - 28 * b, 0).move("hips", 0, -4 * (a + b), 0);
+				p.turn("au_r", 30 * a + 66 * b, 0, 58 * a + 4 * b).turn("al_r", 20 * a + 4 * b, 0, 0).turn("au_l", -14 * b, 0, -16 * b).turn("lu_r", -10 * a + 16 * b, 0, 0).turn("lu_l", 14 * a - 10 * b, 0, 0);
+			}
+			case Golem.RUSH -> {
+				float a = ease(t, 0, Golem.RUSH_GO - 6) * (1 - ease(t, Golem.RUSH_GO - 3, Golem.RUSH_GO)), b = ease(t, Golem.RUSH_GO - 3, Golem.RUSH_GO) * (1 - ease(t, Golem.RUSH_OFF, Golem.RUSH_END)), run = sin(s.age * 0.85F) * b;
+				p.turn("torso", -16 * a - 26 * b, 20 * a + 40 * b, 0).turn("head", 10 * a + 18 * b, -18 * a - 36 * b, 0).move("hips", 0, -12 * a - 8 * b + Math.abs(run) * 3, 7 * a);
+				p.turn("au_r", 38 * b, 0, -14 * b).turn("al_r", 70 * b, 0, 0).turn("au_l", -34 * a - 22 * b, 0, -10 * b);
+				p.turn("lu_r", 34 * a + 40 * run, 0, 0).turn("ll_r", -44 * a - 24 * b + 20 * run, 0, 0).turn("lu_l", -6 * a - 40 * run, 0, 0).turn("ll_l", -24 * a - 24 * b - 20 * run, 0, 0);
+			}
+			case Golem.THROW -> {
+				float a = ease(t, 0, 18) * (1 - ease(t, Golem.THROW_HIT - 4, Golem.THROW_HIT)), b = blow(t, Golem.THROW_HIT, Golem.THROW_END);
+				p.turn("torso", 22 * a - 26 * b, 0, 0).turn("head", 4 * a + 14 * b, 0, 0);
+				p.turn("au_r", 164 * a + 78 * b, 0, 18 * a).turn("al_r", 34 * a, 0, 0).turn("au_l", 164 * a + 78 * b, 0, -18 * a).turn("al_l", 34 * a, 0, 0).turn("lu_r", -12 * a + 18 * b, 0, 0).turn("lu_l", 10 * a - 10 * b, 0, 0);
+			}
+			case Golem.STUN -> {
+				float k = ease(t, 0, 5) * (1 - ease(t, Golem.STUN_END - 14, Golem.STUN_END)), w = sin(t * 0.26F) * k;
+				p.turn("torso", 16 * k, 5 * w, 7 * w).turn("head", -26 * k, 10 * w, 0).move("hips", 2 * w, -17 * k, 5 * k).turn("au_r", -22 * k, 0, 24 * k).turn("au_l", -22 * k, 0, -24 * k);
+				p.turn("lu_r", 54 * k, 0, 0).turn("ll_r", -70 * k, 0, 0).turn("lu_l", 30 * k, 0, 0).turn("ll_l", -56 * k, 0, 0);
+			}
+			default -> { }
+		}
+		if (s.death > 0) {
+			float d = ease(s.death, 0, 0.5F);
+			p.move("hips", 0, -28 * d, 0).turn("torso", -34 * d, 0, 6 * d).turn("head", -20 * d, 0, 0).turn("lu_r", 46 * d, 0, 0).turn("ll_r", -76 * d, 0, 0).turn("lu_l", 46 * d, 0, 0).turn("ll_l", -76 * d, 0, 0);
+		}
+	}
+
+	public static void teller(Rig.Pose p, State s) {
+		float breath = sin(s.age * 0.055F), t = s.at, spin = s.age * 0.35F, merry = s.age * 0.6F;
+		stomp(p, s.step * 0.27F, s.pace, 24, 4);
+		p.turn("torso", -7 + breath * 1.3F, 0, 0).turn("head", 7 - s.pitch * 0.35F - breath, -s.look * 0.5F, 0).move("hips", 0, -4, 0);
+		for (int i = 0; i < 2; i++) {
+			String n = SIDES[i];
+			float k = i == 0 ? 1 : -1;
+			p.turn("au_" + n, 9, 0, (5 + breath) * k).turn("al_" + n, 20, 0, -6 * k).turn("hand_" + n, -6, 0, 0).turn("lu_" + n, 13, 0, 5 * k).turn("ll_" + n, -23, 0, -3 * k).turn("lf_" + n, 10, 0, -2 * k);
+		}
+		switch (s.action) {
+			case Teller.RISE -> {
+				// 웅크린 고철 더미가 벼락을 맞고 일어선다
+				float low = 1 - ease(t, 12, Teller.RISE_HIT), roar = ease(t, Teller.RISE_HIT - 2, Teller.RISE_HIT + 6) * (1 - ease(t, 54, Teller.RISE_END)), w = sin(t * 2.2F) * low;
+				p.move("hips", w * 0.6F, -34 * low, 8 * low).turn("torso", -52 * low + 20 * roar, 0, w).turn("head", -18 * low + 16 * roar, 0, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = SIDES[i];
+					float k = i == 0 ? 1 : -1;
+					p.turn("lu_" + n, 76 * low, 0, 0).turn("ll_" + n, -104 * low, 0, 0).turn("lf_" + n, 28 * low, 0, 0).turn("au_" + n, 46 * low - 20 * roar, 0, 46 * k * roar).turn("al_" + n, 34 * low, 0, 0);
+				}
+				spin += 40 * roar;
+			}
+			case Teller.SLAM -> {
+				float a = windup(t, Teller.SLAM_HIT), b = blow(t, Teller.SLAM_HIT, Teller.SLAM_END);
+				p.turn("torso", 22 * a - 40 * b, 0, 0).turn("head", -8 * a + 30 * b, 0, 0).move("hips", 0, 4 * a - 20 * b, 6 * a - 8 * b);
+				for (int i = 0; i < 2; i++) {
+					String n = SIDES[i];
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 142 * a + 58 * b, 0, (-8 * a - 4 * b) * k).turn("al_" + n, 34 * a - 14 * b, 0, 0).turn("hand_" + n, 26 * a + 14 * b, 0, 0).turn("lu_" + n, 48 * b, 0, 0).turn("ll_" + n, -60 * b, 0, 0).turn("lf_" + n, 12 * b, 0, 0);
+				}
+			}
+			case Teller.SWIPE -> {
+				float hold = s.phase == 2 ? Teller.SWIPE_BACK : 36, a = windup(t, Teller.SWIPE_HIT), b = ease(t, Teller.SWIPE_HIT - 3, Teller.SWIPE_HIT) * (1 - ease(t, hold - 3, s.phase == 2 ? hold : Teller.SWIPE_END)), c = s.phase == 2 ? blow(t, hold, Teller.SWIPE_END) : 0;
+				p.turn("torso", -6 * a - 12 * (b + c), -42 * a + 52 * b - 52 * c, 0).turn("head", 0, 24 * a - 28 * b + 28 * c, 0).move("hips", 0, -4 * a - 6 * (b + c), 0);
+				p.turn("au_r", 40 * a + 64 * b - 8 * c, 0, 60 * a + 6 * b + 16 * c).turn("al_r", 16 * a, 0, 0).turn("au_l", -10 * b + 66 * c, 0, -16 * b - 28 * c).turn("lu_l", 12 * a, 0, 0).turn("lu_r", 14 * b, 0, 0);
+			}
+			case Teller.HORSES -> {
+				// 두 팔을 벌려 어깨를 내밀고, 말이 뛰쳐나갈 때마다 한쪽씩 털어 낸다
+				float a = ease(t, 2, Teller.HORSES_ON - 4) * (1 - ease(t, Teller.HORSES_END - 34, Teller.HORSES_END - 20)), beat = t < Teller.HORSES_ON ? 0 : Math.max(0, 1 - (t - Teller.HORSES_ON) % Teller.HORSES_GAP / 12) * a;
+				p.turn("torso", 10 * a - 16 * beat, sin(t * 0.14F) * 8 * a, 0).turn("head", 4 * a, 0, 0).move("hips", 0, -7 * a, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = SIDES[i];
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 24 * a + 14 * beat, 0, 34 * k * a).turn("al_" + n, 30 * a, 0, 0).turn("lu_" + n, 16 * a, 0, 0).turn("ll_" + n, -20 * a, 0, 0);
+				}
+				merry += 16 * t * a;
+			}
+			case Teller.WHEEL -> {
+				float a = ease(t, 2, Teller.WHEEL_ON) * (1 - ease(t, Teller.WHEEL_OFF, Teller.WHEEL_END)), jolt = sin(t * 1.7F) * a;
+				p.turn("torso", -30 * a, 0, jolt).turn("head", 30 * a, 0, 0).move("hips", 0, -13 * a, 4 * a);
+				for (int i = 0; i < 2; i++) {
+					String n = SIDES[i];
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 52 * a, 0, 16 * k * a).turn("al_" + n, 8 * a, 0, 0).turn("lu_" + n, 34 * a, 0, 0).turn("ll_" + n, -46 * a, 0, 0).turn("lf_" + n, 12 * a, 0, 0);
+				}
+				spin += Math.max(0, Math.min(t, Teller.WHEEL_OFF + 8) - 6) * 13;
+			}
+			case Teller.FURNACE -> {
+				float a = ease(t, 0, Teller.FURNACE_ON - 6) * (1 - ease(t, Teller.FURNACE_ON - 4, Teller.FURNACE_ON)), b = ease(t, Teller.FURNACE_ON - 4, Teller.FURNACE_ON) * (1 - ease(t, Teller.FURNACE_OFF, Teller.FURNACE_END)), w = sin(t * 2.4F) * b;
+				p.turn("torso", 20 * a - 12 * b, w * 0.8F, 0).turn("head", 6 * a + 20 * b, 0, w).move("hips", 0, -6 * b, 5 * a - 4 * b).move("core", 0, 0, -5 * b + 0.6F * w);
+				for (int i = 0; i < 2; i++) {
+					String n = SIDES[i];
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, -24 * a - 30 * b, 0, (20 * a + 30 * b) * k).turn("al_" + n, 16 * b, 0, 0).turn("lu_" + n, 16 * b, 0, 0).turn("ll_" + n, -22 * b, 0, 0);
+				}
+			}
+			case Teller.STAGGER -> {
+				float k = ease(t, 0, 7) * (1 - ease(t, Teller.STAGGER_END - 18, Teller.STAGGER_END)), w = sin(t * 0.28F) * k;
+				p.turn("torso", -28 * k, 5 * w, 7 * w).turn("head", -16 * k, 9 * w, -7 * w).move("hips", 3 * w, -24 * k, 5 * k).turn("au_r", 44 * k, 0, 0).turn("au_l", 20 * k, 0, -10 * k);
+				p.turn("lu_r", 54 * k, 0, 0).turn("ll_r", -74 * k, 0, 0).turn("lu_l", 22 * k, 0, 0).turn("ll_l", -62 * k, 0, 0);
+			}
+			case Boss.BREAK -> {
+				float a = ease(t, 0, 24) * (1 - ease(t, Teller.BREAK_HIT - 4, Teller.BREAK_HIT)), b = ease(t, Teller.BREAK_HIT - 4, Teller.BREAK_HIT) * (1 - ease(t, 54, Teller.BREAK_END)), w = sin(t * 2.7F) * (a + 0.4F * b);
+				p.turn("torso", -32 * a + 28 * b, w, 0).turn("head", -12 * a + 20 * b, 0, w).move("hips", w * 0.7F, -16 * a, 0);
+				for (int i = 0; i < 2; i++) {
+					String n = SIDES[i];
+					float k = i == 0 ? 1 : -1;
+					p.turn("au_" + n, 54 * a - 8 * b, 0, (-8 * a + 58 * b) * k).turn("al_" + n, 46 * a, 0, 0).turn("lu_" + n, 28 * a, 0, 0).turn("ll_" + n, -40 * a, 0, 0);
+				}
+				spin += t * 11 * (a + b);
+				merry += t * 14 * (a + b);
+			}
+			default -> { }
+		}
+		if (s.death > 0) {
+			float d = ease(s.death, 0, 0.5F);
+			p.move("hips", 0, -34 * d, 0).turn("torso", -44 * d, 0, 7 * d).turn("head", -24 * d, 0, 0);
+			for (String n : SIDES) {
+				p.turn("lu_" + n, 58 * d, 0, 0).turn("ll_" + n, -94 * d, 0, 0).turn("lf_" + n, 26 * d, 0, 0).turn("au_" + n, 40 * d, 0, 0);
+			}
+			spin += 90 * d;
+		}
+		p.turn("wheel", 0, 0, spin % 360).turn("merry_r", 0, merry % 360, 0).turn("merry_l", 0, -merry % 360, 0);
+		for (int i = 0; i < 10; i++) {
+			// 객차는 바퀴가 돌아도 바로 매달려 있다
+			p.turn("g" + i, 0, 0, -spin % 360 + sin(s.age * 0.1F + i) * 5);
+		}
 	}
 
 	/** 떠 있는 동안 갓이 기울고 촉수가 물결친다. 떨어뜨리기 직전에 촉수를 오므렸다가 활짝 편다. */

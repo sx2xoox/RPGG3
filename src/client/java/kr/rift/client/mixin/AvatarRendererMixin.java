@@ -6,7 +6,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.math.Axis;
 import kr.rift.client.ride.Riding;
 import kr.rift.client.wear.Dress;
-import kr.rift.ride.Ride;
 import kr.rift.ride.Vehicle;
 import kr.rift.wear.Outfit;
 import net.minecraft.client.Minecraft;
@@ -41,12 +40,12 @@ abstract class AvatarRendererMixin {
 			return;
 		}
 		s.bodyRot = Mth.rotLerp(partial, v.yRotO, v.getYRot());
-		if (v.ride != Ride.BIKE) {
+		if (!v.ride.open()) {
 			s.isInvisible = true;
 			s.isInvisibleToPlayer = true;
 			s.showCape = false;
 		}
-		if (v.ride != Ride.BIKE || v.getControllingPassenger() == who) {
+		if (!v.ride.open() || v.getControllingPassenger() == who) {
 			s.rightHandItemState.clear();
 			s.leftHandItemState.clear();
 			s.rightHandItemStack = ItemStack.EMPTY;
@@ -68,7 +67,7 @@ abstract class AvatarRendererMixin {
 	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("TAIL"))
 	private void rift$lean(AvatarRenderState s, PoseStack stack, float body, float scale, CallbackInfo ci) {
 		Riding.Seat seat = s.getData(Riding.SEAT);
-		if (seat != null && seat.ride() == Ride.BIKE) {
+		if (seat != null && seat.ride().open()) {
 			// 바이크 바닥을 축으로 함께 기울고, 엉덩이를 축으로 앞으로 숙인다
 			stack.translate(0, -0.4F, 0);
 			stack.rotate(Axis.ZP.rotationDegrees(-seat.lean()));

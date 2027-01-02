@@ -27,8 +27,10 @@ public enum Mat {
 			case "crawler" -> m == ALLOY ? 0.7F : 0;
 			case "dynamo" -> m == CIRCUIT ? 0.9F : 0;
 			case "dozer" -> m == ALLOY ? 2 : m == CIRCUIT ? 0.6F : 0;
+			case "hound_elite", "bulwark_elite" -> m == ALLOY ? 3 : m == CIRCUIT ? 1 : 0.7F;
+			case "sentinel_elite" -> m == CIRCUIT ? 3 : m == ALLOY ? 1 : 0.7F;
 			case "colossus" -> m == ALLOY ? 4 : m == CIRCUIT ? 3 : 2;
-			case "lasttrain", "wreck", "titan", "manager", "archon" -> m == ALLOY ? 5 : m == CIRCUIT ? 4 : 2.5F;
+			case "lasttrain", "wreck", "titan", "manager", "teller", "archon" -> m == ALLOY ? 5 : m == CIRCUIT ? 4 : 2.5F;
 			default -> 0;
 		};
 	}

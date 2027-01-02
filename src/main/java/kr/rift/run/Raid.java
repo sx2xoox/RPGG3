@@ -231,6 +231,8 @@ public final class Raid {
 				m.rise();
 			} else if (run.boss instanceof kr.rift.mob.Archon a) {
 				a.rise();
+			} else if (run.boss instanceof kr.rift.mob.Teller t) {
+				t.rise();
 			}
 			Combat.fx(run.boss, Packets.FX_SLAM, site.arena(), site.arena(), 9);
 		}
@@ -402,7 +404,7 @@ public final class Raid {
 		}
 		if (!run.site.boss().isEmpty()) {
 			power(level, run.site, true);
-			tell(level, run, "4층 행사장에 불이 들어왔습니다");
+			tell(level, run, run.site.hall() + "에 불이 들어왔습니다");
 			return;
 		}
 		power(level, run.site, true);
@@ -478,6 +480,8 @@ public final class Raid {
 			kr.rift.world.Mall.hallLights(level, on);
 		} else if (site == kr.rift.world.Tunnel.SITE) {
 			kr.rift.world.Tunnel.power(level, on);
+		} else if (site == kr.rift.world.Park.SITE) {
+			kr.rift.world.Park.power(level, on);
 		}
 	}
 

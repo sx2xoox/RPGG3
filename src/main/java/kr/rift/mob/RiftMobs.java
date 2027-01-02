@@ -30,8 +30,12 @@ public final class RiftMobs {
 	public static final EntityType<Wreck> WRECK = make("wreck", Wreck::new, 5.4F, 16F, 14F);
 	public static final EntityType<Jelly> JELLY = make("jelly", Jelly::new, 1.2F, 2.5F, 1.6F);
 	public static final EntityType<Titan> TITAN = make("titan", Titan::new, 9, 26, 22);
+	public static final EntityType<Teller> TELLER = make("teller", Teller::new, 4.2F, 10.2F, 8.2F);
 	public static final EntityType<Manager> MANAGER = make("manager", Manager::new, 3.2F, 8.6F, 7.2F);
 	public static final EntityType<Archon> ARCHON = make("archon", Archon::new, 5.4F, 14.4F, 11);
+	public static final EntityType<Alpha> ALPHA = make("hound_elite", Alpha::new, 2.9F, 4.4F, 3.6F);
+	public static final EntityType<Lamppost> LAMPPOST = make("sentinel_elite", Lamppost::new, 2.4F, 10.6F, 7);
+	public static final EntityType<Golem> GOLEM = make("bulwark_elite", Golem::new, 3.4F, 8.4F, 7.2F);
 	public static final Set<String> NAMES = ALL.keySet();
 
 	private static <T extends RiftMob> EntityType<T> make(String name, EntityType.EntityFactory<T> f, float w, float h, float eye) {
@@ -54,6 +58,10 @@ public final class RiftMobs {
 		stats(JELLY, 220, 0.2, 0.6, 0.3);
 		stats(MANAGER, 14500, 0.21, 1.6, 1);
 		stats(ARCHON, 24000, 0.2, 2.1, 1);
+		stats(TELLER, 18500, 0.2, 1.6, 1);
+		stats(ALPHA, 2900, 0.27, 1.6, 1);
+		stats(LAMPPOST, 2500, 0, 0.6, 1);
+		stats(GOLEM, 4300, 0.18, 1.6, 1);
 		stats(TITAN, 11000, 0.2, 2.1, 1);
 	}
 
@@ -77,6 +85,10 @@ public final class RiftMobs {
 			case "titan" -> new Titan(TITAN, level);
 			case "manager" -> new Manager(MANAGER, level);
 			case "archon" -> new Archon(ARCHON, level);
+			case "teller" -> new Teller(TELLER, level);
+			case "hound_elite" -> new Alpha(ALPHA, level);
+			case "sentinel_elite" -> new Lamppost(LAMPPOST, level);
+			case "bulwark_elite" -> new Golem(GOLEM, level);
 			default -> throw new IllegalArgumentException(name);
 		};
 	}

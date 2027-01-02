@@ -56,13 +56,13 @@ class ZonesTest {
 			for (int i = Zones.I0; i <= Zones.I1; i++) {
 				Zones.Zone z = Zones.lot(i, j).zone();
 				n.merge(z, 1, Integer::sum);
-				map.append("DoAIP~^ ".charAt(z.ordinal()));
+				map.append("DoAIP~^ *".charAt(z.ordinal()));
 			}
 			map.append('\n');
 		}
 		System.out.println(map + "" + n);
 		for (Zones.Zone z : Zones.Zone.values()) {
-			assertTrue(n.getOrDefault(z, 0) > 80, z + " " + n);
+			assertTrue(n.getOrDefault(z, 0) > (z == Zones.Zone.PARK ? 5 : 80), z + " " + n);
 		}
 	}
 }

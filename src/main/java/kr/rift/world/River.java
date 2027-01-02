@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** 한강. 물길, 계단 호안, 자전거길과 둔치, 그리고 모양이 다른 다리 다섯. */
 final class River {
-	static final int WATER = 60, BED = 50;
+	static final int WATER = Ferry.WATER, BED = 50;
 	static final int TOP = Zones.RIVER_J0 * PZ, END = (Zones.RIVER_J1 + 1) * PZ;
 	private static final int Y = GROUND + 1, RAMP = 21, DECK = 74, RUN = (DECK - GROUND) * 8;
 
@@ -23,7 +23,7 @@ final class River {
 	}
 
 	private static double middle(int x) {
-		return 832 + 20 * Math.sin(x / 310.0) + 7 * Math.sin(x / 113.0 + 2);
+		return Ferry.middle(x);
 	}
 
 	/** 물가에서 뭍 쪽으로의 거리. 음수면 물. */
@@ -41,13 +41,13 @@ final class River {
 		return Math.floorDiv(x, PX);
 	}
 
-	/** 한 구간(72m)의 둔치 쓰임새. 0 계단 광장, 1 편의점, 2 놀이터, 3 숲, 4 잔디 */
+	/** 한 구간(72m)의 둔치 쓰임새. 0 계단 광장, 1 편의점, 2 놀이터, 3 숲, 4 잔디, 5 선착장 */
 	private static int use(int s, boolean north) {
 		// 사장교가 보이는 낚시 자리와 그 옆 편의점
 		if (north && (s == -2 || s == -1)) {
 			return s + 2;
 		}
-		return hash(s, north ? 1 : 2, 91) % 5;
+		return Ferry.at(s, north) != null ? 5 : hash(s, north ? 1 : 2, 91) % 5;
 	}
 
 	static void column(Canvas c, int x, int z) {
@@ -57,11 +57,14 @@ final class River {
 		for (int y = 62; y < GROUND; y++) {
 			c.set(x, y, z, AIR);
 		}
+		if (use == 5 && d <= 5 && quay(c, Ferry.at(s, north), x, z)) {
+			return;
+		}
 		if (d < 0) {
 			water(c, x, z);
 			return;
 		}
-		boolean stairs = use == 0 && u >= 16 && u < 56 || use == 1 && u >= 28 && u < 44;
+		boolean stairs = use == 5 && u >= 12 && u < 60 || use == 0 && u >= 16 && u < 56 || use == 1 && u >= 28 && u < 44;
 		if (d <= 5) {
 			c.set(x, 61, z, "granite");
 			if (d == 0 && !(use == 0 && u >= 30 && u < 42)) {
@@ -97,7 +100,7 @@ final class River {
 			}
 		} else if (d == 24) {
 			top = "curb";
-		} else if (u >= 34 && u <= 37 || use == 1 && d < 44 && u >= 14 && u < 60) {
+		} else if (u >= 34 && u <= 37 || use == 5 && d < 34 && u >= 14 && u < 58 || use == 1 && d < 44 && u >= 14 && u < 60) {
 			top = "paving";
 		} else if (use == 2 && d >= 30 && d < 50 && u >= 8 && u < 32) {
 			top = "sand";
@@ -165,7 +168,10 @@ final class River {
 				c.prop(x, Y + y, z, y == 0 ? "lamp_base" : "lamp_pole", water);
 			}
 			c.prop(x, Y + 5, z, "lamp_head", water);
-			c.prop(x + 6, Y, line(x + 6, north, 12), u % 24 == 4 ? "bench" : u % 36 == 16 ? "trash_bin" : "bollard", land);
+			c.prop(x + 6, Y, line(x + 6, north, 12), use == 5 ? u % 24 == 4 ? "bench" : "bollard" : u % 24 == 4 ? "bench" : u % 36 == 16 ? "trash_bin" : "bollard", land);
+			if (use == 5) {
+				continue;
+			}
 			c.prop(x + 3, 62, line(x + 3, north, 4), u % 24 == 16 ? "bench" : "bollard", land);
 		}
 		if (use == 0 && !underBridge(x0 + 36)) {
@@ -189,6 +195,9 @@ final class River {
 					Trees.round(c, x, Y, z, h);
 				}
 			}
+		}
+		if (use == 5) {
+			pier(c, Ferry.at(s, north));
 		}
 		if (use == 4) {
 			for (int k = 0; k < 19; k++) {
@@ -223,6 +232,83 @@ final class River {
 			c.prop(x0 + 24, Y, z - 7, "bench", Direction.SOUTH);
 			c.prop(x0 + 28, Y, z + 7, "park_lamp", water);
 		}
+	}
+
+	/** 부두의 땅: 물로 내민 돌바닥과 젖은 안벽, 물가로 내려서는 계단. 부두 밖이면 false. */
+	private static boolean quay(Canvas c, Ferry.Pier p, int x, int z) {
+		int u = x - p.x(), edge = p.edge();
+		if (Math.abs(u) > 26 || z > edge) {
+			return false;
+		}
+		boolean side = Math.abs(u) == 26, rim = z == edge || side, step = u >= 17 && u <= 21 && z > edge - 3;
+		for (int y = 44; y <= 61; y++) {
+			c.set(x, y, z, y == 61 ? rim ? "granite" : "paving" : y > 56 && rim ? "quay_wet" : "concrete");
+		}
+		if (step) {
+			int k = z - edge + 3;      // 1, 2, 3: 한 단씩 내려간다
+			c.set(x, 61, z, k == 1 ? "granite_low" : "granite");
+			if (k > 1) {
+				c.set(x, 61, z, AIR);
+				c.set(x, 60, z, k == 2 ? "granite" : "granite_low");
+			}
+		}
+		return true;
+	}
+
+	/** 선착장의 시설: 난간과 경계등, 말뚝과 타이어, 매표소, 기다리는 자리. */
+	private static void pier(Canvas c, Ferry.Pier p) {
+		int x0 = p.x(), edge = p.edge(), y = 62;
+		for (int u = -26; u <= 26; u++) {
+			int x = x0 + u;
+			boolean gate = Math.abs(u) <= 1, step = u >= 17 && u <= 21;
+			if (Math.floorMod(u, 13) == 0 && !gate) {
+				for (int k = 54; k <= 62; k++) {
+					c.set(x, k, edge + 1, "pier_pile");
+				}
+			}
+			if (Math.floorMod(u, 13) == 6 && !step) {
+				c.prop(x, 61, edge + 1, "pier_tire", Direction.SOUTH);
+			}
+			if (gate || step) {
+				continue;
+			}
+			c.prop(x, y, edge, u == -2 || u == 2 || Math.floorMod(u, 8) == 2 ? Math.floorMod(u, 16) == 2 ? "pier_light_cyan" : "pier_light_amber" : "pier_rail", Direction.SOUTH);
+		}
+		for (int z = line(x0, true, 5); z < edge; z++) {
+			c.prop(x0 - 26, y, z, "pier_rail", Direction.WEST);
+			c.prop(x0 + 26, y, z, "pier_rail", Direction.EAST);
+		}
+		c.prop(x0 - 26, y, edge, "pier_light_cyan", Direction.SOUTH);
+		c.prop(x0 + 26, y, edge, "pier_light_amber", Direction.SOUTH);
+		// 배다리
+		for (int u = -1; u <= 1; u++) {
+			c.set(x0 + u, 61, edge + 1, "wood_plank");
+		}
+		c.prop(x0 - 2, y, edge + 1, "pier_rail", Direction.WEST);
+		c.prop(x0 + 2, y, edge + 1, "pier_rail", Direction.EAST);
+		for (int u : new int[] {-20, -9, 9, 24}) {
+			c.prop(x0 + u, y, edge - 1, "pier_cleat", Direction.SOUTH);
+		}
+		c.prop(x0 - 13, y, edge - 6, "pier_booth", Direction.SOUTH);
+		for (int a = -2; a <= 2; a++) {
+			for (int b = -1; b <= 1; b++) {
+				for (int k = 0; k < 4; k++) {
+					if (c.at(x0 - 13 + a, y + k, edge - 6 + b) == null || c.at(x0 - 13 + a, y + k, edge - 6 + b).isAir()) {
+						c.set(x0 - 13 + a, y + k, edge - 6 + b, Blocks.BARRIER.defaultBlockState());
+					}
+				}
+			}
+		}
+		for (int u : new int[] {-19, 6, 15}) {
+			c.prop(x0 + u, y, edge - 5, "park_lantern", Direction.NORTH);
+			c.set(x0 + u, y + 5, edge - 5, Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 15));
+		}
+		for (int u : new int[] {-5, 10, 21}) {
+			c.prop(x0 + u, y, edge - 9, "bench", Direction.SOUTH);
+		}
+		c.prop(x0 - 23, y, edge - 8, "crates_b", Direction.EAST);
+		c.prop(x0 - 17, y, edge - 5, "trash_bin", Direction.SOUTH);
+		c.prop(x0 + 24, y, edge - 5, "fish_chair", Direction.SOUTH);
 	}
 
 	/** 한강 편의점: 통유리 단층. */

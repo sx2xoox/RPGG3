@@ -1,6 +1,6 @@
 """상점에 놓이는 물건 그림: 소모품과 파편은 여기서 만들고, 탈것은 게임 속 메시를 그대로 찍는다."""
 import random
-import rides
+import boats, rides
 from hud import V
 from weapons import *
 from render import shot
@@ -62,7 +62,7 @@ def shards(n):
 
 
 # 이름: (모델, 방위, 높이, 기울기)
-VIEW = {'kit': (300, 22, 0), 'clip': (214, 14, -18), 'cell': (290, 10, -38), 'shard_s': (280, 24, 0), 'shard_m': (280, 24, 0), 'shard_l': (280, 24, 0), 'bike': (212, 10, 0), 'sedan': (226, 14, 0), 'suv': (226, 14, 0)}
+VIEW = {'kit': (300, 22, 0), 'clip': (214, 14, -18), 'cell': (290, 10, -38), 'shard_s': (280, 24, 0), 'shard_m': (280, 24, 0), 'shard_l': (280, 24, 0), 'bike': (212, 10, 0), 'sedan': (226, 14, 0), 'suv': (226, 14, 0), 'jetski': (212, 14, 0)}
 
 
 def make():
@@ -71,6 +71,7 @@ def make():
     for x, c in enumerate(('#2aa3b4', '#3fc0cd', '#63d9e2', '#9beef2', '#c9fafa', '#9beef2', '#63d9e2', '#3fc0cd')): t.r(x * 2, 0, 2, 16, c)
     t.save('item/w_cell')
     M = {'kit': kit(), 'clip': clip(), 'cell': cell(), 'shard_s': shards(4), 'shard_m': shards(8), 'shard_l': shards(15)}
+    m = boats.jetski(); m.paint(rides.painter, W=256); M['jetski'] = m
     for f in rides.ALL[:3]: r = f(); r.paint(rides.painter, W=512 if r.name != 'bike' else 256); M[r.name] = r
     for n, m in M.items():
         T = Tex(1); T.im = shot(m, 576, 320, *VIEW[n][:2], roll=VIEW[n][2], pad=.06, glow=.12 if n in M and n[:5] in ('shard', 'cell') else .5); T.save(f'gui/shop/{n}', BLUR)

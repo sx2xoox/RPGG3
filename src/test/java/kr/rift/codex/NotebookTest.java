@@ -42,11 +42,12 @@ class NotebookTest {
 		Arrays.stream(Edge.values()).forEach(g -> n.add("arm." + g.name(), 1));
 		Arrays.stream(Unique.values()).forEach(g -> n.add("unique." + g.name(), 1));
 		Arrays.stream(Fish.values()).forEach(g -> n.add("fish." + g.name(), 1));
-		for (String site : List.of("ruin", "mall", "tunnel")) {
+		for (String site : List.of("ruin", "mall", "tunnel", "park")) {
 			n.add("raid." + site, 7);
 		}
 		n.add("parcel", 20);
 		n.add("siege", 3);
+		n.add("hunt", 10);
 		n.keep("size.CARP", 700);
 		n.keep("size.CARP", 650);
 		assertEquals(700, n.of("size.CARP"));

@@ -2,11 +2,12 @@ package kr.rift.ride;
 
 import net.minecraft.world.phys.Vec3;
 
-/** 탈것 세 가지. 속도는 틱당 블록(1.0 = 72km/h), 자리는 (오른쪽, 위, 앞). */
+/** 탈것 네 가지. 속도는 틱당 블록(1.0 = 72km/h), 자리는 (오른쪽, 위, 앞). */
 public enum Ride {
 	BIKE("마력 바이크", 1.55F, 0.05F, 5.2F, 0.55F, 0.75F, 1.15F, 1.1F, 0.95F, 70, 1.5F, 1.1F, new Vec3(0, 1.0, -0.3), new Vec3(0, 1.08, -0.85)),
 	SEDAN("마력 세단", 1.75F, 0.038F, 4.0F, 0.68F, 1.9F, 1.4F, 1.1F, 1.55F, 110, 3, 1.1F, new Vec3(-0.45, 0.35, -0.05), new Vec3(0.45, 0.35, -0.05), new Vec3(-0.45, 0.35, -0.95), new Vec3(0.45, 0.35, -0.95)),
-	SUV("야전 SUV", 1.35F, 0.034F, 3.8F, 0.6F, 2.0F, 1.95F, 1.35F, 1.4F, 150, 3.5F, 1.1F, new Vec3(-0.45, 0.8, -0.1), new Vec3(0.45, 0.8, -0.1), new Vec3(-0.45, 0.8, -1), new Vec3(0.45, 0.8, -1));
+	SUV("야전 SUV", 1.35F, 0.034F, 3.8F, 0.6F, 2.0F, 1.95F, 1.35F, 1.4F, 150, 3.5F, 1.1F, new Vec3(-0.45, 0.8, -0.1), new Vec3(0.45, 0.8, -0.1), new Vec3(-0.45, 0.8, -1), new Vec3(0.45, 0.8, -1)),
+	JETSKI("마력 제트스키", 1.9F, 0.042F, 4.4F, 0.88F, 1.5F, 1.2F, 0.6F, 1.5F, 80, 2.4F, 1.1F, new Vec3(0, 1.16, -0.4), new Vec3(0, 1.38, -1.12));
 
 	public final String ko;
 	/** 최고 속도, 가속, 한 틱에 도는 각도(도), 옆으로 미끄러지는 정도. */
@@ -33,6 +34,16 @@ public enum Ride {
 		this.back = back;
 		this.scale = scale;
 		this.seats = seats;
+	}
+
+	/** 물 위에서만 달리는가. */
+	public boolean boat() {
+		return this == JETSKI;
+	}
+
+	/** 몸이 밖으로 드러나게 걸터앉는가. */
+	public boolean open() {
+		return this == BIKE || this == JETSKI;
 	}
 
 	public String id() {

@@ -44,10 +44,15 @@ public final class Roads {
 
 	/** 침식 경보로 갈라진 교차로. 메울 때까지 그리로 난 길은 막힌다. 없으면 null. */
 	static int[] shut;
+	/** 정예가 자리 잡은 교차로. 없으면 null. */
+	static int[] hunted;
 
 	/** 갈라진 교차로에 닿은 구간인가. */
 	public static boolean blocked(int i, int j, int d) {
-		int[] s = shut;
+		return closed(shut, i, j, d) || closed(hunted, i, j, d);
+	}
+
+	private static boolean closed(int[] s, int i, int j, int d) {
 		return s != null && (i == s[0] && j == s[1] || i + DX[d] == s[0] && j + DZ[d] == s[1]);
 	}
 

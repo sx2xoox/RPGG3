@@ -90,7 +90,7 @@ public final class Trains {
 		}
 	}
 
-	private static double now(float partial) {
+	static double now(float partial) {
 		return Mth.lerp(partial, before, MetroSeat.clock);
 	}
 

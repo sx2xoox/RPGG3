@@ -9,7 +9,7 @@ import java.util.random.RandomGenerator;
 /** 무엇이 떨어질지 정한다. */
 public final class Loot {
 	/** 등급별 무게. 보스는 희귀부터 나온다. */
-	private static final int[] MOB = {500, 320, 130, 42, 8}, BOSS = {0, 0, 640, 290, 70};
+	private static final int[] MOB = {500, 320, 130, 42, 8}, ELITE = {0, 420, 420, 135, 25}, BOSS = {0, 0, 640, 290, 70};
 	/** 전설 없이 보스를 이만큼 잡으면 다음 보스는 반드시 전설을 준다. */
 	public static final int PITY = 11;
 
@@ -21,6 +21,7 @@ public final class Loot {
 			case "bulwark" -> 0.6F;
 			case "crawler", "dynamo" -> 0.4F;
 			case "dozer" -> 0.7F;
+			case "hound_elite", "sentinel_elite", "bulwark_elite" -> 1;
 			default -> 0;
 		};
 	}
@@ -32,9 +33,11 @@ public final class Loot {
 			case "bulwark" -> 5;
 			case "crawler", "dynamo" -> 3;
 			case "dozer" -> 7;
+			case "hound_elite", "sentinel_elite" -> 14;
+			case "bulwark_elite" -> 18;
 			case "colossus" -> 25;
 			case "lasttrain", "manager" -> 32;
-			case "wreck", "titan" -> 40;
+			case "wreck", "titan", "teller" -> 40;
 			case "archon" -> 70;
 			default -> 0;
 		} * (4 + level) / 5;
@@ -43,14 +46,14 @@ public final class Loot {
 	/** 한 사람 몫. 장비는 사람마다 따로 굴려 서로 다툴 일이 없다. */
 	public static List<Gear> drop(Loadout to, String mob, int level, RandomGenerator r) {
 		List<Gear> out = new ArrayList<>();
-		if (mob.equals("colossus") || mob.equals("lasttrain") || mob.equals("wreck") || mob.equals("titan") || mob.equals("manager") || mob.equals("archon")) {
+		if (mob.equals("colossus") || mob.equals("lasttrain") || mob.equals("wreck") || mob.equals("titan") || mob.equals("manager") || mob.equals("teller") || mob.equals("archon")) {
 			boolean sure = to.dry >= PITY;
 			for (int i = 0; i < 4; i++) {
 				out.add(roll(to.nextId++, level, sure && i == 0 ? Grade.LEGEND : i == 0 ? grade(BOSS, r) : grade(MOB, r), r));
 			}
 			to.dry = out.stream().anyMatch(g -> g.grade() == Grade.LEGEND) ? 0 : to.dry + 1;
 		} else if (r.nextFloat() < chance(mob)) {
-			out.add(roll(to.nextId++, level, grade(MOB, r), r));
+			out.add(roll(to.nextId++, level, grade(mob.endsWith("_elite") ? ELITE : MOB, r), r));
 		}
 		return out;
 	}

@@ -58,6 +58,26 @@ public final class MobRules {
 		return angle < 80 && open ? 1.8F : stagger ? 1.5F : 0.6F;
 	}
 
+	/** 정예 사냥개: 덮친 뒤 벌어진 가슴 화로. */
+	public static float alpha(float angle, boolean open) {
+		return open && angle < 100 ? 1.7F : 0.85F;
+	}
+
+	/** 정예 가로등: 등롱이 켜진 동안. */
+	public static float lamppost(boolean open) {
+		return open ? 1.6F : 0.8F;
+	}
+
+	/** 정예 거인: 벌어진 가슴의 금과, 늘 달아올라 있는 등. */
+	public static float golem(float angle, boolean open) {
+		return open && angle < 80 ? 1.7F : angle > 130 ? 1.35F : 0.7F;
+	}
+
+	/** 매표원: 가슴의 창살 안 화로와, 관람차가 도는 동안의 등. */
+	public static float teller(float angle, boolean open, boolean spin, boolean stagger) {
+		return angle < 75 && open ? 1.8F : angle > 120 && spin ? 1.7F : stagger ? 1.5F : 0.9F;
+	}
+
 	/** before 에서 now 로 도는 사슬이 이번 틱에 지나간 각인가. 어느 쪽으로 돌아도 된다. */
 	public static boolean swept(float angle, float before, float now) {
 		return now > before ? angle > before && angle <= now : angle < before && angle >= now;
