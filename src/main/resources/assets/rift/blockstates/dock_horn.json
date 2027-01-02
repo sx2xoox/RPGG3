@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/dock_horn"},"facing=east":{"model":"rift:block/dock_horn","y":90},"facing=south":{"model":"rift:block/dock_horn","y":180},"facing=west":{"model":"rift:block/dock_horn","y":270}}}

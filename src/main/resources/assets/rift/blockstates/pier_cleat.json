@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/pier_cleat"},"facing=east":{"model":"rift:block/pier_cleat","y":90},"facing=south":{"model":"rift:block/pier_cleat","y":180},"facing=west":{"model":"rift:block/pier_cleat","y":270}}}

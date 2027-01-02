@@ -1,7 +1,10 @@
 .gradle/
-build/
-run/
+/build/
+/run/
 *.class
 __pycache__/
 .idea/
 .vscode/
+/logs/
+launcher/node_modules/
+launcher/dist/

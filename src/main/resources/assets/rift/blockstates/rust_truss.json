@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/rust_truss"},"facing=east":{"model":"rift:block/rust_truss","y":90},"facing=south":{"model":"rift:block/rust_truss","y":180},"facing=west":{"model":"rift:block/rust_truss","y":270}}}

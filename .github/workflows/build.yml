@@ -1,0 +1,88 @@
+name: build
+
+# 올릴 때마다 게임과 런처를 짓고 시험한다. v0.1.0 같은 태그를 올리면 배포까지 한다.
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25, cache: gradle }
+      - name: 짓고 단위 시험
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then sed -i "s/^version=.*/version=${GITHUB_REF_NAME#v}/" gradle.properties; fi
+          sh ./gradlew build --console=plain
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          mkdir out && cp "build/libs/rift-$version.jar" out/
+          python3 tools/launcher/manifest.py "$version" "out/rift-$version.jar" > out/manifest.json
+      - uses: actions/upload-artifact@v4
+        with: { name: game, path: out }
+
+  window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: launcher } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm install --no-save playwright-core && node node_modules/electron/install.js
+      - run: npm test
+      - run: xvfb-run -a npm run test:window
+
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: launcher, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: if [ "$GITHUB_REF_TYPE" = tag ]; then npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"; fi
+      - run: npm test
+      - run: npm install --no-save playwright-core && node node_modules/electron/install.js && npm run test:window
+      - run: npm run dist
+      - name: 설치 파일로 깔고 켜 보기
+        shell: pwsh
+        run: |
+          Start-Process dist\RIFT-Setup.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter RIFT.exe | Select-Object -First 1
+          if (-not $exe) { throw '설치된 런처가 없습니다' }
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { throw "런처가 바로 꺼졌습니다 ($($p.ExitCode))" }
+          Get-Process RIFT | Where-Object MainWindowTitle | Select-Object MainWindowTitle
+          Get-Process RIFT | Stop-Process
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher
+          path: |
+            launcher/dist/RIFT-Setup.exe
+            launcher/dist/RIFT-Setup.exe.blockmap
+            launcher/dist/latest.yml
+      - uses: actions/upload-artifact@v4
+        with: { name: window-shots, path: launcher/dist/shots }
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [game, window, launcher]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, pattern: '[gl]a*', merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" out/* --title "RIFT ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

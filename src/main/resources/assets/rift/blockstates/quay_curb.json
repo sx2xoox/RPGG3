@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/quay_curb"},"facing=east":{"model":"rift:block/quay_curb","y":90},"facing=south":{"model":"rift:block/quay_curb","y":180},"facing=west":{"model":"rift:block/quay_curb","y":270}}}

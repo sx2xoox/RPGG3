@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/fish_float"},"facing=east":{"model":"rift:block/fish_float","y":90},"facing=south":{"model":"rift:block/fish_float","y":180},"facing=west":{"model":"rift:block/fish_float","y":270}}}

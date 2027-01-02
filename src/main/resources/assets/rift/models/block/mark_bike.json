@@ -1,0 +1,1 @@
+{"textures":{"particle":"rift:block/asphalt","mk_bike":"rift:block/mk_bike"},"elements":[{"from":[0.0,0.07,-4.0],"to":[16.0,0.07,20.0],"faces":{"up":{"texture":"#mk_bike","uv":[0,0,16,16]}}}],"ambientocclusion":false}

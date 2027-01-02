@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/crack_walk1"},"facing=east":{"model":"rift:block/crack_walk1","y":90},"facing=south":{"model":"rift:block/crack_walk1","y":180},"facing=west":{"model":"rift:block/crack_walk1","y":270}}}

@@ -1,0 +1,33 @@
+{
+  "name": "rift-launcher",
+  "productName": "RIFT",
+  "version": "0.1.0",
+  "description": "RIFT 전용 런처",
+  "author": "RIFT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/install.test.js",
+    "test:window": "node test/window.js",
+    "dist": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "kr.rift.launcher",
+    "directories": { "output": "dist", "buildResources": "res" },
+    "files": ["config.json", "res/icon.png", "main.js", "preload.js", "lib/**", "ui/**", "news.json"],
+    "artifactName": "RIFT-Setup.${ext}",
+    "publish": [{ "provider": "github", "owner": "sx2xoox", "repo": "RPGG3" }],
+    "win": { "target": "nsis", "icon": "res/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "RIFT", "createDesktopShortcut": "always" },
+    "mac": { "target": "dmg", "icon": "res/icon.png", "category": "public.app-category.games" },
+    "linux": { "target": "AppImage", "icon": "res/icon.png", "category": "Game" }
+  }
+}

@@ -31,6 +31,11 @@ final class Buildings {
 		new Style("brick_beige", "concrete", "window_white_frame", "concrete"),
 		new Style("tile_teal", "concrete", "window_white_frame", "concrete"),
 	};
+	private static final Style[] LOW = {
+		new Style("brick_red", "concrete", "window_white_frame", "concrete"), new Style("brick_red", "brick_red", "window_dark_frame", "concrete"),
+		new Style("brick_red", "concrete_dark", "window_dark_frame", "concrete"), new Style("brick_beige", "concrete", "window_white_frame", "concrete"),
+		new Style("brick_grey", "concrete", "window_white_frame", "concrete"), new Style("plaster", "concrete", "window_dark_frame", "concrete_dark"),
+	};
 	private static final String[] SHOPS = {"cafe", "diner", "hair", "pharm", "print", "laundry", "hardware", "chicken", "realty", "leather", "academy"};
 	private static final String[] BLADES = {"b_noodle", "b_pc", "b_clinic", "b_karaoke", "b_billiard", "b_inn"};
 	private static final String[] AWNINGS = {"green", "red", "stripe", "orange"};
@@ -40,18 +45,182 @@ final class Buildings {
 	}
 
 	static void build(Frame f, int w, int dep, int h, boolean openL, boolean openR) {
+		if (!f.touches(-3, -4, w + 2, dep + 2)) {
+			return;
+		}
 		int type = pick(h, 1, 10);
 		if (type >= 7 && w <= 13) {
 			villa(f, w, dep, h, openL, openR);
 		} else {
-			commercial(f, w, dep, h, openL, openR, type == 0 ? 2 : 3 + pick(h, 2, 3));
+			commercial(f, w, dep, h, openL, openR, type == 0 ? 2 : 3 + pick(h, 2, 3), COMMERCIAL[pick(h, 3, COMMERCIAL.length)], null);
 		}
+	}
+
+	/** 침식 거리에서 갈라질 건물. 금이 잘 보이는 밝은 미장 외벽. */
+	static void ruin(Frame f, int w, int dep, int floors) {
+		commercial(f, w, dep, 6, true, false, floors, new Style("plaster", "concrete", "window_dark_frame", "concrete"), null);
+	}
+
+	/** 시장과 골목의 낮은 건물. sign 이 있으면 그 업종의 점포, 없으면 다세대 주택. */
+	static void low(Frame f, int w, int dep, int h, int floors, String sign, boolean openL, boolean openR) {
+		Style s = LOW[pick(h, 3, LOW.length)];
+		if (!f.touches(-3, -4, w + 2, dep + 2)) {
+			return;
+		}
+		if (sign == null && h % 5 < 3) {
+			body(f, w, dep, floors, s, h);
+			flank(f, w, dep, floors, s, h, openL, openR);
+		} else {
+			commercial(f, w, dep, h, false, false, floors, s, sign);
+			flank(f, w, dep, floors, s, h, openL, openR);
+		}
+	}
+
+	/** 셔터를 걷어 올린 골목 공방. 안쪽 벽을 따라 작업대와 선반, 가운데에 모루. */
+	static void workshop(Frame f, int w, int h) {
+		int dep = 8, top = UP + 3;
+		if (!f.touches(-3, -4, w + 2, dep + 2)) {
+			return;
+		}
+		Style s = LOW[1];
+		shell(f, w, dep, 2, s, h);
+		facade(f, w, 2, s, h, 0, true);
+		rear(f, w, dep, 2, s, h);
+		roof(f, w, dep, top, s, h);
+		clear(f, 1, Y, 0, w - 2, UP - 1, dep - 2);
+		f.fill(1, Y - 1, 0, w - 2, Y - 1, dep - 2, "granite");
+		Direction in = f.in, left = f.right.getOpposite();
+		for (int y = Y; y < UP - 1; y++) {
+			f.prop(1, y, 0, "ws_post", f.right);
+			f.prop(w - 2, y, 0, "ws_post", f.right);
+		}
+		for (int u = 1; u <= w - 2; u++) {
+			f.prop(u, UP - 1, 0, "ws_roller", f.front);
+			f.prop(u, UP - 1, 4, "ws_beam", f.front);
+		}
+		f.prop(w / 2, UP, -1, "sign_workshop", f.front);
+		// 안쪽 벽: 드릴, 단말기, 공구, 서랍
+		String[] back = {"ws_bench", "ws_bench_drill", "ws_bench", "ws_bench_crt", "ws_bench", "ws_bench_tool", "ws_bench", "ws_drawers"};
+		for (int k = 0; k < w - 2; k++) {
+			f.prop(1 + k, Y, dep - 2, k < back.length ? back[k] : "ws_drawers", f.front);
+		}
+		f.prop(w - 2, Y + 1, dep - 2, "ws_drawers", f.front);
+		String[] shelf = {"ws_shelf_a", "ws_shelf_b", "ws_shelf_c"};
+		for (int k = 0; k < 3; k++) {
+			f.prop(1 + k, Y + 2, dep - 2, shelf[k], f.front);
+		}
+		f.prop(6, Y + 2, dep - 2, "ws_vest_a", f.front);
+		f.prop(8, Y + 2, dep - 2, "ws_vest_b", f.front);
+		f.prop(7, Y + 1, dep - 2, "ws_pegboard", f.front);
+		f.prop(w - 2, Y + 2, dep - 2, "ws_shelf_a", f.front);
+		// 왼쪽 벽: 꺾여 나온 작업대와 선반
+		for (int v = 3; v < dep - 2; v++) {
+			f.prop(1, Y, v, v == 4 ? "ws_bench_tool" : "ws_bench", f.right);
+		}
+		f.prop(1, Y + 1, 4, "ws_pegboard", f.right);
+		f.prop(1, Y + 2, 3, "ws_shelf_c", f.right);
+		f.prop(1, Y + 2, 5, "ws_shelf_b", f.right);
+		f.prop(w - 2, Y, 4, "boxes_tall", left);
+		f.prop(w - 2, Y, 3, "crates_b", left);
+		f.prop(w - 2, Y + 1, 2, "ws_notes", left);
+		f.prop(4, UP - 1, 3, "ws_lamp", f.front);
+		f.prop(w - 4, UP - 1, 3, "ws_lamp", f.front);
+		f.prop(w / 2, Y, 2, "ws_anvil", f.front);
+		f.prop(w / 2, Y + 1, 2, "ws_hammer", f.front);
+		// 가게 앞
+		f.prop(0, Y, -1, "crates_a", f.front);
+		f.prop(w - 1, Y, -2, "stall_fruit", f.front);
+		f.prop(w - 2, Y, -1, "crates_c", f.front);
+	}
+
+	/** 단지 상가: 길가의 단층 점포 줄. */
+	static void strip(Frame f, int w, int dep, int h) {
+		if (f.touches(-3, -4, w + 2, dep + 2)) {
+			commercial(f, w, dep, h, false, false, 1 + h % 2, COMMERCIAL[1 + h / 2 % 2 * 3], null);
+		}
+	}
+
+	/** 담장과 철대문, 바깥 계단이 있는 단독주택. */
+	static void house(Frame f, int w, int dep, int h, boolean openL, boolean openR) {
+		if (!f.touches(-3, -3, w + 2, dep + 2)) {
+			return;
+		}
+		Style s = LOW[pick(h, 3, LOW.length)];
+		int gate = pick(h, 31, 2) == 0 ? 1 : w - 3, floors = 1 + pick(h, 32, 3);
+		for (int u = 0; u < w; u++) {
+			for (int v = 0; v < 3; v++) {
+				boolean wall = v == 0 || u == 0 || u == w - 1;
+				f.set(u, GROUND, v, "concrete");
+				if (wall && !(v == 0 && (u == gate || u == gate + 1))) {
+					f.set(u, Y, v, s.wall);
+					f.set(u, Y + 1, v, s.wall);
+					f.set(u, Y + 2, v, "concrete_low");
+				}
+			}
+		}
+		f.prop(gate + 1, Y, 0, "iron_gate", f.front);
+		int far = gate == 1 ? w - 2 : 1;
+		f.prop(far, Y, 1, "pots", f.front);
+		f.prop(gate == 1 ? far - 2 : far + 2, Y + 3, 0, "planter", f.front);
+		Frame g = f.turned(0, 3, f.front);
+		body(g, w, dep - 3, floors, s, h);
+		flank(g, w, dep - 3, floors, s, h, openL, openR);
+		if (floors > 1 && w >= 11) {
+			// 2층 세입자용 바깥 계단
+			int u0 = gate == 1 ? 3 : 1;
+			for (int k = 0; k < 4; k++) {
+				g.prop(u0 + k, Y + k, -1, "metal_stair", g.right.getOpposite());
+			}
+			for (int k = 4; k < 7; k++) {
+				g.prop(u0 + k, UP - 1, -1, "metal_deck", g.front);
+				g.prop(u0 + k, UP, -1, "metal_rail", g.front);
+			}
+		}
+	}
+
+	/** 옆이 트인 집의 옆벽: 층마다 창, 우수관과 가스 배관. */
+	private static void flank(Frame f, int w, int dep, int floors, Style s, int h, boolean openL, boolean openR) {
+		for (int side = 0; side < 2; side++) {
+			if (!(side == 0 ? openL : openR)) {
+				continue;
+			}
+			Frame g = side == 0 ? f.turned(0, dep - 1, f.right.getOpposite()) : f.turned(w - 1, 0, f.right);
+			for (int fl = 0; fl < floors; fl++) {
+				int y = fl == 0 ? Y + 1 : UP + fl * 3 - 2;
+				for (int u = 1 + pick(h, 35, 2), k = 0; u + 1 < dep - 1; u += 4, k++) {
+					window(g, u, y, 0, 2, fl == 0 ? 1 : 2, s.frame, hash(h + fl, k, 36 + side) % 4 == 0, 0);
+					if (fl > 0 && hash(h, fl * 5 + k, 37) % 3 == 0) {
+						g.prop(u + 2, y, -1, "ac_unit", g.front);
+					}
+				}
+			}
+			for (int y = Y; y < UP + (floors - 1) * 3; y++) {
+				g.prop(side == 0 ? 0 : dep - 1, y, -1, y == Y + 1 ? "gas_meter" : "drain_pipe", g.front);
+			}
+		}
+	}
+
+	/** 다세대·단독 공통 몸체: 1층부터 살림집 창이 난다. */
+	private static void body(Frame f, int w, int dep, int floors, Style s, int h) {
+		int top = UP + (floors - 1) * 3, door = 1 + pick(h, 33, Math.max(1, w - 4));
+		shell(f, w, dep, floors, s, h);
+		for (int u = 1, k = 0; u + 1 < w - 1; u += 3, k++) {
+			if (Math.abs(u - door) > 1) {
+				window(f, u, Y + 1, 0, 2, 2, s.frame, hash(h, k, 34) % 3 == 0, 0);
+			}
+		}
+		for (int y = 0; y < 3; y++) {
+			f.prop(door, Y + y, 0, "shutter", f.front);
+		}
+		f.prop(door, Y + 3, -1, "awning_green", f.front);
+		facade(f, w, floors, s, h, pick(h, 7, 2) == 0 ? 3 : 0, true);
+		rear(f, w, dep, floors, s, h);
+		roof(f, w, dep, top, s, h);
 	}
 
 	// ---------------------------------------------------------------- 유형
 
-	private static void commercial(Frame f, int w, int dep, int h, boolean openL, boolean openR, int floors) {
-		Style s = COMMERCIAL[pick(h, 3, COMMERCIAL.length)];
+	private static void commercial(Frame f, int w, int dep, int h, boolean openL, boolean openR, int floors, Style s, String sign) {
 		int top = UP + (floors - 1) * 3;
 		shell(f, w, dep, floors, s, h);
 		// 1층은 한 칸 물러나고 위층이 덮는다
@@ -64,7 +233,7 @@ final class Buildings {
 		int a = entry == 1 ? 3 : 1, b = entry == 1 ? w - 2 : w - 4, units = b - a + 1 >= 10 ? 2 : 1;
 		for (int k = 0; k < units; k++) {
 			int u0 = a + (b - a + 1) * k / units, u1 = a + (b - a + 1) * (k + 1) / units - 1;
-			shop(f, u0, u1, hash(h, k, 6));
+			shop(f, u0, u1, hash(h, k, 6), sign);
 		}
 		facade(f, w, floors, s, h, pick(h, 7, 3), true);
 		rear(f, w, dep, floors, s, h);
@@ -75,7 +244,7 @@ final class Buildings {
 		roof(f, w, dep, top, s, h);
 	}
 
-	private static void villa(Frame f, int w, int dep, int h, boolean openL, boolean openR) {
+	static void villa(Frame f, int w, int dep, int h, boolean openL, boolean openR) {
 		Style s = VILLA[pick(h, 3, VILLA.length)];
 		int floors = 4 + pick(h, 2, 2), top = UP + (floors - 1) * 3;
 		shell(f, w, dep, floors, s, h);
@@ -148,8 +317,8 @@ final class Buildings {
 	}
 
 	/** 점포 한 칸. 간판, 차양, 유리 전면, 얕은 실내. 넷 중 하나는 셔터를 내렸다. */
-	private static void shop(Frame f, int u0, int u1, int h) {
-		boolean open = h % 4 != 0;
+	private static void shop(Frame f, int u0, int u1, int h, String sign) {
+		boolean open = h % 4 != 0 || sign != null;
 		int n = u1 - u0 + 1, mid = (u0 + u1) / 2;
 		for (int u = u0; u <= u1; u++) {
 			boolean pier = u == u1 && n > 4;
@@ -164,7 +333,7 @@ final class Buildings {
 			}
 		}
 		if (n >= 3) {
-			f.prop(mid, Y + 3, 0, "sign_" + (open || h % 8 == 0 ? SHOPS[h / 8 % SHOPS.length] : "blank"), f.front);
+			f.prop(mid, Y + 3, 0, "sign_" + (sign != null ? sign : open || h % 8 == 0 ? SHOPS[h / 8 % SHOPS.length] : "blank"), f.front);
 		}
 		if (!open) {
 			return;
@@ -262,7 +431,7 @@ final class Buildings {
 			}
 			// 옆길 쪽 1층 점포: 벽면을 기준으로 한 칸 당긴 좌표계를 쓴다
 			int back = side == 0 ? 2 : dep - 9;
-			shop(g.turned(0, -1, g.front), back, back + 6, hash(h, side, 23));
+			shop(g.turned(0, -1, g.front), back, back + 6, hash(h, side, 23), null);
 			for (int fl = 0; fl < floors - 1; fl++) {
 				int y = UP + fl * 3 + 1;
 				for (int u = 2, k = 0; u + 2 < dep - 1; u += 5, k++) {
@@ -315,11 +484,18 @@ final class Buildings {
 			}
 		}
 		// 옥탑: 계단실
-		int bu = pick(h, 21, 2) == 0 ? 2 : w - 6, bv = dep - 7, y = top + 1;
+		int bu = pick(h, 21, 2) == 0 ? 2 : w - 6, bv = Math.max(1, dep - 7), y = top + 1;
 		f.fill(bu, y, bv, bu + 3, y + 2, bv + 4, s.wall);
 		f.fill(bu, y + 3, bv, bu + 3, y + 3, bv + 4, s.cap);
 		window(f, bu + 1, y + 1, bv, 2, 1, s.frame, hash(h, 3, 22) % 2 == 0, 0);
-		f.prop(bu, y + 4, bv + 1, "antenna", f.front);
+		if (pick(h, 26, 5) == 0) {
+			// 기지국 철탑: 멀리서도 보여 와이어를 걸 표적이 된다
+			for (int k = 0; k < 7; k++) {
+				f.prop(bu + 1, y + 4 + k, bv + 2, k < 6 ? "tower_" + k : "tower_head", f.front);
+			}
+		} else {
+			f.prop(bu, y + 4, bv + 1, "antenna", f.front);
+		}
 		int ou = bu == 2 ? w - 4 : 2;
 		if (pick(h, 23, 3) != 0) {
 			f.prop(ou, y, dep - 5, pick(h, 24, 2) == 0 ? "water_tank_blue" : "water_tank_yellow", Direction.NORTH);

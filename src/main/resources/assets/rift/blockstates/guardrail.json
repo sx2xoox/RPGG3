@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"rift:block/guardrail"},"facing=east":{"model":"rift:block/guardrail","y":90},"facing=south":{"model":"rift:block/guardrail","y":180},"facing=west":{"model":"rift:block/guardrail","y":270}}}

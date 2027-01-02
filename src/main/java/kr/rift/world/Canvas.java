@@ -1,6 +1,6 @@
 package kr.rift.world;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import kr.rift.block.FramedBlock;
 import kr.rift.block.PropBlock;
@@ -12,8 +12,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 /** 한 청크만 잘라서 쓰는 도화지. 건물 코드는 청크 경계를 신경 쓰지 않는다. */
-public final class Canvas {
-	private static final Map<String, BlockState> CACHE = new HashMap<>();
+public class Canvas {
+	private static final Map<String, BlockState> CACHE = new ConcurrentHashMap<>();
 	private final ChunkAccess chunk;
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	public final int x0, z0;
@@ -22,6 +22,13 @@ public final class Canvas {
 		this.chunk = chunk;
 		this.x0 = chunk.getPos().getMinBlockX();
 		this.z0 = chunk.getPos().getMinBlockZ();
+	}
+
+	/** 실제 청크 없이 짓는 도화지. 지도를 그릴 때 물려받아 쓴다. */
+	protected Canvas(int cx, int cz) {
+		this.chunk = null;
+		this.x0 = cx * 16;
+		this.z0 = cz * 16;
 	}
 
 	public boolean touches(int ax, int az, int bx, int bz) {
@@ -33,10 +40,18 @@ public final class Canvas {
 			return;
 		}
 		pos.set(x, y, z);
+		if (!(s.getBlock() instanceof EntityBlock) && chunk.getBlockState(pos).getBlock() instanceof EntityBlock) {
+			chunk.removeBlockEntity(pos);      // 먼저 놓았던 것의 모델 정보가 남지 않게
+		}
 		chunk.setBlockState(pos, s);
 		if (s.getBlock() instanceof EntityBlock e) {
 			chunk.setBlockEntity(e.newBlockEntity(pos.immutable(), s));
 		}
+	}
+
+	/** 이 청크 밖이면 null. */
+	public BlockState at(int x, int y, int z) {
+		return x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16 ? null : chunk.getBlockState(pos.set(x, y, z));
 	}
 
 	public void set(int x, int y, int z, String name) {
@@ -72,6 +87,10 @@ public final class Canvas {
 		/** 이 좌표계의 (u,v) 를 원점으로 하고 다른 방향을 정면으로 보는 좌표계. */
 		public Frame turned(int u, int v, Direction newFront) {
 			return new Frame(x(u, v), z(u, v), newFront);
+		}
+
+		public boolean touches(int u0, int v0, int u1, int v1) {
+			return Canvas.this.touches(x(u0, v0), z(u0, v0), x(u1, v1), z(u1, v1));
 		}
 
 		public int x(int u, int v) {

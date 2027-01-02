@@ -11,16 +11,23 @@ final class Streets {
 	private Streets() {
 	}
 
-	static void marking(Canvas c, int x, int z, int ox, int oz) {
+	static void marking(Canvas c, int x, int z, int ox, int oz, int ni, int nj, boolean roadX, boolean roadZ) {
 		int dx = dist(ox), dz = dist(oz);
-		if (dx < HALF && dz < HALF) {
+		if (dx < HALF && dz < HALF && roadX && roadZ) {
 			if (ox == 1 && oz == 2) {
 				c.prop(x, Y, z, "manhole", Direction.NORTH);
 			}
-			return;
+			int arms = Zones.arms(ni, nj);
+			if (arms != 3 && arms != 12) {
+				return;
+			}
+			roadX = arms == 12;      // 곧게 지나는 길에서는 차선이 끊기지 않는다
 		}
-		boolean ns = dx < HALF;                 // 남북 도로
+		boolean ns = !roadX;                    // 남북 도로
 		int along = ns ? dz : dx, across = ns ? ox : oz;
+		if (!Zones.junction(ni, nj)) {
+			along = along < 30 ? 29 : along;
+		}
 		Direction d = ns ? Direction.NORTH : Direction.EAST;
 		if (along >= 10 && along <= 12) {
 			c.prop(x, Y, z, "mark_cross", d);
@@ -58,13 +65,15 @@ final class Streets {
 	/** (i,j) 교차로와 그 동쪽·남쪽으로 이어지는 두 구간의 시설물. */
 	static void crossing(Canvas c, int i, int j) {
 		int cx = i * PX, cz = j * PZ;
-		if (Math.abs(cx) > BUILT || Math.abs(cz) > BUILT) {
-			return;
-		}
-		signals(c, cx, cz);
+		signals(c, i, j);
+		boolean here = Zones.junction(i, j);
 		for (int side = 0; side < 2; side++) {
-			segment(c, cx, cz, true, side, PX, hash(i, j, 40 + side));
-			segment(c, cx, cz, false, side, PZ, hash(i, j, 60 + side));
+			if (Zones.ew(i, j)) {
+				segment(c, cx, cz, true, side, PX, hash(i, j, 40 + side), here, Zones.junction(i + 1, j), i, j);
+			}
+			if (Zones.ns(i, j) && Zones.cell(i, j) != Zones.Zone.RIVER) {
+				segment(c, cx, cz, false, side, PZ, hash(i, j, 60 + side), here, Zones.junction(i, j + 1), i, j);
+			}
 		}
 	}
 
@@ -92,7 +101,7 @@ final class Streets {
 		}
 	}
 
-	private static void segment(Canvas c, int cx, int cz, boolean ew, int side, int len, int h) {
+	private static void segment(Canvas c, int cx, int cz, boolean ew, int side, int len, int h, boolean from, boolean to, int i, int j) {
 		Walk w = new Walk(c, cx, cz, ew, side);
 		if (!c.touches(w.x(0, -6), w.z(0, -6), w.x(len, 6), w.z(len, 6))) {
 			return;
@@ -101,22 +110,27 @@ final class Streets {
 		boolean poles = side == 0;
 		// 횡단보도 옆 난간
 		for (int a : new int[] {14, 15, 16, 17, len - 18, len - 17, len - 16, len - 15}) {
-			w.prop(a, Y, 0, "guard_fence", road);
+			if (!blocked(w, ew, a, i, j) && (a < len / 2 ? from : to)) {
+				w.prop(a, Y, 0, "guard_fence", road);
+			}
 		}
 		if (poles) {
 			for (int a : new int[] {13, len / 2, len - 13}) {
+				if (blocked(w, ew, a, i, j)) {
+					continue;
+				}
 				pole(w, a, along, a == len / 2);
 			}
 		}
-		for (int a = 20; a <= len - 20; a += 16) {
-			if (poles && Math.abs(a - len / 2) < 2) {
+		for (int a = from ? 20 : 4; a <= len - (to ? 20 : 4); a += 16) {
+			if (blocked(w, ew, a, i, j) || poles && Math.abs(a - len / 2) < 2) {
 				continue;
 			}
 			lamp(w, a, road);
 		}
-		int stop = ew && side == 1 && Math.floorMod(h, 2) == 0 ? 26 : -100;
-		for (int a = 24; a <= len - 22; a += 8) {
-			if (Math.abs(a - len / 2) < 2 && poles || Math.abs(a - stop) < 4) {
+		int stop = ew && side == 1 && Math.floorMod(h, 2) == 0 && !blocked(w, ew, 26, i, j) ? 26 : -100;
+		for (int a = from ? 24 : 8; a <= len - (to ? 22 : 4); a += 8) {
+			if (blocked(w, ew, a, i, j) || Math.abs(a - len / 2) < 2 && poles || Math.abs(a - stop) < 4) {
 				continue;
 			}
 			tree(w, a, hash(h, a, 0));
@@ -128,15 +142,23 @@ final class Streets {
 		}
 		// 주차 차량: 한 구간에 한두 대만, 정류장과 겹치지 않게
 		int a = 28 + h % 9;
-		if (Math.abs(a - stop) > 9) {
+		if (Math.abs(a - stop) > 9 && !blocked(w, ew, a, i, j)) {
 			car(w, a, h);
 		}
-		if (h % 3 == 0) {
+		if (h % 3 == 0 && !blocked(w, ew, len - 27, i, j)) {
 			car(w, len - 25 - h % 5, h / 7);
 		}
 		if (h % 4 == 1) {
 			w.prop(len - 21, Y, 1, "trash_bin", road);
 		}
+	}
+
+	/** 단지 진입로와 지하철 출입구 자리에는 아무것도 세우지 않는다. */
+	private static boolean blocked(Walk w, boolean ew, int a, int i, int j) {
+		if (Subway.entrance(w.x(a, 0), w.z(a, 0)) || Ruin.entrance(w.x(a, 0), w.z(a, 0)) || Mall.entrance(w.x(a, 0), w.z(a, 0)) || Tunnel.entrance(w.x(a, 0), w.z(a, 0)) || Sky.entrance(w.x(a, 0), w.z(a, 0)) || Park.entrance(w.x(a, 0), w.z(a, 0))) {
+			return true;
+		}
+		return ew ? Apartments.gateNear(w.x(a, 0), i, j) : a >= 20 && a <= 43 && (Oldtown.isMarket(i - 1, j) && w.side == 0 || Oldtown.isMarket(i, j) && w.side == 1);
 	}
 
 	private static void pole(Walk w, int a, Direction along, boolean trans) {
@@ -159,22 +181,12 @@ final class Streets {
 	}
 
 	private static void tree(Walk w, int a, int h) {
-		int x = w.x(a, 0), z = w.z(a, 0), t = 3 + h % 2;
-		w.c.prop(x, Y, z, "trunk_base", Direction.NORTH);
-		for (int y = 1; y < t; y++) {
-			w.c.prop(x, Y + y, z, "trunk", Direction.NORTH);
-		}
-		// 둥근 수관: 층마다 반경을 달리한 타원
-		double[] r = {1.2, 1.9, 2.0, 1.6, 0.9};
-		for (int k = 0; k < r.length; k++) {
-			for (int dx = -2; dx <= 2; dx++) {
-				for (int dz = -2; dz <= 2; dz++) {
-					double lean = (h >> 3) % 2 == 0 ? 0.25 : -0.25;
-					if (Math.hypot(dx + lean, dz - lean) <= r[k]) {
-						w.c.prop(x + dx, Y + t + k, z + dz, "leaves", Direction.from2DDataValue(hash(dx, dz + k, h) & 3));
-					}
-				}
-			}
+		int x = w.x(a, 0), z = w.z(a, 0);
+		// 한 거리는 한 수종으로
+		if (hash(w.ew ? w.cz : w.cx, w.ew ? 1 : 2, 95) % 3 == 0 && Zones.at(x, z) != Zones.Zone.DOWNTOWN) {
+			Trees.ginkgo(w.c, x, Y, z, h);
+		} else {
+			Trees.round(w.c, x, Y, z, h);
 		}
 	}
 
@@ -195,30 +207,29 @@ final class Streets {
 		}
 	}
 
-	private static void signals(Canvas c, int cx, int cz) {
-		if (!c.touches(cx - 12, cz - 12, cx + 12, cz + 12)) {
-			return;
-		}
-		// 네 모서리 기둥에서 진입 차로 위로 팔을 뻗는다. {x, z, 팔 방향, 신호}
-		int a = HALF + 1, b = -HALF - 2;
-		arm(c, cx + a, cz - 13, Direction.SOUTH, "red");
-		arm(c, cx + b, cz + 12, Direction.NORTH, "red");
-		arm(c, cx + 12, cz + a, Direction.WEST, "green");
-		arm(c, cx - 13, cz + b, Direction.EAST, "green");
-		c.prop(cx + a, Y, cz + 9, "signal_pole", Direction.WEST);
-		c.prop(cx + a, Y + 1, cz + 9, "signal_walk", Direction.WEST);
-		c.prop(cx + b, Y, cz - 10, "signal_pole", Direction.EAST);
-		c.prop(cx + b, Y + 1, cz - 10, "signal_walk", Direction.EAST);
+	/** (i, j) 에서 동쪽으로 가는 길의 남쪽 보도에 버스 정류장이 있는가. */
+	static boolean hasStop(int i, int j) {
+		return Zones.ew(i, j) && Math.floorMod(hash(i, j, 41), 2) == 0 && !blocked(new Walk(null, i * PX, j * PZ, true, 1), true, 26, i, j);
 	}
 
-	/** face: 신호등이 바라보는 방향. 팔은 보는 사람 기준 왼쪽(차로 위)으로 뻗는다. */
-	private static void arm(Canvas c, int x, int z, Direction face, String color) {
-		for (int y = 0; y < 5; y++) {
-			c.prop(x, Y + y, z, "signal_pole", face);
+	private static void signals(Canvas c, int i, int j) {
+		if (!c.touches(i * PX - 14, j * PZ - 14, i * PX + 14, j * PZ + 14)) {
+			return;
 		}
-		Direction out = face.getClockWise();
-		c.prop(x, Y + 5, z, "signal_top", face);
-		c.prop(x + out.getStepX() * 3, Y + 5, z + out.getStepZ() * 3, "signal_arm_" + color, face);
+		for (Roads.Head h : Roads.heads(i, j)) {
+			if (h.walk()) {
+				c.prop(h.x(), Y, h.z(), "signal_pole", h.face());
+				c.prop(h.x(), h.y(), h.z(), "signal_walk", h.face());
+				continue;
+			}
+			for (int y = Y; y < h.y(); y++) {
+				c.prop(h.x(), y, h.z(), "signal_pole", h.face());
+			}
+			// 팔은 보는 사람 기준 왼쪽(차로 위)으로 뻗는다
+			Direction out = h.face().getClockWise();
+			c.prop(h.x(), h.y(), h.z(), "signal_top", h.face());
+			c.prop(h.x() + out.getStepX() * 3, h.y(), h.z() + out.getStepZ() * 3, h.d() % 2 == 0 ? "signal_arm_red" : "signal_arm_green", h.face());
+		}
 	}
 
 	static void alley(Canvas c, int x0, int x1, int z, int h) {
