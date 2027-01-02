@@ -383,7 +383,7 @@ public final class Combat {
 		boolean kill = false;
 		for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2, r * 2, r * 2).inflate(4), e -> valid(p, e) && RiftMob.nearSqr(e, at) <= r * r)) {
 			Vec3 c = e.getBoundingBox().getCenter();
-			if (p.level().clip(new ClipContext(at, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) {
+			if (!open(p, at, e)) {
 				continue;
 			}
 			float far = (float) (Math.sqrt(RiftMob.nearSqr(e, at)) / r);
@@ -400,6 +400,17 @@ public final class Combat {
 				s.shells.add(new Shell(at.add(0, 0.2, 0), new Vec3(Math.cos(a) * 0.26, 0.42, Math.sin(a) * 0.26), true));
 			}
 		}
+	}
+
+	/** 폭발이 몸의 어느 한 곳에라도 닿는가. 벽은 막지만 가로등 같은 가는 기둥은 막지 못한다. */
+	private static boolean open(ServerPlayer p, Vec3 at, LivingEntity e) {
+		AABB b = e.getBoundingBox().deflate(0.1);
+		for (Vec3 c : new Vec3[]{b.getCenter(), new Vec3(b.minX, b.maxY, b.minZ), new Vec3(b.maxX, b.maxY, b.maxZ), new Vec3(b.minX, b.maxY, b.maxZ), new Vec3(b.maxX, b.maxY, b.minZ)}) {
+			if (p.level().clip(new ClipContext(at, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static EntityHitResult aim(ServerPlayer p, Vec3 from, Vec3 to) {

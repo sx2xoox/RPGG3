@@ -389,10 +389,11 @@ public final class Shots implements FabricClientGameTest {
 							int x = (int) Math.floor(at.x()), z = (int) Math.floor(at.z());
 							var chunk = new net.minecraft.world.level.chunk.ProtoChunk(new net.minecraft.world.level.ChunkPos(x >> 4, z >> 4), net.minecraft.world.level.chunk.UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
 							kr.rift.world.CityPlan.build(new kr.rift.world.Canvas(chunk));
-							for (int y = 64; y < 67; y++) {
+							int floor = (int) Math.floor(at.y()) - 1;     // 강가처럼 도로보다 낮은 자리도 있다
+							for (int y = floor; y < floor + 3; y++) {
 								var pos = new net.minecraft.core.BlockPos(x, y, z);
 								boolean solid = !chunk.getBlockState(pos).getCollisionShape(chunk, pos).isEmpty();
-								if (solid != (y == 64)) {
+								if (solid != (y == floor)) {
 									throw new AssertionError(c.id() + " 의 " + g.text() + " 자리가 막혔다: " + pos + " " + chunk.getBlockState(pos));
 								}
 							}
