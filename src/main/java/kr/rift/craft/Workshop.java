@@ -83,7 +83,7 @@ public final class Workshop {
 	public static void learn(ServerPlayer p, Unique u) {
 		if (u != null && of(p).known.add(u)) {
 			sync(p);
-			Garage.tip(p, u.ko + " 설계도를 익혔습니다 · 공방에서 만들 수 있습니다");
+			Garage.news(p, u.ko + " 설계도를 익혔습니다 · 공방에서 만들 수 있습니다");
 		}
 	}
 

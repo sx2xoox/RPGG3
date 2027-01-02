@@ -154,7 +154,7 @@ public final class Travel {
 			if (here && known.add(id)) {
 				p.setAttached(KNOWN, List.copyOf(known));
 				sync(p);
-				Garage.tip(p, name(id) + " · 이제 지도에서 바로 올 수 있습니다");
+				Garage.news(p, name(id) + " · 이제 지도에서 바로 올 수 있습니다");
 			}
 		}
 	}

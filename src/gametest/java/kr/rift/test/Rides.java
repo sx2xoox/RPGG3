@@ -49,7 +49,8 @@ final class Rides {
 		var in = ctx.getInput();
 		server.runCommand("gamemode adventure @a");
 		server.runCommand("tp @p 14 65 0.5 270 8");
-		ctx.waitTicks(10);
+		// 역 앞이라 곧 가 본 역 안내가 뜬다. 그것이 지나간 뒤에 시작한다
+		ctx.waitTicks(110);
 		in.pressKey(InputConstants.KEY_H);
 		ctx.waitTicks(4);
 		Shots.check(ctx, "없을 때는 안내만 뜬다", () -> ClientState.tip.contains("없습니다"));

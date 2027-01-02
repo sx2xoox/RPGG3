@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 final class Codexes {
 	static void run(ClientGameTestContext ctx, TestSingleplayerContext game) {
 		Shots.check(ctx, "지급품은 처음부터 실려 있다", () -> ClientState.notes.gear() == 2 && ClientState.notes.found() == 2);
+		game.getServer().runCommand("gamemode adventure @a");
+		ctx.waitTicks(4);
 		ctx.getInput().pressKey(kr.rift.client.Keys.CODEX);
 		ctx.waitTicks(2);
 		Shots.check(ctx, "L 키로 도감이 열린다", () -> net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof CodexScreen);
@@ -54,6 +56,14 @@ final class Codexes {
 		long after = game.getServer().computeOnServer(s -> Garage.of(s.getPlayerList().getPlayers().getFirst()).money);
 		Shots.check(ctx, "이룬 업적만큼 돈이 들어온다 " + owed, () -> owed > 0 && after - before == owed);
 		ctx.runOnClient(mc -> mc.gui.setScreen(null));
+		ctx.waitTicks(80);
+		game.getServer().runOnServer(s -> Garage.news(s.getPlayerList().getPlayers().getFirst(), "먼저 온 소식"));
+		ctx.waitTicks(4);
+		game.getServer().runOnServer(s -> Garage.tip(s.getPlayerList().getPlayers().getFirst(), "나중 안내"));
+		ctx.waitTicks(4);
+		Shots.check(ctx, "새 안내가 바로 보인다", () -> ClientState.tip.equals("나중 안내"));
+		ctx.waitTicks(74);
+		Shots.check(ctx, "덮인 소식이 다시 보인다", () -> ClientState.tip.equals("먼저 온 소식") && ClientState.tipLeft > 0);
 	}
 
 	private Codexes() {

@@ -145,6 +145,13 @@ public final class Garage {
 	}
 
 	/** 화면 아래에 한 줄로 알린다. */
+	/** 놓치면 안 되는 소식. 다른 안내에 덮이면 뒤이어 다시 보인다. */
+	public static void news(ServerPlayer p, String text) {
+		if (ServerPlayNetworking.canSend(p, Packets.Tip.TYPE)) {
+			ServerPlayNetworking.send(p, new Packets.Tip(text, true));
+		}
+	}
+
 	public static void tip(ServerPlayer p, String text) {
 		if (ServerPlayNetworking.canSend(p, Packets.Tip.TYPE)) {
 			ServerPlayNetworking.send(p, new Packets.Tip(text));

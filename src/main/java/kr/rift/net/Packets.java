@@ -308,9 +308,14 @@ public final class Packets {
 	}
 
 	/** 화면 아래에 잠깐 띄우는 한 줄. */
-	public record Tip(String text) implements CustomPacketPayload {
+	public record Tip(String text, boolean news) implements CustomPacketPayload {
 		public static final Type<Tip> TYPE = new Type<>(Rift.id("tip"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Tip> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Tip::text, Tip::new);
+		public static final StreamCodec<RegistryFriendlyByteBuf, Tip> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Tip::text, ByteBufCodecs.BOOL, Tip::news, Tip::new);
+
+		/** 바로 한 일에 대한 답. 다른 안내가 오면 사라진다. */
+		public Tip(String text) {
+			this(text, false);
+		}
 
 		@Override
 		public Type<Tip> type() {

@@ -104,15 +104,25 @@ public final class ClientState {
 		bench = b;
 	}
 
-	public static void tip(String text) {
+	private static final int TIP = 70, READ = 35;
+	private static boolean news;
+	/** 읽기 전에 다른 안내에 덮인 소식. 그 안내가 끝나면 다시 보인다. */
+	private static final java.util.ArrayDeque<String> missed = new java.util.ArrayDeque<>();
+
+	public static void tip(String text, boolean keep) {
+		if (news && tipLeft > TIP - READ && !tip.equals(text) && missed.size() < 3 && !missed.contains(tip)) {
+			missed.add(tip);
+		}
+		missed.remove(text);
 		tip = text;
-		tipLeft = 70;
+		news = keep;
+		tipLeft = TIP;
 	}
 
 	/** 새 탈것이 생기면 부르는 법을 알린다. */
 	public static void purse(Purse p, boolean first) {
 		if (!first && p.rides.size() > purse.rides.size()) {
-			tip(p.last.ko + (p.last == Ride.SEDAN ? "이" : "가") + " 생겼습니다 · " + Keys.RIDE.getTranslatedKeyMessage().getString().toUpperCase() + " 키로 부르기");
+			tip(p.last.ko + (p.last == Ride.SEDAN ? "이" : "가") + " 생겼습니다 · " + Keys.RIDE.getTranslatedKeyMessage().getString().toUpperCase() + " 키로 부르기", true);
 		}
 		if (!first && p.money > purse.money) {
 			Finds.money(p.money - purse.money);
@@ -122,6 +132,9 @@ public final class ClientState {
 
 	static void tick() {
 		tipLeft = Math.max(0, tipLeft - 1);
+		if (tipLeft == 0 && !missed.isEmpty()) {
+			tip(missed.poll(), true);
+		}
 		saidLeft = Math.max(0, saidLeft - 1);
 		levelled = Math.max(0, levelled - 1);
 		if (route.now != null && route.loaded) {

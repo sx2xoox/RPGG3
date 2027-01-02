@@ -127,7 +127,7 @@ public final class Effects {
 				ctx.client().gui.setScreen(new CrewScreen(CrewScreen.Tab.TRADE));
 			}
 		});
-		ClientPlayNetworking.registerGlobalReceiver(Packets.Tip.TYPE, (p, ctx) -> ClientState.tip(p.text()));
+		ClientPlayNetworking.registerGlobalReceiver(Packets.Tip.TYPE, (p, ctx) -> ClientState.tip(p.text(), p.news()));
 		ClientPlayNetworking.registerGlobalReceiver(Packets.Say.TYPE, (p, ctx) -> {
 			ClientState.said = p;
 			ClientState.saidLeft = 60 + p.text().length() * 2;

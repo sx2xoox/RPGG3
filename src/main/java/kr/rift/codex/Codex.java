@@ -72,7 +72,7 @@ public final class Codex {
 
 	private static void tell(ServerPlayer p, List<Deed> got) {
 		for (Deed d : got) {
-			Garage.tip(p, "업적을 이뤘습니다 · " + d.ko);
+			Garage.news(p, "업적을 이뤘습니다 · " + d.ko);
 		}
 	}
 
